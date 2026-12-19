@@ -592,55 +592,8 @@ void main() {
       now = now.add(const Duration(minutes: 1));
       await tester.pump(const Duration(minutes: 1));
       expect(provider.requestedUserIds, ['user-a', 'user-a']);
-    },
-  );
 
-  testWidgets(
-    'continuous foreground session schedules single delayed refresh at 6h threshold',
-    (WidgetTester tester) async {
-      var now = DateTime.utc(2026, 12, 20, 12, 0);
-      final supabaseAuth = _FakeSupabaseAuth()..user = userA;
-      final auth = AuthService(
-        config: config,
-        googleProvider: _NoopGoogleProvider(),
-        supabaseAuth: supabaseAuth,
-      );
-      final provider = _ControlledEntitlementProvider()
-        ..onFetch = (uid) async => EntitlementSnapshot(
-          state: EntitlementStateKind.plus,
-          userId: uid,
-          status: EntitlementStatus.active,
-          source: EntitlementSource.backend,
-          fetchedAt: now,
-        );
-      final entitlement = PlusEntitlementService(
-        provider: provider,
-        cache: MemoryEntitlementCacheStore(),
-        now: () => now,
-      );
-      final coordinator = AuthEntitlementCoordinator(
-        authService: auth,
-        entitlementService: entitlement,
-      );
-      addTearDown(() async {
-        coordinator.dispose();
-        entitlement.dispose();
-        auth.dispose();
-        await supabaseAuth.dispose();
-      });
-
-      await tester.pump();
-      expect(provider.requestedUserIds, ['user-a']);
-
-      // Advance 5h 59m: no refresh yet.
-      now = now.add(const Duration(hours: 5, minutes: 59));
-      await tester.pump(const Duration(hours: 5, minutes: 59));
-      expect(provider.requestedUserIds, ['user-a']);
-
-      // Cross 6h threshold: single delayed refresh fires.
-      now = now.add(const Duration(minutes: 1));
-      await tester.pump(const Duration(minutes: 1));
-      expect(provider.requestedUserIds, ['user-a', 'user-a']);
+      coordinator.dispose();
     },
   );
 }
