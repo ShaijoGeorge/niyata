@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:niyata/app/app_theme.dart';
 import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/models/timer_state.dart';
@@ -336,4 +338,63 @@ void main() {
       expect(latestPrefs, isNull);
     },
   );
+
+  testWidgets(
+    'SettingsScreen rebuilds reactively when FeatureAccessService changes',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final now = DateTime.utc(2026, 12, 20, 12, 0);
+      final activeProvider = _StaticPlusProvider(now);
+      final liveEntitlement = PlusEntitlementService(
+        provider: activeProvider,
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final liveGate = FeatureAccessService(
+        entitlementService: liveEntitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        liveGate.dispose();
+        liveEntitlement.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(featureAccessService: liveGate)),
+      );
+      await tester.pump();
+      await tester.scrollUntilVisible(find.text('Date Format'), 200);
+      await tester.pump();
+      expect(find.text('ISO (Plus)'), findsOneWidget);
+      expect(find.text('ISO'), findsNothing);
+
+      await liveEntitlement.refresh(userId: 'user-plus');
+      await tester.pump();
+      expect(find.text('ISO'), findsOneWidget);
+      expect(find.text('ISO (Plus)'), findsNothing);
+
+      await liveEntitlement.clear();
+      await tester.pump();
+      expect(find.text('ISO (Plus)'), findsOneWidget);
+    },
+  );
+}
+
+class _StaticPlusProvider implements EntitlementProvider {
+  final DateTime now;
+  _StaticPlusProvider(this.now);
+
+  @override
+  Future<EntitlementSnapshot?> fetchEntitlement({
+    required String userId,
+  }) async {
+    return EntitlementSnapshot(
+      state: EntitlementStateKind.plus,
+      userId: userId,
+      status: EntitlementStatus.active,
+      source: EntitlementSource.backend,
+      fetchedAt: now,
+    );
+  }
 }

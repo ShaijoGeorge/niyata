@@ -3,12 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
+import '../services/auth_service.dart';
+import '../services/feature_access_service.dart';
 import '../services/preferences_service.dart';
 import 'rotation_screen.dart';
 import 'welcome_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  final AuthService? authService;
+  final FeatureAccessService? featureAccessService;
+
+  const SplashScreen({super.key, this.authService, this.featureAccessService});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -31,8 +36,14 @@ class _SplashScreenState extends State<SplashScreen> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => prefs.seenTutorial
-              ? const RotationScreen()
-              : const WelcomeScreen(),
+              ? RotationScreen(
+                  authService: widget.authService,
+                  featureAccessService: widget.featureAccessService,
+                )
+              : WelcomeScreen(
+                  authService: widget.authService,
+                  featureAccessService: widget.featureAccessService,
+                ),
         ),
       );
     });
