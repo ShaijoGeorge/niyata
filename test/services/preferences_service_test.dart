@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/models/app_preferences.dart';
+import 'package:niyata/models/focus_preset.dart';
 import 'package:niyata/models/timer_state.dart';
 import 'package:niyata/services/preferences_service.dart';
 
@@ -223,5 +226,367 @@ void main() {
     expect(AppPreferences.clampBreakMinutes(0), 1);
     expect(AppPreferences.clampBreakMinutes(45), 30);
     expect(AppPreferences.clampBreakMinutes(12), 12);
+  });
+
+  group('Focus preset persistence', () {
+    final now = DateTime.utc(2026, 12, 20, 4, 30);
+
+    test(
+      'empty storage and existing installs without preset keys work normally',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'pref_focus_minutes': 40,
+          'pref_break_minutes': 8,
+          'timer_status': 'paused',
+          'timer_remaining_ms': 900000,
+        });
+
+        final service = PreferencesService();
+        expect(await service.loadFocusPresets(), isEmpty);
+        expect(await service.loadSelectedFocusPresetId(), isNull);
+
+        final prefs = await service.loadPreferences();
+        expect(prefs.focusDurationMinutes, 40);
+        expect(prefs.breakDurationMinutes, 8);
+        final timer = await service.loadTimerState();
+        expect(timer?.status, TimerStatus.paused);
+      },
+    );
+
+    test(
+      'save, load, update, delete, and reinitialization persist presets without altering other keys',
+      () async {
+        final service1 = PreferencesService();
+        await service1.savePreferences(
+          const AppPreferences(
+            focusDurationMinutes: 35,
+            breakDurationMinutes: 7,
+          ),
+        );
+        await service1.saveTimerState(
+          const TimerState(
+            status: TimerStatus.paused,
+            remaining: Duration(minutes: 15),
+          ),
+        );
+
+        final deepWork = FocusPreset(
+          id: 'preset-deep',
+          name: 'Deep Work',
+          focusMinutes: 50,
+          breakMinutes: 10,
+          createdAt: now,
+          updatedAt: now,
+        );
+        final shortFocus = FocusPreset(
+          id: 'preset-short',
+          name: 'Short Focus',
+          focusMinutes: 25,
+          breakMinutes: 5,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        await service1.saveFocusPreset(deepWork);
+        await service1.saveFocusPreset(shortFocus);
+        await service1.saveSelectedFocusPresetId(deepWork.id);
+
+        // Reinitialize service (simulates app restart).
+        final service2 = PreferencesService();
+        final loaded = await service2.loadFocusPresets();
+        expect(loaded, [deepWork, shortFocus]);
+        expect(await service2.loadSelectedFocusPresetId(), 'preset-deep');
+
+        // Update existing preset.
+        final updatedDeep = deepWork.copyWith(
+          name: 'Deep Focus',
+          focusMinutes: 60,
+          updatedAt: now.add(const Duration(minutes: 10)),
+        );
+        await service2.saveFocusPreset(updatedDeep);
+        expect(await service2.loadFocusPresets(), [updatedDeep, shortFocus]);
+
+        // Delete selected preset clears selected ID and leaves remaining preset.
+        await service2.deleteFocusPreset('preset-deep');
+        expect(await service2.loadFocusPresets(), [shortFocus]);
+        expect(await service2.loadSelectedFocusPresetId(), isNull);
+
+        // Unrelated preferences and timer state remain untouched.
+        final prefs = await service2.loadPreferences();
+        expect(prefs.focusDurationMinutes, 35);
+        expect(prefs.breakDurationMinutes, 7);
+        final timer = await service2.loadTimerState();
+        expect(timer?.status, TimerStatus.paused);
+        expect(timer?.remaining, const Duration(minutes: 15));
+      },
+    );
+
+    test(
+      'skips malformed individual preset entries while keeping valid presets',
+      () async {
+        final valid1 = FocusPreset(
+          id: 'p1',
+          name: 'Deep Work',
+          focusMinutes: 50,
+          breakMinutes: 10,
+          createdAt: now,
+          updatedAt: now,
+        );
+        final valid2 = FocusPreset(
+          id: 'p2',
+          name: 'Long Study',
+          focusMinutes: 90,
+          breakMinutes: 15,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        SharedPreferences.setMockInitialValues({
+          'pref_focus_presets_v1': jsonEncode([
+            valid1.toJson(),
+            {
+              'id': 'bad-1',
+              'name': '',
+              'focus_minutes': 25,
+              'break_minutes': 5,
+            },
+            {
+              'id': 'bad-2',
+              'name': 'Bad Dur',
+              'focus_minutes': 27,
+              'break_minutes': 5,
+              'created_at': now.toIso8601String(),
+              'updated_at': now.toIso8601String(),
+            },
+            'not-a-map',
+            valid2.toJson(),
+          ]),
+        });
+
+        final service = PreferencesService();
+        final loaded = await service.loadFocusPresets();
+        expect(loaded, [valid1, valid2]);
+      },
+    );
+
+    test('handles completely malformed JSON payloads safely', () async {
+      SharedPreferences.setMockInitialValues({
+        'pref_focus_presets_v1': '{not-valid-json',
+      });
+      final service = PreferencesService();
+      expect(await service.loadFocusPresets(), isEmpty);
+
+      SharedPreferences.setMockInitialValues({
+        'pref_focus_presets_v1': '{"unexpected": "object"}',
+      });
+      expect(await service.loadFocusPresets(), isEmpty);
+    });
+
+    test(
+      'handles storage read and write failures safely without throwing',
+      () async {
+        final failingService = PreferencesService(
+          prefsProvider: () async => throw Exception('Storage unavailable'),
+        );
+
+        expect(await failingService.loadFocusPresets(), isEmpty);
+        expect(await failingService.loadSelectedFocusPresetId(), isNull);
+
+        final preset = FocusPreset(
+          id: 'p1',
+          name: 'Deep Work',
+          focusMinutes: 50,
+          breakMinutes: 10,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        await failingService.saveFocusPresets([preset]);
+        await failingService.saveFocusPreset(preset);
+        await failingService.deleteFocusPreset('p1');
+        await failingService.saveSelectedFocusPresetId('p1');
+      },
+    );
+  });
+
+  group('Focus preset persistence', () {
+    final now = DateTime.utc(2026, 12, 20, 4, 30);
+
+    test(
+      'empty storage and existing installs without preset keys work normally',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'pref_focus_minutes': 40,
+          'pref_break_minutes': 8,
+          'timer_status': 'paused',
+          'timer_remaining_ms': 900000,
+        });
+
+        final service = PreferencesService();
+        expect(await service.loadFocusPresets(), isEmpty);
+        expect(await service.loadSelectedFocusPresetId(), isNull);
+
+        final prefs = await service.loadPreferences();
+        expect(prefs.focusDurationMinutes, 40);
+        expect(prefs.breakDurationMinutes, 8);
+        final timer = await service.loadTimerState();
+        expect(timer?.status, TimerStatus.paused);
+      },
+    );
+
+    test(
+      'save, load, update, delete, and reinitialization persist presets without altering other keys',
+      () async {
+        final service1 = PreferencesService();
+        await service1.savePreferences(
+          const AppPreferences(
+            focusDurationMinutes: 35,
+            breakDurationMinutes: 7,
+          ),
+        );
+        await service1.saveTimerState(
+          const TimerState(
+            status: TimerStatus.paused,
+            remaining: Duration(minutes: 15),
+          ),
+        );
+
+        final deepWork = FocusPreset(
+          id: 'preset-deep',
+          name: 'Deep Work',
+          focusMinutes: 50,
+          breakMinutes: 10,
+          createdAt: now,
+          updatedAt: now,
+        );
+        final shortFocus = FocusPreset(
+          id: 'preset-short',
+          name: 'Short Focus',
+          focusMinutes: 25,
+          breakMinutes: 5,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        await service1.saveFocusPreset(deepWork);
+        await service1.saveFocusPreset(shortFocus);
+        await service1.saveSelectedFocusPresetId(deepWork.id);
+
+        // Reinitialize service (simulates app restart).
+        final service2 = PreferencesService();
+        final loaded = await service2.loadFocusPresets();
+        expect(loaded, [deepWork, shortFocus]);
+        expect(await service2.loadSelectedFocusPresetId(), 'preset-deep');
+
+        // Update existing preset.
+        final updatedDeep = deepWork.copyWith(
+          name: 'Deep Focus',
+          focusMinutes: 60,
+          updatedAt: now.add(const Duration(minutes: 10)),
+        );
+        await service2.saveFocusPreset(updatedDeep);
+        expect(await service2.loadFocusPresets(), [updatedDeep, shortFocus]);
+
+        // Delete selected preset clears selected ID and leaves remaining preset.
+        await service2.deleteFocusPreset('preset-deep');
+        expect(await service2.loadFocusPresets(), [shortFocus]);
+        expect(await service2.loadSelectedFocusPresetId(), isNull);
+
+        // Unrelated preferences and timer state remain untouched.
+        final prefs = await service2.loadPreferences();
+        expect(prefs.focusDurationMinutes, 35);
+        expect(prefs.breakDurationMinutes, 7);
+        final timer = await service2.loadTimerState();
+        expect(timer?.status, TimerStatus.paused);
+        expect(timer?.remaining, const Duration(minutes: 15));
+      },
+    );
+
+    test(
+      'skips malformed individual preset entries while keeping valid presets',
+      () async {
+        final valid1 = FocusPreset(
+          id: 'p1',
+          name: 'Deep Work',
+          focusMinutes: 50,
+          breakMinutes: 10,
+          createdAt: now,
+          updatedAt: now,
+        );
+        final valid2 = FocusPreset(
+          id: 'p2',
+          name: 'Long Study',
+          focusMinutes: 90,
+          breakMinutes: 15,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        SharedPreferences.setMockInitialValues({
+          'pref_focus_presets_v1': jsonEncode([
+            valid1.toJson(),
+            {
+              'id': 'bad-1',
+              'name': '',
+              'focus_minutes': 25,
+              'break_minutes': 5,
+            },
+            {
+              'id': 'bad-2',
+              'name': 'Bad Dur',
+              'focus_minutes': 27,
+              'break_minutes': 5,
+              'created_at': now.toIso8601String(),
+              'updated_at': now.toIso8601String(),
+            },
+            'not-a-map',
+            valid2.toJson(),
+          ]),
+        });
+
+        final service = PreferencesService();
+        final loaded = await service.loadFocusPresets();
+        expect(loaded, [valid1, valid2]);
+      },
+    );
+
+    test('handles completely malformed JSON payloads safely', () async {
+      SharedPreferences.setMockInitialValues({
+        'pref_focus_presets_v1': '{not-valid-json',
+      });
+      final service = PreferencesService();
+      expect(await service.loadFocusPresets(), isEmpty);
+
+      SharedPreferences.setMockInitialValues({
+        'pref_focus_presets_v1': '{"unexpected": "object"}',
+      });
+      expect(await service.loadFocusPresets(), isEmpty);
+    });
+
+    test(
+      'handles storage read and write failures safely without throwing',
+      () async {
+        final failingService = PreferencesService(
+          prefsProvider: () async => throw Exception('Storage unavailable'),
+        );
+
+        expect(await failingService.loadFocusPresets(), isEmpty);
+        expect(await failingService.loadSelectedFocusPresetId(), isNull);
+
+        final preset = FocusPreset(
+          id: 'p1',
+          name: 'Deep Work',
+          focusMinutes: 50,
+          breakMinutes: 10,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        await failingService.saveFocusPresets([preset]);
+        await failingService.saveFocusPreset(preset);
+        await failingService.deleteFocusPreset('p1');
+        await failingService.saveSelectedFocusPresetId('p1');
+      },
+    );
   });
 }

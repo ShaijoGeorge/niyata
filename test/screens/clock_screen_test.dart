@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +12,8 @@ import 'package:niyata/screens/rotation_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/screens/splash_screen.dart';
 import 'package:niyata/screens/welcome_screen.dart';
+import 'package:niyata/services/feature_access_service.dart';
+import 'package:niyata/services/plus_entitlement_service.dart';
 import 'package:niyata/widgets/clock_layouts.dart';
 import 'package:niyata/widgets/digital_clock.dart';
 import 'package:niyata/widgets/onboarding_tour.dart';
@@ -457,4 +461,193 @@ void main() {
     expect(layoutView.layout, ClockLayout.stacked);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'ClockScreen restores paused timer without overwriting remaining time when a selected preset exists',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 4, 30);
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_focus_minutes': 25,
+        'pref_break_minutes': 5,
+        'pref_focus_presets_v1': jsonEncode([
+          {
+            'id': 'preset-deep',
+            'name': 'Deep Work',
+            'focus_minutes': 50,
+            'break_minutes': 10,
+            'created_at': now.toIso8601String(),
+            'updated_at': now.toIso8601String(),
+          },
+        ]),
+        'pref_selected_focus_preset_id': 'preset-deep',
+        'timer_session_type': 'focus',
+        'timer_status': 'paused',
+        'timer_remaining_ms': const Duration(minutes: 18).inMilliseconds,
+        'timer_focus_seconds': 25 * 60,
+        'timer_break_seconds': 5 * 60,
+      });
+
+      await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Switch to Focus mode: paused remaining time (18:00) is preserved.
+      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('18:00'), findsOneWidget);
+
+      // Resetting the timer picks up the restored selected preset (50:00).
+      await tester.tap(find.byIcon(Icons.refresh_rounded));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('50:00'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ClockScreen does not reapply stored Plus preset for non-Plus user when gating is enforced',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 4, 30);
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_focus_minutes': 25,
+        'pref_break_minutes': 5,
+        'pref_focus_presets_v1': jsonEncode([
+          {
+            'id': 'preset-deep',
+            'name': 'Deep Work',
+            'focus_minutes': 50,
+            'break_minutes': 10,
+            'created_at': now.toIso8601String(),
+            'updated_at': now.toIso8601String(),
+          },
+        ]),
+        'pref_selected_focus_preset_id': 'preset-deep',
+      });
+
+      final entitlement = PlusEntitlementService(
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        gate.dispose();
+        entitlement.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: ClockScreen(featureAccessService: gate)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Free duration (25:00) is retained; stored 50m preset is not applied.
+      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('25:00'), findsOneWidget);
+
+      // Saved preset data and selected ID remain preserved in storage.
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('pref_focus_presets_v1'), isNotNull);
+      expect(prefs.getString('pref_selected_focus_preset_id'), 'preset-deep');
+    },
+  );
+
+  testWidgets(
+    'Runtime entitlement expiry preserves active timer session and locks preset management',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 4, 30);
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_focus_presets_v1': jsonEncode([
+          {
+            'id': 'preset-deep',
+            'name': 'Deep Work',
+            'focus_minutes': 50,
+            'break_minutes': 10,
+            'created_at': now.toIso8601String(),
+            'updated_at': now.toIso8601String(),
+          },
+        ]),
+        'pref_selected_focus_preset_id': 'preset-deep',
+      });
+
+      final provider = _ToggleablePlusProvider(now);
+      final entitlement = PlusEntitlementService(
+        provider: provider,
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        gate.dispose();
+        entitlement.dispose();
+      });
+
+      await entitlement.refresh(userId: 'user-plus');
+
+      await tester.pumpWidget(
+        MaterialApp(home: ClockScreen(featureAccessService: gate)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Switch to Focus mode and start the 50-minute preset session.
+      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('50:00'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+
+      // Lose Plus access while the timer is actively running.
+      provider.isPlus = false;
+      await entitlement.refresh(userId: 'user-plus');
+      await tester.pump();
+
+      // Active running session is preserved and not reset to 25:00 or idle.
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+      expect(find.text('25:00'), findsNothing);
+
+      // Open Settings: Focus Presets are locked while saved data remains.
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Focus Presets (Plus)'), 200);
+      await tester.pump();
+      expect(find.text('Focus Presets (Plus)'), findsOneWidget);
+      expect(find.text('Deep Work'), findsOneWidget);
+    },
+  );
+}
+
+class _ToggleablePlusProvider implements EntitlementProvider {
+  final DateTime now;
+  bool isPlus = true;
+
+  _ToggleablePlusProvider(this.now);
+
+  @override
+  Future<EntitlementSnapshot?> fetchEntitlement({
+    required String userId,
+  }) async {
+    return EntitlementSnapshot(
+      state: isPlus ? EntitlementStateKind.plus : EntitlementStateKind.free,
+      userId: userId,
+      status: isPlus ? EntitlementStatus.active : EntitlementStatus.revoked,
+      source: EntitlementSource.backend,
+      fetchedAt: now,
+    );
+  }
 }
