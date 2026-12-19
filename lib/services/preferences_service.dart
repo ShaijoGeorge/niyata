@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_preferences.dart';
+import '../models/clock_appearance_profile.dart';
 import '../models/focus_preset.dart';
 import '../models/timer_state.dart';
 
@@ -41,6 +42,10 @@ class PreferencesService {
   static const String _focusPresetsKey = 'pref_focus_presets_v1';
   static const String _selectedFocusPresetIdKey =
       'pref_selected_focus_preset_id';
+  static const String _clockAppearanceProfilesKey =
+      'pref_clock_appearance_profiles_v1';
+  static const String _selectedClockAppearanceProfileIdKey =
+      'pref_selected_clock_appearance_profile_id';
 
   final Future<SharedPreferences> Function() _prefsProvider;
 
@@ -402,6 +407,133 @@ class PreferencesService {
         }
       } catch (e) {
         debugPrint('Failed to save selected focus preset id: $e');
+      }
+    });
+  }
+
+  /// Loads saved clock appearance profiles, skipping malformed entries.
+  Future<List<ClockAppearanceProfile>> loadClockAppearanceProfiles() async {
+    await _writeQueue;
+    try {
+      final prefs = await _prefsProvider();
+      return _decodeClockAppearanceProfiles(
+        prefs.getString(_clockAppearanceProfilesKey),
+      );
+    } catch (e) {
+      debugPrint('Failed to load clock appearance profiles: $e');
+      return const [];
+    }
+  }
+
+  List<ClockAppearanceProfile> _decodeClockAppearanceProfiles(String? raw) {
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final profiles = <ClockAppearanceProfile>[];
+      final seenIds = <String>{};
+      for (final entry in decoded) {
+        final profile = ClockAppearanceProfile.tryFromJson(entry);
+        if (profile != null && seenIds.add(profile.id)) {
+          profiles.add(profile);
+        }
+      }
+      return profiles;
+    } catch (e) {
+      debugPrint('Malformed clock appearance profiles payload ignored: $e');
+      return const [];
+    }
+  }
+
+  /// Persists the full list of clock appearance profiles.
+  Future<void> saveClockAppearanceProfiles(
+    List<ClockAppearanceProfile> profiles,
+  ) {
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await _prefsProvider();
+        final encoded = jsonEncode(profiles.map((p) => p.toJson()).toList());
+        await prefs.setString(_clockAppearanceProfilesKey, encoded);
+      } catch (e) {
+        debugPrint('Failed to save clock appearance profiles: $e');
+      }
+    });
+  }
+
+  /// Inserts or updates a single clock appearance profile by ID.
+  Future<void> saveClockAppearanceProfile(ClockAppearanceProfile profile) {
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await _prefsProvider();
+        final current = List<ClockAppearanceProfile>.from(
+          _decodeClockAppearanceProfiles(
+            prefs.getString(_clockAppearanceProfilesKey),
+          ),
+        );
+        final index = current.indexWhere((p) => p.id == profile.id);
+        if (index >= 0) {
+          current[index] = profile;
+        } else {
+          current.add(profile);
+        }
+        final encoded = jsonEncode(current.map((p) => p.toJson()).toList());
+        await prefs.setString(_clockAppearanceProfilesKey, encoded);
+      } catch (e) {
+        debugPrint('Failed to save clock appearance profile: $e');
+      }
+    });
+  }
+
+  /// Deletes a saved appearance profile and clears selection if it was active.
+  Future<void> deleteClockAppearanceProfile(String profileId) {
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await _prefsProvider();
+        final current = _decodeClockAppearanceProfiles(
+          prefs.getString(_clockAppearanceProfilesKey),
+        );
+        final updated = current.where((p) => p.id != profileId).toList();
+        final encoded = jsonEncode(updated.map((p) => p.toJson()).toList());
+        await prefs.setString(_clockAppearanceProfilesKey, encoded);
+
+        if (prefs.get(_selectedClockAppearanceProfileIdKey) == profileId) {
+          await prefs.remove(_selectedClockAppearanceProfileIdKey);
+        }
+      } catch (e) {
+        debugPrint('Failed to delete clock appearance profile: $e');
+      }
+    });
+  }
+
+  /// Loads the currently selected clock appearance profile ID, or `null`.
+  Future<String?> loadSelectedClockAppearanceProfileId() async {
+    await _writeQueue;
+    try {
+      final prefs = await _prefsProvider();
+      final value = prefs.get(_selectedClockAppearanceProfileIdKey);
+      if (value is! String || value.isEmpty) return null;
+      return value;
+    } catch (e) {
+      debugPrint('Failed to load selected clock appearance profile id: $e');
+      return null;
+    }
+  }
+
+  /// Persists or clears the selected clock appearance profile ID.
+  Future<void> saveSelectedClockAppearanceProfileId(String? profileId) {
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await _prefsProvider();
+        if (profileId == null || profileId.trim().isEmpty) {
+          await prefs.remove(_selectedClockAppearanceProfileIdKey);
+        } else {
+          await prefs.setString(
+            _selectedClockAppearanceProfileIdKey,
+            profileId.trim(),
+          );
+        }
+      } catch (e) {
+        debugPrint('Failed to save selected clock appearance profile id: $e');
       }
     });
   }

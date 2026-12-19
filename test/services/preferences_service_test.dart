@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/models/app_preferences.dart';
+import 'package:niyata/models/clock_appearance_profile.dart';
 import 'package:niyata/models/focus_preset.dart';
 import 'package:niyata/models/timer_state.dart';
 import 'package:niyata/services/preferences_service.dart';
@@ -638,6 +639,111 @@ void main() {
         final prefs = await service.loadPreferences();
         expect(prefs.showWordmark, isTrue);
         expect(prefs.clockFont, ClockFont.spaceGrotesk);
+      },
+    );
+  });
+
+  group('Clock appearance profile persistence', () {
+    final now = DateTime.utc(2026, 12, 20, 12, 0);
+
+    test(
+      'saves, updates, renames, deletes, and restores profiles across reinitialization',
+      () async {
+        final service1 = PreferencesService();
+        await service1.savePreferences(
+          const AppPreferences(
+            focusDurationMinutes: 40,
+            clockFormat: ClockFormat.h24,
+          ),
+        );
+
+        final minimal = ClockAppearanceProfile.create(
+          name: 'Minimal',
+          appearance: const ClockAppearanceSnapshot(
+            clockLayout: ClockLayout.classic,
+            showDate: false,
+            showSeconds: false,
+          ),
+          now: now,
+          idGenerator: () => 'prof-1',
+        );
+        final study = ClockAppearanceProfile.create(
+          name: 'Study',
+          appearance: const ClockAppearanceSnapshot(
+            clockLayout: ClockLayout.stacked,
+            clockScale: 1.30,
+            showWordmark: false,
+          ),
+          now: now,
+          idGenerator: () => 'prof-2',
+        );
+
+        await service1.saveClockAppearanceProfile(minimal);
+        await service1.saveClockAppearanceProfile(study);
+        await service1.saveSelectedClockAppearanceProfileId(study.id);
+
+        final service2 = PreferencesService();
+        final loaded = await service2.loadClockAppearanceProfiles();
+        expect(loaded, [minimal, study]);
+        expect(await service2.loadSelectedClockAppearanceProfileId(), 'prof-2');
+
+        // Rename preserves configuration; update replaces configuration.
+        final renamed = minimal.copyWith(
+          name: 'Pure Minimal',
+          updatedAt: now.add(const Duration(minutes: 5)),
+        );
+        await service2.saveClockAppearanceProfile(renamed);
+        expect((await service2.loadClockAppearanceProfiles()).first, renamed);
+
+        // Delete active profile clears selected ID without altering unrelated prefs.
+        await service2.deleteClockAppearanceProfile(study.id);
+        expect(await service2.loadClockAppearanceProfiles(), [renamed]);
+        expect(await service2.loadSelectedClockAppearanceProfileId(), isNull);
+        final prefs = await service2.loadPreferences();
+        expect(prefs.focusDurationMinutes, 40);
+        expect(prefs.clockFormat, ClockFormat.h24);
+      },
+    );
+
+    test(
+      'skips malformed entries, deduplicates IDs, handles malformed JSON, and handles storage failures',
+      () async {
+        final valid = ClockAppearanceProfile.create(
+          name: 'Editorial',
+          appearance: const ClockAppearanceSnapshot(
+            clockLayout: ClockLayout.editorial,
+          ),
+          now: now,
+          idGenerator: () => 'prof-valid',
+        );
+
+        SharedPreferences.setMockInitialValues({
+          'pref_clock_appearance_profiles_v1': jsonEncode([
+            valid.toJson(),
+            {'id': 'bad-entry', 'name': ''},
+            valid.toJson(),
+          ]),
+          'pref_selected_clock_appearance_profile_id': 12345,
+        });
+
+        final service = PreferencesService();
+        expect(await service.loadClockAppearanceProfiles(), [valid]);
+        expect(await service.loadSelectedClockAppearanceProfileId(), isNull);
+
+        SharedPreferences.setMockInitialValues({
+          'pref_clock_appearance_profiles_v1': '{invalid-json',
+        });
+        expect(await service.loadClockAppearanceProfiles(), isEmpty);
+
+        final failing = PreferencesService(
+          prefsProvider: () async => throw Exception('Storage unavailable'),
+        );
+        expect(await failing.loadClockAppearanceProfiles(), isEmpty);
+        expect(await failing.loadSelectedClockAppearanceProfileId(), isNull);
+        await failing.saveClockAppearanceProfiles([valid]);
+        await failing.saveClockAppearanceProfile(valid);
+        await failing.deleteClockAppearanceProfile(valid.id);
+        await failing.saveSelectedClockAppearanceProfileId(valid.id);
       },
     );
   });

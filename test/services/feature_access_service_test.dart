@@ -79,7 +79,7 @@ void main() {
 
   group('Feature policy', () {
     test('maps only implemented features with agreed tiers', () {
-      expect(PlusFeature.values, hasLength(7));
+      expect(PlusFeature.values, hasLength(8));
       expect(
         FeatureAccessService.policies[PlusFeature.additionalDateFormats]?.tier,
         FeatureTier.plus,
@@ -90,6 +90,10 @@ void main() {
       );
       expect(
         FeatureAccessService.policies[PlusFeature.hideWordmark]?.tier,
+        FeatureTier.plus,
+      );
+      expect(
+        FeatureAccessService.policies[PlusFeature.savedClockProfiles]?.tier,
         FeatureTier.plus,
       );
       for (final freeFeature in [
@@ -151,11 +155,13 @@ void main() {
         expect(enforced.canAccess(PlusFeature.additionalClockLayouts), isTrue);
         expect(enforced.canAccess(PlusFeature.additionalDateFormats), isFalse);
         expect(enforced.canAccess(PlusFeature.hideWordmark), isFalse);
+        expect(enforced.canAccess(PlusFeature.savedClockProfiles), isFalse);
         expect(
           enforced.requiresPlus(PlusFeature.additionalDateFormats),
           isTrue,
         );
         expect(enforced.requiresPlus(PlusFeature.hideWordmark), isTrue);
+        expect(enforced.requiresPlus(PlusFeature.savedClockProfiles), isTrue);
         expect(enforced.canAccess(PlusFeature.savedFocusPresets), isFalse);
         expect(enforced.requiresPlus(PlusFeature.savedFocusPresets), isTrue);
 
