@@ -121,6 +121,10 @@ class _ClockScreenState extends State<ClockScreen>
   }
 
   void _applyOrientation() {
+    if (_isSettingsOpen) {
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+      return;
+    }
     if (_prefs.isLandscape) {
       SystemChrome.setPreferredOrientations([
         DeviceOrientation.landscapeLeft,
@@ -232,6 +236,7 @@ class _ClockScreenState extends State<ClockScreen>
     );
     _isSettingsOpen = false;
     if (!mounted) return;
+    _applyOrientation();
     _syncClockTicker();
     _startHideTimer();
   }

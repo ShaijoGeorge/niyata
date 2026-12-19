@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -165,5 +166,28 @@ void main() {
     await tester.pump();
     expect(latestPrefs?.vibrationEnabled, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('SettingsScreen locks orientation to portrait', (
+    WidgetTester tester,
+  ) async {
+    final recordedOrientations = <Object?>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'SystemChrome.setPreferredOrientations') {
+            recordedOrientations.add(call.arguments);
+          }
+          return null;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+    await tester.pump();
+
+    expect(recordedOrientations, isNotEmpty);
+    expect(recordedOrientations.last, ['DeviceOrientation.portraitUp']);
   });
 }
