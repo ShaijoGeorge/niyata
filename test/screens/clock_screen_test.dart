@@ -717,6 +717,11 @@ void main() {
       await restartedEntitlement.refresh(userId: 'user-plus');
       await tester.pump();
       expect(find.text('NIYATA'), findsNothing);
+
+      // Unmount ClockScreen and cancel FeatureAccessService's 72h expiry timer
+      // before testWidgets verifies there are no pending timers.
+      await tester.pumpWidget(const SizedBox.shrink());
+      restartedGate.dispose();
     },
   );
 }
