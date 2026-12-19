@@ -1,12 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
+import '../services/auth_service.dart';
+import '../services/feature_access_service.dart';
 import '../services/preferences_service.dart';
 import 'rotation_screen.dart';
 
 /// Minimal, welcoming screen shown once on first launch.
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+  final AuthService? authService;
+  final FeatureAccessService? featureAccessService;
+
+  const WelcomeScreen({super.key, this.authService, this.featureAccessService});
 
   Future<void> _continue(
     BuildContext context, {
@@ -19,7 +24,11 @@ class WelcomeScreen extends StatelessWidget {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (_, _, _) => RotationScreen(startTourOnLaunch: startTour),
+        pageBuilder: (_, _, _) => RotationScreen(
+          startTourOnLaunch: startTour,
+          authService: authService,
+          featureAccessService: featureAccessService,
+        ),
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
       ),

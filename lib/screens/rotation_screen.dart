@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
+import '../services/auth_service.dart';
+import '../services/feature_access_service.dart';
 import '../services/preferences_service.dart';
 import '../widgets/rotation_overlay.dart';
 import 'clock_screen.dart';
@@ -12,8 +14,15 @@ import 'clock_screen.dart';
 /// that plays the rotation animation before applying screen orientation.
 class RotationScreen extends StatefulWidget {
   final bool startTourOnLaunch;
+  final AuthService? authService;
+  final FeatureAccessService? featureAccessService;
 
-  const RotationScreen({super.key, this.startTourOnLaunch = false});
+  const RotationScreen({
+    super.key,
+    this.startTourOnLaunch = false,
+    this.authService,
+    this.featureAccessService,
+  });
 
   @override
   State<RotationScreen> createState() => _RotationScreenState();
@@ -50,8 +59,11 @@ class _RotationScreenState extends State<RotationScreen> {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 300),
-        pageBuilder: (_, _, _) =>
-            ClockScreen(startTourOnLaunch: widget.startTourOnLaunch),
+        pageBuilder: (_, _, _) => ClockScreen(
+          startTourOnLaunch: widget.startTourOnLaunch,
+          authService: widget.authService,
+          featureAccessService: widget.featureAccessService,
+        ),
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
       ),

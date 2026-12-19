@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
+import '../services/auth_service.dart';
 import '../services/date_formatter.dart';
 import '../services/feature_access_service.dart';
 import '../services/measurement_service.dart';
@@ -24,11 +25,13 @@ import 'settings_screen.dart';
 
 class ClockScreen extends StatefulWidget {
   final bool startTourOnLaunch;
+  final AuthService? authService;
   final FeatureAccessService? featureAccessService;
 
   const ClockScreen({
     super.key,
     this.startTourOnLaunch = false,
+    this.authService,
     this.featureAccessService,
   });
 
@@ -44,6 +47,7 @@ class _ClockScreenState extends State<ClockScreen>
   final MeasurementService _measurementService = MeasurementService();
   late final FeatureAccessService _featureAccessService;
   PlusEntitlementService? _ownedEntitlementService;
+  FeatureAccessService? _ownedFeatureAccessService;
 
   // Preferences & Clock State
   AppPreferences _prefs = const AppPreferences();
@@ -76,10 +80,12 @@ class _ClockScreenState extends State<ClockScreen>
     } else {
       final entitlement = PlusEntitlementService();
       _ownedEntitlementService = entitlement;
-      _featureAccessService = FeatureAccessService(
+      _ownedFeatureAccessService = FeatureAccessService(
         entitlementService: entitlement,
       );
+      _featureAccessService = _ownedFeatureAccessService!;
     }
+    _featureAccessService.addListener(_onFeatureAccessChanged);
     WidgetsBinding.instance.addObserver(this);
     _timerService.addListener(_onTimerChanged);
 
@@ -131,6 +137,11 @@ class _ClockScreenState extends State<ClockScreen>
   }
 
   void _onTimerChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _onFeatureAccessChanged() {
     if (!mounted) return;
     setState(() {});
   }
@@ -250,6 +261,7 @@ class _ClockScreenState extends State<ClockScreen>
         builder: (_) => SettingsScreen(
           initialPreferences: _prefs,
           onPreferencesChanged: _applyPreferences,
+          authService: widget.authService,
           featureAccessService: _featureAccessService,
         ),
       ),
@@ -304,6 +316,8 @@ class _ClockScreenState extends State<ClockScreen>
     _timeTimer?.cancel();
     _precisionTicker.dispose();
     _hideControlsTimer?.cancel();
+    _featureAccessService.removeListener(_onFeatureAccessChanged);
+    _ownedFeatureAccessService?.dispose();
     _ownedEntitlementService?.dispose();
     super.dispose();
   }
@@ -322,6 +336,7 @@ class _ClockScreenState extends State<ClockScreen>
       _applyWakelock();
       _applyOrientation();
       _syncClockTicker();
+      _featureAccessService.syncExpiry();
       unawaited(_measurementService.pingIfDue());
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||

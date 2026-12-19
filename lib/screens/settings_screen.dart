@@ -40,6 +40,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final MeasurementService _measurementService;
   late final FeatureAccessService _featureAccessService;
   PlusEntitlementService? _ownedEntitlementService;
+  FeatureAccessService? _ownedFeatureAccessService;
   bool _analyticsOptedOut = false;
 
   @override
@@ -55,15 +56,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } else {
       final entitlement = PlusEntitlementService();
       _ownedEntitlementService = entitlement;
-      _featureAccessService = FeatureAccessService(
+      _ownedFeatureAccessService = FeatureAccessService(
         entitlementService: entitlement,
       );
+      _featureAccessService = _ownedFeatureAccessService!;
     }
+    _featureAccessService.addListener(_onFeatureAccessChanged);
     _loadAnalyticsOptOut();
+  }
+
+  void _onFeatureAccessChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   @override
   void dispose() {
+    _featureAccessService.removeListener(_onFeatureAccessChanged);
+    _ownedFeatureAccessService?.dispose();
     _ownedEntitlementService?.dispose();
     super.dispose();
   }
