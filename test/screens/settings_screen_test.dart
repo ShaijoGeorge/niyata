@@ -574,6 +574,7 @@ void main() {
   testWidgets(
     'NIYATA wordmark toggle defaults enabled, persists, and respects Plus gating',
     (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
       final now = DateTime.utc(2026, 12, 20, 12, 0);
       final provider = _RevocablePlusProvider(now);
       final entitlement = PlusEntitlementService(
