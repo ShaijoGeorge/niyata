@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
+import '../models/focus_preset.dart';
 import '../models/timer_state.dart';
 import '../services/auth_service.dart';
 import '../services/date_formatter.dart';
 import '../services/feature_access_service.dart';
 import '../services/measurement_service.dart';
 import '../services/plus_entitlement_service.dart';
+import '../services/preferences_service.dart';
 import '../widgets/settings_tile.dart';
 import 'account_screen.dart';
 
@@ -18,17 +20,21 @@ import 'account_screen.dart';
 class SettingsScreen extends StatefulWidget {
   final AppPreferences initialPreferences;
   final ValueChanged<AppPreferences>? onPreferencesChanged;
+  final ValueChanged<FocusPreset>? onPresetSelected;
   final AuthService? authService;
   final MeasurementService? measurementService;
   final FeatureAccessService? featureAccessService;
+  final PreferencesService? preferencesService;
 
   const SettingsScreen({
     super.key,
     this.initialPreferences = const AppPreferences(),
     this.onPreferencesChanged,
+    this.onPresetSelected,
     this.authService,
     this.measurementService,
     this.featureAccessService,
+    this.preferencesService,
   });
 
   @override
@@ -38,10 +44,13 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late AppPreferences _prefs;
   late final MeasurementService _measurementService;
+  late final PreferencesService _preferencesService;
   late final FeatureAccessService _featureAccessService;
   PlusEntitlementService? _ownedEntitlementService;
   FeatureAccessService? _ownedFeatureAccessService;
   bool _analyticsOptedOut = false;
+  List<FocusPreset> _presets = const [];
+  String? _selectedPresetId;
 
   @override
   void initState() {
@@ -51,6 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     _prefs = widget.initialPreferences;
     _measurementService = widget.measurementService ?? MeasurementService();
+    _preferencesService = widget.preferencesService ?? PreferencesService();
     if (widget.featureAccessService != null) {
       _featureAccessService = widget.featureAccessService!;
     } else {
@@ -63,6 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     _featureAccessService.addListener(_onFeatureAccessChanged);
     _loadAnalyticsOptOut();
+    _loadPresets();
   }
 
   void _onFeatureAccessChanged() {
@@ -86,6 +97,310 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  Future<void> _loadPresets() async {
+    final presets = await _preferencesService.loadFocusPresets();
+    final selectedId = await _preferencesService.loadSelectedFocusPresetId();
+    if (!mounted) return;
+
+    final hasSelected =
+        selectedId != null && presets.any((p) => p.id == selectedId);
+    if (selectedId != null && !hasSelected) {
+      unawaited(_preferencesService.saveSelectedFocusPresetId(null));
+    }
+
+    setState(() {
+      _presets = presets;
+      _selectedPresetId = hasSelected ? selectedId : null;
+    });
+  }
+
+  void _openAccountForPlus() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AccountScreen(authService: widget.authService),
+      ),
+    );
+  }
+
+  Future<void> _selectPreset(FocusPreset preset) async {
+    if (!_featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
+      _openAccountForPlus();
+      return;
+    }
+    setState(() {
+      _selectedPresetId = preset.id;
+    });
+    await _preferencesService.saveSelectedFocusPresetId(preset.id);
+    _update(
+      _prefs.copyWith(
+        focusDurationMinutes: preset.focusMinutes,
+        breakDurationMinutes: preset.breakMinutes,
+      ),
+    );
+    widget.onPresetSelected?.call(preset);
+  }
+
+  Future<void> _showPresetEditorDialog({FocusPreset? editing}) async {
+    if (!_featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
+      _openAccountForPlus();
+      return;
+    }
+    final saved = await showDialog<FocusPreset>(
+      context: context,
+      builder: (_) => _PresetEditorDialog(
+        editing: editing,
+        existingPresets: _presets,
+        initialFocusMinutes: _prefs.focusDurationMinutes,
+        initialBreakMinutes: _prefs.breakDurationMinutes,
+        buildStepper: _buildStepper,
+      ),
+    );
+    if (saved == null || !mounted) return;
+
+    await _preferencesService.saveFocusPreset(saved);
+    final updated = List<FocusPreset>.from(_presets);
+    final idx = updated.indexWhere((p) => p.id == saved.id);
+    if (idx >= 0) {
+      updated[idx] = saved;
+    } else {
+      updated.add(saved);
+    }
+    if (!mounted) return;
+
+    setState(() {
+      _presets = updated;
+    });
+
+    if (_selectedPresetId == saved.id) {
+      await _selectPreset(saved);
+    }
+  }
+
+  Future<void> _confirmDeletePreset(FocusPreset preset) async {
+    if (!_featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
+      _openAccountForPlus();
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text(
+          'Delete preset?',
+          style: TextStyle(color: AppTheme.primaryText),
+        ),
+        content: Text(
+          'Remove "${preset.name}" (${preset.focusMinutes}m / ${preset.breakMinutes}m)?',
+          style: const TextStyle(color: AppTheme.secondaryText, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.primaryText,
+              foregroundColor: AppTheme.background,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await _preferencesService.deleteFocusPreset(preset.id);
+    if (!mounted) return;
+
+    setState(() {
+      _presets = _presets.where((p) => p.id != preset.id).toList();
+      if (_selectedPresetId == preset.id) {
+        _selectedPresetId = null;
+      }
+    });
+  }
+
+  Widget _buildFocusPresetsCard() {
+    final presetAccess = _featureAccessService.evaluate(
+      PlusFeature.savedFocusPresets,
+    );
+    final isLocked = !presetAccess.isAllowed;
+    final subtitle = switch (presetAccess.status) {
+      FeatureAccessStatus.allowed => 'Save and switch focus & break durations',
+      FeatureAccessStatus.loading => 'Checking Plus access...',
+      FeatureAccessStatus.unavailable => 'Plus verification unavailable',
+      FeatureAccessStatus.requiresPlus =>
+        'Upgrade to Plus to save and switch presets',
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.bookmarks_outlined,
+                color: AppTheme.secondaryText,
+                size: 22,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isLocked ? 'Focus Presets (Plus)' : 'Focus Presets',
+                      style: const TextStyle(
+                        color: AppTheme.primaryText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppTheme.subtleText,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isLocked)
+                TextButton.icon(
+                  onPressed: () => _showPresetEditorDialog(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('New'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.primaryText,
+                    minimumSize: const Size(48, 40),
+                  ),
+                )
+              else
+                TextButton(
+                  onPressed: _openAccountForPlus,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.subtleText,
+                    minimumSize: const Size(48, 40),
+                  ),
+                  child: const Text('Unlock'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_presets.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                'No saved presets yet. Tap New to save a focus and break pair.',
+                style: TextStyle(
+                  color: AppTheme.mutedText,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+            )
+          else
+            Column(
+              children: _presets.map((preset) {
+                final isSelected = preset.id == _selectedPresetId;
+                return Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppTheme.primaryText
+                          : AppTheme.surfaceBorder,
+                    ),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _selectPreset(preset),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isSelected
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked,
+                            size: 18,
+                            color: isSelected
+                                ? AppTheme.primaryText
+                                : AppTheme.mutedText,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  preset.name,
+                                  style: TextStyle(
+                                    color: AppTheme.primaryText,
+                                    fontSize: 14,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${preset.focusMinutes}m focus · ${preset.breakMinutes}m break',
+                                  style: const TextStyle(
+                                    color: AppTheme.subtleText,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () =>
+                                _showPresetEditorDialog(editing: preset),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            color: AppTheme.subtleText,
+                            tooltip: 'Edit preset',
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => _confirmDeletePreset(preset),
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            color: AppTheme.subtleText,
+                            tooltip: 'Delete preset',
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _toggleAnalytics(bool enabled) async {
     final optedOut = !enabled;
     setState(() {
@@ -95,8 +410,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _update(AppPreferences next) {
+    String? nextSelectedId = _selectedPresetId;
+    if (nextSelectedId != null) {
+      final selected = _presets
+          .where((p) => p.id == nextSelectedId)
+          .firstOrNull;
+      if (selected == null ||
+          selected.focusMinutes != next.focusDurationMinutes ||
+          selected.breakMinutes != next.breakDurationMinutes) {
+        nextSelectedId = null;
+        unawaited(_preferencesService.saveSelectedFocusPresetId(null));
+      }
+    }
     setState(() {
       _prefs = next;
+      _selectedPresetId = nextSelectedId;
     });
     widget.onPreferencesChanged?.call(next);
   }
@@ -734,6 +1062,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _update(_prefs.copyWith(keepScreenAwake: value)),
             ),
           ),
+          _buildFocusPresetsCard(),
           SettingsTile(
             icon: Icons.timer_outlined,
             title: 'Focus Duration',
@@ -835,6 +1164,224 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PresetEditorDialog extends StatefulWidget {
+  final FocusPreset? editing;
+  final List<FocusPreset> existingPresets;
+  final int initialFocusMinutes;
+  final int initialBreakMinutes;
+  final Widget Function({
+    required String label,
+    required bool canDecrement,
+    required bool canIncrement,
+    required VoidCallback onDecrement,
+    required VoidCallback onIncrement,
+  })
+  buildStepper;
+
+  const _PresetEditorDialog({
+    required this.editing,
+    required this.existingPresets,
+    required this.initialFocusMinutes,
+    required this.initialBreakMinutes,
+    required this.buildStepper,
+  });
+
+  @override
+  State<_PresetEditorDialog> createState() => _PresetEditorDialogState();
+}
+
+class _PresetEditorDialogState extends State<_PresetEditorDialog> {
+  static const List<(String, int, int)> _suggestions = [
+    ('Deep Work', 50, 10),
+    ('Short Focus', 25, 5),
+    ('Long Study', 90, 15),
+  ];
+
+  late final TextEditingController _nameController;
+  late int _focusMinutes;
+  late int _breakMinutes;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.editing?.name ?? '');
+    _focusMinutes = widget.editing?.focusMinutes ?? widget.initialFocusMinutes;
+    _breakMinutes = widget.editing?.breakMinutes ?? widget.initialBreakMinutes;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final nameError = FocusPreset.validateName(
+      _nameController.text,
+      existing: widget.existingPresets,
+      excludeId: widget.editing?.id,
+    );
+    final focusError = FocusPreset.validateFocusMinutes(_focusMinutes);
+    final breakError = FocusPreset.validateBreakMinutes(_breakMinutes);
+    final validationError = nameError ?? focusError ?? breakError;
+    if (validationError != null) {
+      setState(() {
+        _errorText = validationError;
+      });
+      return;
+    }
+
+    final result = widget.editing == null
+        ? FocusPreset.create(
+            name: _nameController.text,
+            focusMinutes: _focusMinutes,
+            breakMinutes: _breakMinutes,
+            existing: widget.existingPresets,
+          )
+        : widget.editing!.copyWith(
+            name: _nameController.text,
+            focusMinutes: _focusMinutes,
+            breakMinutes: _breakMinutes,
+            existing: widget.existingPresets,
+          );
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCreating = widget.editing == null;
+
+    return AlertDialog(
+      backgroundColor: AppTheme.surface,
+      title: Text(
+        isCreating ? 'New Focus Preset' : 'Edit Focus Preset',
+        style: const TextStyle(color: AppTheme.primaryText),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (isCreating) ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _suggestions.map((s) {
+                  return ActionChip(
+                    label: Text(
+                      '${s.$1} (${s.$2}/${s.$3})',
+                      style: const TextStyle(
+                        color: AppTheme.secondaryText,
+                        fontSize: 11,
+                      ),
+                    ),
+                    backgroundColor: AppTheme.background,
+                    side: const BorderSide(color: AppTheme.surfaceBorder),
+                    onPressed: () {
+                      setState(() {
+                        _nameController.text = s.$1;
+                        _focusMinutes = s.$2;
+                        _breakMinutes = s.$3;
+                        _errorText = null;
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: _nameController,
+              autofocus: isCreating,
+              style: const TextStyle(color: AppTheme.primaryText),
+              decoration: InputDecoration(
+                labelText: 'Preset name',
+                hintText: 'e.g. Deep Work',
+                labelStyle: const TextStyle(color: AppTheme.subtleText),
+                hintStyle: const TextStyle(color: AppTheme.mutedText),
+                filled: true,
+                fillColor: AppTheme.background,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppTheme.surfaceBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppTheme.primaryText),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Focus',
+                  style: TextStyle(color: AppTheme.secondaryText, fontSize: 14),
+                ),
+                widget.buildStepper(
+                  label: '$_focusMinutes min',
+                  canDecrement: _focusMinutes > AppPreferences.minFocusMinutes,
+                  canIncrement: _focusMinutes < AppPreferences.maxFocusMinutes,
+                  onDecrement: () => setState(() {
+                    _focusMinutes -= AppPreferences.focusStepMinutes;
+                  }),
+                  onIncrement: () => setState(() {
+                    _focusMinutes += AppPreferences.focusStepMinutes;
+                  }),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Break',
+                  style: TextStyle(color: AppTheme.secondaryText, fontSize: 14),
+                ),
+                widget.buildStepper(
+                  label: '$_breakMinutes min',
+                  canDecrement: _breakMinutes > AppPreferences.minBreakMinutes,
+                  canIncrement: _breakMinutes < AppPreferences.maxBreakMinutes,
+                  onDecrement: () => setState(() {
+                    _breakMinutes -= AppPreferences.breakStepMinutes;
+                  }),
+                  onIncrement: () => setState(() {
+                    _breakMinutes += AppPreferences.breakStepMinutes;
+                  }),
+                ),
+              ],
+            ),
+            if (_errorText != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _errorText!,
+                style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _save,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.primaryText,
+            foregroundColor: AppTheme.background,
+          ),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

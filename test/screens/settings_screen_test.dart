@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/app/app_theme.dart';
 import 'package:niyata/models/app_preferences.dart';
+import 'package:niyata/models/focus_preset.dart';
 import 'package:niyata/models/timer_state.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/services/feature_access_service.dart';
@@ -379,6 +382,222 @@ void main() {
       expect(find.text('ISO (Plus)'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'SettingsScreen manages focus presets: empty state, validation, create, select, edit, delete',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'pref_selected_focus_preset_id': 'non-existent-id',
+      });
+      FocusPreset? selectedPreset;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            onPresetSelected: (preset) => selectedPreset = preset,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Focus Presets'), 200);
+      await tester.pump();
+
+      // Empty state shown; stale selected ID does not crash.
+      expect(
+        find.text(
+          'No saved presets yet. Tap New to save a focus and break pair.',
+        ),
+        findsOneWidget,
+      );
+
+      // Open New preset dialog and test empty-name validation.
+      await tester.tap(find.text('New'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      expect(find.text('Preset name cannot be empty.'), findsOneWidget);
+
+      // Tap suggestion chip and save Deep Work (50/10).
+      await tester.tap(find.text('Deep Work (50/10)'));
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Deep Work'), findsOneWidget);
+      expect(find.text('50m focus · 10m break'), findsOneWidget);
+
+      // Duplicate name validation (case-insensitive).
+      await tester.tap(find.text('New'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'deep work');
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      expect(
+        find.text('A preset with this name already exists.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      // Select preset: updates Focus & Break Duration steppers.
+      await tester.tap(find.text('Deep Work'));
+      await tester.pumpAndSettle();
+      expect(selectedPreset?.name, 'Deep Work');
+      expect(selectedPreset?.focusMinutes, 50);
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(find.text('50 min'), findsOneWidget);
+      expect(find.text('10 min'), findsOneWidget);
+
+      // Edit selected preset: updates displayed durations immediately.
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Deep Focus');
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byIcon(Icons.add_circle_outline),
+            )
+            .first,
+      );
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Deep Focus'), findsOneWidget);
+      expect(find.text('Deep Work'), findsNothing);
+      expect(find.text('55 min'), findsOneWidget);
+
+      // Delete preset with confirmation.
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete preset?'), findsOneWidget);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Deep Focus'), findsNothing);
+      expect(
+        find.text(
+          'No saved presets yet. Tap New to save a focus and break pair.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen gates Focus Presets when enforced without deleting saved presets or blocking Free duration steppers',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 4, 30);
+      SharedPreferences.setMockInitialValues({
+        'pref_focus_presets_v1': jsonEncode([
+          {
+            'id': 'preset-deep',
+            'name': 'Deep Work',
+            'focus_minutes': 50,
+            'break_minutes': 10,
+            'created_at': now.toIso8601String(),
+            'updated_at': now.toIso8601String(),
+          },
+        ]),
+        'pref_selected_focus_preset_id': 'preset-deep',
+      });
+
+      final provider = _RevocablePlusProvider(now);
+      final entitlement = PlusEntitlementService(
+        provider: provider,
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        gate.dispose();
+        entitlement.dispose();
+      });
+
+      AppPreferences? latestPrefs;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            featureAccessService: gate,
+            onPreferencesChanged: (prefs) => latestPrefs = prefs,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Focus Presets (Plus)'), 200);
+      await tester.pump();
+
+      expect(find.text('Focus Presets (Plus)'), findsOneWidget);
+      expect(find.text('Unlock'), findsOneWidget);
+      expect(find.text('New'), findsNothing);
+      expect(find.text('Deep Work'), findsOneWidget);
+
+      // Tapping delete while locked does not show delete dialog or delete preset.
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete preset?'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Free Focus Duration stepper still works while presets are locked.
+      await tester.scrollUntilVisible(find.text('Focus Duration'), 200);
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.add_circle_outline).first);
+      await tester.pump();
+      expect(latestPrefs?.focusDurationMinutes, 30);
+
+      // Granting Plus unlocks Focus Presets and preserves existing preset data.
+      await entitlement.refresh(userId: 'user-plus');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Focus Presets'), -200);
+      await tester.pump();
+      expect(find.text('Focus Presets'), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
+      expect(find.text('Deep Work'), findsOneWidget);
+
+      // Revoking Plus re-locks without deleting saved presets.
+      provider.isPlus = false;
+      await entitlement.refresh(userId: 'user-plus');
+      await tester.pump();
+      expect(find.text('Focus Presets (Plus)'), findsOneWidget);
+      expect(find.text('Deep Work'), findsOneWidget);
+    },
+  );
+}
+
+class _RevocablePlusProvider implements EntitlementProvider {
+  final DateTime now;
+  bool isPlus = true;
+
+  _RevocablePlusProvider(this.now);
+
+  @override
+  Future<EntitlementSnapshot?> fetchEntitlement({
+    required String userId,
+  }) async {
+    if (!isPlus) {
+      return EntitlementSnapshot(
+        state: EntitlementStateKind.free,
+        userId: userId,
+        status: EntitlementStatus.revoked,
+        source: EntitlementSource.backend,
+        fetchedAt: now,
+      );
+    }
+    return EntitlementSnapshot(
+      state: EntitlementStateKind.plus,
+      userId: userId,
+      status: EntitlementStatus.active,
+      source: EntitlementSource.backend,
+      fetchedAt: now,
+    );
+  }
 }
 
 class _StaticPlusProvider implements EntitlementProvider {

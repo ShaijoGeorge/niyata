@@ -7,6 +7,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
+import '../models/focus_preset.dart';
 import '../models/timer_state.dart';
 import '../services/auth_service.dart';
 import '../services/date_formatter.dart';
@@ -108,8 +109,32 @@ class _ClockScreenState extends State<ClockScreen>
   }
 
   Future<void> _initializeState() async {
-    final loaded = await _preferencesService.loadPreferences();
+    final prefsFuture = _preferencesService.loadPreferences();
+    final presetsFuture = _preferencesService.loadFocusPresets();
+    final selectedIdFuture = _preferencesService.loadSelectedFocusPresetId();
+    var loaded = await prefsFuture;
+    final presets = await presetsFuture;
+    final selectedPresetId = await selectedIdFuture;
     if (!mounted) return;
+
+    if (selectedPresetId != null) {
+      final FocusPreset? selected = presets
+          .where((p) => p.id == selectedPresetId)
+          .firstOrNull;
+      if (selected == null) {
+        unawaited(_preferencesService.saveSelectedFocusPresetId(null));
+      } else if (_featureAccessService.canAccess(
+            PlusFeature.savedFocusPresets,
+          ) &&
+          (loaded.focusDurationMinutes != selected.focusMinutes ||
+              loaded.breakDurationMinutes != selected.breakMinutes)) {
+        loaded = loaded.copyWith(
+          focusDurationMinutes: selected.focusMinutes,
+          breakDurationMinutes: selected.breakMinutes,
+        );
+        unawaited(_preferencesService.savePreferences(loaded));
+      }
+    }
 
     setState(() {
       _prefs = loaded;
@@ -263,6 +288,7 @@ class _ClockScreenState extends State<ClockScreen>
           onPreferencesChanged: _applyPreferences,
           authService: widget.authService,
           featureAccessService: _featureAccessService,
+          preferencesService: _preferencesService,
         ),
       ),
     );

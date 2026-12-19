@@ -351,4 +351,70 @@ void main() {
       expect(service.state.remaining, const Duration(minutes: 120));
     },
   );
+
+  test(
+    'configureDurations protects paused, break, and finished sessions while updating subsequent sessions',
+    () async {
+      final service = createService();
+      addTearDown(service.dispose);
+
+      // Paused focus session: remaining preserved, next session gets 50/10.
+      service.start();
+      currentNow = currentNow.add(const Duration(minutes: 5));
+      service.pause();
+      expect(service.state.isPaused, isTrue);
+      expect(service.state.remaining, const Duration(minutes: 20));
+
+      service.configureDurations(
+        focusDuration: const Duration(minutes: 50),
+        breakDuration: const Duration(minutes: 10),
+      );
+      expect(service.state.isPaused, isTrue);
+      expect(service.state.remaining, const Duration(minutes: 20));
+      expect(service.state.focusDuration, const Duration(minutes: 50));
+      expect(service.state.breakDuration, const Duration(minutes: 10));
+
+      // Complete current focus session, then start break -> uses new 10m break.
+      service.start();
+      currentNow = currentNow.add(const Duration(minutes: 20));
+      service.syncWithClock();
+      await Future<void>.delayed(Duration.zero);
+      expect(service.state.isFinished, isTrue);
+
+      // Configuring while finished preserves DONE state until next session starts.
+      service.configureDurations(
+        focusDuration: const Duration(minutes: 90),
+        breakDuration: const Duration(minutes: 15),
+      );
+      expect(service.state.isFinished, isTrue);
+      expect(service.state.remaining, Duration.zero);
+
+      service.startBreak();
+      expect(service.state.isBreak, isTrue);
+      expect(service.state.isRunning, isTrue);
+      expect(service.state.remaining, const Duration(minutes: 15));
+
+      // Running break and paused break are also preserved.
+      currentNow = currentNow.add(const Duration(minutes: 3));
+      service.syncWithClock();
+      service.configureDurations(
+        focusDuration: const Duration(minutes: 45),
+        breakDuration: const Duration(minutes: 5),
+      );
+      expect(service.state.isRunning, isTrue);
+      expect(service.state.remaining, const Duration(minutes: 12));
+
+      service.pause();
+      service.configureDurations(
+        focusDuration: const Duration(minutes: 60),
+        breakDuration: const Duration(minutes: 8),
+      );
+      expect(service.state.isPaused, isTrue);
+      expect(service.state.remaining, const Duration(minutes: 12));
+
+      service.startFocus();
+      expect(service.state.isBreak, isFalse);
+      expect(service.state.remaining, const Duration(minutes: 60));
+    },
+  );
 }
