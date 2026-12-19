@@ -498,6 +498,11 @@ class _ClockScreenState extends State<ClockScreen>
           )
         : null;
 
+    final canHideWordmark = _featureAccessService.canAccess(
+      PlusFeature.hideWordmark,
+    );
+    final effectiveShowWordmark = canHideWordmark ? _prefs.showWordmark : true;
+
     return ClockDisplayData(
       hoursText: hoursText,
       minutesText: minutesText,
@@ -507,7 +512,7 @@ class _ClockScreenState extends State<ClockScreen>
       dateText: formattedDate,
       clockFont: _prefs.clockFont,
       clockScale: _prefs.clockScale,
-      showWordmark: true,
+      showWordmark: effectiveShowWordmark,
     );
   }
 

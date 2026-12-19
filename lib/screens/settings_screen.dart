@@ -826,6 +826,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildWordmarkTile() {
+    final access = _featureAccessService.evaluate(PlusFeature.hideWordmark);
+    final isLocked = access.isDenied;
+    final subtitle = switch (access.status) {
+      FeatureAccessStatus.allowed =>
+        'Show the NIYATA wordmark on the clock screen',
+      FeatureAccessStatus.loading => 'Checking Plus access...',
+      FeatureAccessStatus.unavailable => 'Plus verification unavailable',
+      FeatureAccessStatus.requiresPlus =>
+        'Upgrade to Plus to hide the clock wordmark',
+    };
+
+    return SettingsTile(
+      icon: Icons.visibility_outlined,
+      title: isLocked ? 'NIYATA wordmark (Plus)' : 'NIYATA wordmark',
+      subtitle: subtitle,
+      onTap: isLocked ? _openAccountForPlus : null,
+      trailing: Switch(
+        value: isLocked ? true : _prefs.showWordmark,
+        onChanged: isLocked
+            ? (_) => _openAccountForPlus()
+            : (value) => _update(_prefs.copyWith(showWordmark: value)),
+      ),
+    );
+  }
+
   Widget _buildClockLayoutCard() {
     return _buildFontSelectorCard<ClockLayout>(
       icon: Icons.dashboard_outlined,
@@ -1052,6 +1078,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           if (_prefs.showDate) _buildDateFormatCard(),
+          _buildWordmarkTile(),
           SettingsTile(
             icon: Icons.brightness_high_outlined,
             title: 'Keep Screen Awake',

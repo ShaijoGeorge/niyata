@@ -14,6 +14,7 @@ import 'package:niyata/screens/splash_screen.dart';
 import 'package:niyata/screens/welcome_screen.dart';
 import 'package:niyata/services/feature_access_service.dart';
 import 'package:niyata/services/plus_entitlement_service.dart';
+import 'package:niyata/services/preferences_service.dart';
 import 'package:niyata/widgets/clock_layouts.dart';
 import 'package:niyata/widgets/digital_clock.dart';
 import 'package:niyata/widgets/onboarding_tour.dart';
@@ -628,6 +629,94 @@ void main() {
       await tester.pump();
       expect(find.text('Focus Presets (Plus)'), findsOneWidget);
       expect(find.text('Deep Work'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'ClockScreen enforces wordmark visibility on expiry, restart, and Plus restoration without losing preference',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_show_wordmark': false,
+      });
+
+      final now = DateTime.utc(2026, 12, 20, 12, 0);
+      final provider = _ToggleablePlusProvider(now)..isPlus = true;
+      final entitlement = PlusEntitlementService(
+        provider: provider,
+        now: () => now,
+      );
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        gate.dispose();
+        entitlement.dispose();
+      });
+
+      // Before Plus is verified (signed-out/unknown), wordmark stays visible.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ClockScreen(
+            startTourOnLaunch: false,
+            featureAccessService: gate,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('NIYATA'), findsOneWidget);
+
+      // Plus verified -> stored showWordmark: false takes effect.
+      await entitlement.refresh(userId: 'user-plus');
+      await tester.pump();
+      expect(find.text('NIYATA'), findsNothing);
+
+      // Runtime expiry -> wordmark immediately becomes visible, preference kept.
+      provider.isPlus = false;
+      await entitlement.refresh(userId: 'user-plus');
+      await tester.pump();
+      expect(find.text('NIYATA'), findsOneWidget);
+      expect(
+        (await PreferencesService().loadPreferences()).showWordmark,
+        isFalse,
+      );
+
+      // App restart without Plus -> wordmark stays visible.
+      final restartedEntitlement = PlusEntitlementService(
+        provider: provider,
+        now: () => now,
+      );
+      final restartedGate = FeatureAccessService(
+        entitlementService: restartedEntitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        restartedGate.dispose();
+        restartedEntitlement.dispose();
+      });
+      await restartedEntitlement.refresh(userId: 'user-plus');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ClockScreen(
+            key: const ValueKey('restarted-clock'),
+            startTourOnLaunch: false,
+            featureAccessService: restartedGate,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('NIYATA'), findsOneWidget);
+
+      // Plus restored -> saved hidden preference is reinstated automatically.
+      provider.isPlus = true;
+      await restartedEntitlement.refresh(userId: 'user-plus');
+      await tester.pump();
+      expect(find.text('NIYATA'), findsNothing);
     },
   );
 }

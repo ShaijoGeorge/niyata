@@ -13,6 +13,7 @@ import 'package:niyata/models/timer_state.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/services/feature_access_service.dart';
 import 'package:niyata/services/plus_entitlement_service.dart';
+import 'package:niyata/services/preferences_service.dart';
 import 'package:niyata/widgets/settings_tile.dart';
 
 void main() {
@@ -567,6 +568,88 @@ void main() {
       await tester.pump();
       expect(find.text('Focus Presets (Plus)'), findsOneWidget);
       expect(find.text('Deep Work'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'NIYATA wordmark toggle defaults enabled, persists, and respects Plus gating',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 12, 0);
+      final provider = _RevocablePlusProvider(now);
+      final entitlement = PlusEntitlementService(
+        provider: provider,
+        now: () => now,
+      );
+      final unGated = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: false,
+      );
+      addTearDown(() {
+        unGated.dispose();
+        entitlement.dispose();
+      });
+
+      AppPreferences? latestPrefs;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            featureAccessService: unGated,
+            onPreferencesChanged: (prefs) => latestPrefs = prefs,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('NIYATA wordmark'), 200);
+      await tester.pump();
+      final wordmarkTile = find.ancestor(
+        of: find.text('NIYATA wordmark'),
+        matching: find.byType(SettingsTile),
+      );
+      final switchFinder = find.descendant(
+        of: wordmarkTile,
+        matching: find.byType(Switch),
+      );
+      expect(tester.widget<Switch>(switchFinder).value, isTrue);
+
+      await tester.tap(switchFinder);
+      await tester.pumpAndSettle();
+      expect(latestPrefs?.showWordmark, isFalse);
+
+      await PreferencesService().savePreferences(latestPrefs!);
+      final persisted = await PreferencesService().loadPreferences();
+      expect(persisted.showWordmark, isFalse);
+
+      // Re-test with gating enforced for a non-Plus user: stays visible & locked.
+      final gated = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(gated.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            key: const ValueKey('gated-settings'),
+            featureAccessService: gated,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('NIYATA wordmark (Plus)'), 200);
+      await tester.pump();
+      final lockedTile = find.ancestor(
+        of: find.text('NIYATA wordmark (Plus)'),
+        matching: find.byType(SettingsTile),
+      );
+      final lockedSwitch = find.descendant(
+        of: lockedTile,
+        matching: find.byType(Switch),
+      );
+      expect(tester.widget<Switch>(lockedSwitch).value, isTrue);
     },
   );
 }
