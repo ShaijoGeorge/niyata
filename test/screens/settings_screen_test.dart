@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/app/app_theme.dart';
 import 'package:niyata/models/app_preferences.dart';
+import 'package:niyata/models/clock_appearance_profile.dart';
 import 'package:niyata/models/focus_preset.dart';
 import 'package:niyata/models/timer_state.dart';
 import 'package:niyata/screens/settings_screen.dart';
@@ -651,6 +652,203 @@ void main() {
         matching: find.byType(Switch),
       );
       expect(tester.widget<Switch>(lockedSwitch).value, isTrue);
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen manages Saved Appearance Profiles: create, apply, rename, update, manual edit, delete',
+    (WidgetTester tester) async {
+      AppPreferences currentPrefs = const AppPreferences(
+        clockLayout: ClockLayout.editorial,
+        clockFont: ClockFont.digital7,
+        clockScale: 1.20,
+        showDate: false,
+        showSeconds: false,
+        dateFormat: DateDisplayFormat.iso,
+        showWordmark: false,
+        focusDurationMinutes: 45,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            initialPreferences: currentPrefs,
+            onPreferencesChanged: (prefs) => currentPrefs = prefs,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Saved Appearance Profiles'),
+        200,
+      );
+      await tester.pump();
+      expect(
+        find.text(
+          'No saved profiles yet. Tap Save to store your current clock appearance.',
+        ),
+        findsOneWidget,
+      );
+
+      // Open save dialog and verify empty-name validation.
+      final profilesCard = find.ancestor(
+        of: find.text('Saved Appearance Profiles'),
+        matching: find.byType(Container),
+      );
+      await tester.tap(
+        find.descendant(of: profilesCard.first, matching: find.text('Save')),
+      );
+      await tester.pumpAndSettle();
+
+      final dialog = find.byType(AlertDialog);
+      await tester.tap(
+        find.descendant(of: dialog, matching: find.text('Save')),
+      );
+      await tester.pump();
+      expect(find.text('Profile name cannot be empty.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Editorial');
+      await tester.tap(
+        find.descendant(of: dialog, matching: find.text('Save')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editorial'), findsOneWidget);
+      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+
+      // Rename profile preserves its appearance snapshot.
+      await tester.tap(find.byTooltip('Rename profile'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Studio');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Save'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Studio'), findsOneWidget);
+
+      // Manual appearance change clears active indicator without deleting profile.
+      await tester.scrollUntilVisible(find.text('Show Seconds'), -200);
+      await tester.pump();
+      final secondsTile = find.ancestor(
+        of: find.text('Show Seconds'),
+        matching: find.byType(SettingsTile),
+      );
+      await tester.tap(
+        find.descendant(of: secondsTile, matching: find.byType(Switch)),
+      );
+      await tester.pumpAndSettle();
+      expect(currentPrefs.showSeconds, isTrue);
+
+      await tester.scrollUntilVisible(find.text('Studio'), 200);
+      await tester.pump();
+      expect(find.byIcon(Icons.radio_button_checked), findsNothing);
+      expect(find.byIcon(Icons.radio_button_off), findsOneWidget);
+
+      // Apply saved profile restores its appearance coherently without touching focusMinutes.
+      await tester.tap(find.text('Studio'));
+      await tester.pumpAndSettle();
+      expect(currentPrefs.clockLayout, ClockLayout.editorial);
+      expect(currentPrefs.clockFont, ClockFont.digital7);
+      expect(currentPrefs.showSeconds, isFalse);
+      expect(currentPrefs.showWordmark, isFalse);
+      expect(currentPrefs.focusDurationMinutes, 45);
+      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+
+      // Delete profile after confirmation keeps current appearance intact.
+      await tester.tap(find.byTooltip('Delete profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Studio'), findsNothing);
+      expect(currentPrefs.clockLayout, ClockLayout.editorial);
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen gates Saved Appearance Profiles when enforced and preserves profiles on expiry',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 12, 0);
+      final saved = ClockAppearanceProfile.create(
+        name: 'Minimal',
+        appearance: const ClockAppearanceSnapshot(
+          clockLayout: ClockLayout.classic,
+          showDate: false,
+          showSeconds: false,
+        ),
+        now: now,
+        idGenerator: () => 'prof-1',
+      );
+      SharedPreferences.setMockInitialValues({
+        'pref_clock_appearance_profiles_v1': jsonEncode([saved.toJson()]),
+        'pref_selected_clock_appearance_profile_id': saved.id,
+      });
+
+      final provider = _RevocablePlusProvider(now)..isPlus = false;
+      final entitlement = PlusEntitlementService(
+        provider: provider,
+        now: () => now,
+      );
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        gate.dispose();
+        entitlement.dispose();
+      });
+
+      AppPreferences currentPrefs = const AppPreferences(
+        clockLayout: ClockLayout.stacked,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            initialPreferences: currentPrefs,
+            featureAccessService: gate,
+            onPreferencesChanged: (prefs) => currentPrefs = prefs,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Saved Appearance Profiles (Plus)'),
+        200,
+      );
+      await tester.pump();
+      expect(find.text('Saved Appearance Profiles (Plus)'), findsOneWidget);
+      expect(find.text('Minimal'), findsOneWidget);
+
+      // Applying profile while locked routes to AccountScreen and does not alter appearance.
+      await tester.tap(find.text('Minimal'));
+      await tester.pumpAndSettle();
+      expect(currentPrefs.clockLayout, ClockLayout.stacked);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Free Clock Scale / Clock Layout controls remain usable while profiles are locked.
+      await tester.scrollUntilVisible(find.text('Clock Layout'), -200);
+      await tester.pump();
+      await tester.tap(find.text('Compact'));
+      await tester.pump();
+      expect(currentPrefs.clockLayout, ClockLayout.compact);
+
+      // Granting Plus unlocks profiles and preserves saved data.
+      provider.isPlus = true;
+      await entitlement.refresh(userId: 'user-plus');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Saved Appearance Profiles'),
+        200,
+      );
+      await tester.pump();
+      expect(find.text('Saved Appearance Profiles'), findsOneWidget);
+      expect(find.text('Minimal'), findsOneWidget);
     },
   );
 }

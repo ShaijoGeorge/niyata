@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niyata/app/app.dart';
 import 'package:niyata/app/app_theme.dart';
 import 'package:niyata/models/app_preferences.dart';
+import 'package:niyata/models/clock_appearance_profile.dart';
 import 'package:niyata/screens/clock_screen.dart';
 import 'package:niyata/screens/rotation_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
@@ -722,6 +723,86 @@ void main() {
       // before testWidgets verifies there are no pending timers.
       await tester.pumpWidget(const SizedBox.shrink());
       restartedGate.dispose();
+    },
+  );
+
+  testWidgets(
+    'Applying an appearance profile updates ClockScreen without altering timer state or auto-applying on restart',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 12, 0);
+      final editorialProfile = ClockAppearanceProfile.create(
+        name: 'Studio Editorial',
+        appearance: const ClockAppearanceSnapshot(
+          clockLayout: ClockLayout.editorial,
+          clockFont: ClockFont.digital7,
+          clockScale: 1.25,
+          showDate: false,
+          showSeconds: false,
+          showWordmark: false,
+        ),
+        now: now,
+        idGenerator: () => 'prof-editorial',
+      );
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_clock_appearance_profiles_v1': jsonEncode([
+          editorialProfile.toJson(),
+        ]),
+        'pref_selected_clock_appearance_profile_id': editorialProfile.id,
+      });
+
+      final provider = _ToggleablePlusProvider(now)..isPlus = false;
+      final entitlement = PlusEntitlementService(
+        provider: provider,
+        now: () => now,
+      );
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        gate.dispose();
+        entitlement.dispose();
+      });
+
+      // Restarting without Plus does NOT auto-apply stored profile: Classic stays active.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ClockScreen(
+            startTourOnLaunch: false,
+            featureAccessService: gate,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('NIYATA'), findsOneWidget);
+
+      // Unlock Plus, open Settings, and apply Studio Editorial profile.
+      provider.isPlus = true;
+      await entitlement.refresh(userId: 'user-plus');
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Studio Editorial'), 200);
+      await tester.pump();
+      await tester.tap(find.text('Studio Editorial'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // ClockScreen reflects Editorial profile (wordmark hidden) & timer remains 25:00.
+      expect(find.text('NIYATA'), findsNothing);
+      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('25:00'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      gate.dispose();
     },
   );
 }
