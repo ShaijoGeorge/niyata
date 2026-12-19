@@ -8,6 +8,7 @@ import 'plus_entitlement_service.dart';
 enum PlusFeature {
   additionalDateFormats,
   savedFocusPresets,
+  hideWordmark,
   customClockFont,
   customAppFont,
   customClockScale,
@@ -72,6 +73,11 @@ class FeatureAccessService extends ChangeNotifier {
       feature: PlusFeature.savedFocusPresets,
       tier: FeatureTier.plus,
       description: 'Saved focus and break duration presets',
+    ),
+    PlusFeature.hideWordmark: FeaturePolicy(
+      feature: PlusFeature.hideWordmark,
+      tier: FeatureTier.plus,
+      description: 'Hide NIYATA wordmark on the clock screen',
     ),
     PlusFeature.customClockFont: FeaturePolicy(
       feature: PlusFeature.customClockFont,

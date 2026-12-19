@@ -589,4 +589,56 @@ void main() {
       },
     );
   });
+
+  group('PreferencesService showWordmark persistence', () {
+    test('defaults showWordmark to true when key is missing', () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = PreferencesService();
+      final prefs = await service.loadPreferences();
+      expect(prefs.showWordmark, isTrue);
+    });
+
+    test(
+      'persists hidden and visible showWordmark states across reinitialization without altering other preferences',
+      () async {
+        final service1 = PreferencesService();
+        await service1.savePreferences(
+          const AppPreferences(
+            clockFont: ClockFont.robotoMono,
+            clockScale: 1.25,
+            showWordmark: false,
+          ),
+        );
+
+        final service2 = PreferencesService();
+        final hiddenPrefs = await service2.loadPreferences();
+        expect(hiddenPrefs.showWordmark, isFalse);
+        expect(hiddenPrefs.clockFont, ClockFont.robotoMono);
+        expect(hiddenPrefs.clockScale, 1.25);
+
+        await service2.savePreferences(
+          hiddenPrefs.copyWith(showWordmark: true),
+        );
+        final service3 = PreferencesService();
+        final visiblePrefs = await service3.loadPreferences();
+        expect(visiblePrefs.showWordmark, isTrue);
+        expect(visiblePrefs.clockFont, ClockFont.robotoMono);
+        expect(visiblePrefs.clockScale, 1.25);
+      },
+    );
+
+    test(
+      'falls back safely to true when stored showWordmark is malformed',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'pref_show_wordmark': 'not-a-bool',
+          'pref_clock_font': ClockFont.spaceGrotesk.name,
+        });
+        final service = PreferencesService();
+        final prefs = await service.loadPreferences();
+        expect(prefs.showWordmark, isTrue);
+        expect(prefs.clockFont, ClockFont.spaceGrotesk);
+      },
+    );
+  });
 }

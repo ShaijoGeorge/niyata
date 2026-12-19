@@ -87,4 +87,40 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets(
+    'All clock layouts hide NIYATA wordmark when showWordmark is false',
+    (WidgetTester tester) async {
+      const hiddenWordmarkData = ClockDisplayData(
+        hoursText: '12',
+        minutesText: '45',
+        secondsText: '09',
+        fullTimeText: '12:45:09',
+        periodText: 'PM',
+        dateText: 'FRIDAY, DEC 18',
+        showWordmark: false,
+      );
+
+      for (final layout in ClockLayout.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ClockLayoutView(layout: layout, data: hiddenWordmarkData),
+            ),
+          ),
+        );
+
+        expect(find.text('NIYATA'), findsNothing);
+        if (layout == ClockLayout.classic || layout == ClockLayout.compact) {
+          expect(find.textContaining('12:45:09'), findsOneWidget);
+        } else if (layout == ClockLayout.editorial) {
+          expect(find.text('12:45'), findsOneWidget);
+        } else if (layout == ClockLayout.stacked) {
+          expect(find.text('12'), findsOneWidget);
+          expect(find.text('45'), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 }
