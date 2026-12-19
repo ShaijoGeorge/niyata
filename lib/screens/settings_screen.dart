@@ -7,7 +7,10 @@ import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
 import '../services/auth_service.dart';
+import '../services/date_formatter.dart';
+import '../services/feature_access_service.dart';
 import '../services/measurement_service.dart';
+import '../services/plus_entitlement_service.dart';
 import '../widgets/settings_tile.dart';
 import 'account_screen.dart';
 
@@ -17,6 +20,7 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<AppPreferences>? onPreferencesChanged;
   final AuthService? authService;
   final MeasurementService? measurementService;
+  final FeatureAccessService? featureAccessService;
 
   const SettingsScreen({
     super.key,
@@ -24,6 +28,7 @@ class SettingsScreen extends StatefulWidget {
     this.onPreferencesChanged,
     this.authService,
     this.measurementService,
+    this.featureAccessService,
   });
 
   @override
@@ -33,6 +38,8 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late AppPreferences _prefs;
   late final MeasurementService _measurementService;
+  late final FeatureAccessService _featureAccessService;
+  PlusEntitlementService? _ownedEntitlementService;
   bool _analyticsOptedOut = false;
 
   @override
@@ -43,7 +50,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     _prefs = widget.initialPreferences;
     _measurementService = widget.measurementService ?? MeasurementService();
+    if (widget.featureAccessService != null) {
+      _featureAccessService = widget.featureAccessService!;
+    } else {
+      final entitlement = PlusEntitlementService();
+      _ownedEntitlementService = entitlement;
+      _featureAccessService = FeatureAccessService(
+        entitlementService: entitlement,
+      );
+    }
     _loadAnalyticsOptOut();
+  }
+
+  @override
+  void dispose() {
+    _ownedEntitlementService?.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAnalyticsOptOut() async {
@@ -145,20 +167,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(
-                'FRI, DEC 18',
-                style: TextStyle(
-                  color: AppTheme.subtleText,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: _prefs.appFont.fontFamily,
-                  fontVariations: AppTheme.weightVariations(
-                    _prefs.appFont.isVariable,
-                    500,
+              if (_prefs.showDate)
+                Flexible(
+                  child: Text(
+                    DateFormatter.format(
+                      DateTime(2026, 12, 18),
+                      _prefs.dateFormat,
+                      locale: Localizations.maybeLocaleOf(context),
+                      uppercase: true,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppTheme.subtleText,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: _prefs.appFont.fontFamily,
+                      fontVariations: AppTheme.weightVariations(
+                        _prefs.appFont.isVariable,
+                        500,
+                      ),
+                      letterSpacing: 1.2,
+                    ),
                   ),
-                  letterSpacing: 1.2,
                 ),
-              ),
             ],
           ),
         ],
@@ -331,6 +363,114 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 selected: isSelected,
                 onSelected: (_) => onSelected(option),
+                selectedColor: AppTheme.primaryText,
+                backgroundColor: AppTheme.background,
+                side: BorderSide(
+                  color: isSelected
+                      ? AppTheme.primaryText
+                      : AppTheme.surfaceBorder,
+                ),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateFormatCard() {
+    final activeLocale = Localizations.maybeLocaleOf(context);
+    final isLockedByPlus = _featureAccessService.requiresPlus(
+      PlusFeature.additionalDateFormats,
+    );
+    final sampleDate = DateTime.now();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.date_range_outlined,
+                color: AppTheme.secondaryText,
+                size: 22,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Date Format',
+                      style: TextStyle(
+                        color: AppTheme.primaryText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      DateFormatter.format(
+                        sampleDate,
+                        _prefs.dateFormat,
+                        locale: activeLocale,
+                      ),
+                      style: const TextStyle(
+                        color: AppTheme.subtleText,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: DateDisplayFormat.values.map((format) {
+              final isSelected = format == _prefs.dateFormat;
+              final locked = format.isPlusOnly && isLockedByPlus;
+              final label = locked
+                  ? '${format.displayName} (Plus)'
+                  : format.displayName;
+              return ChoiceChip(
+                label: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: _prefs.appFont.fontFamily,
+                    fontSize: 12,
+                    color: isSelected
+                        ? AppTheme.background
+                        : (locked
+                              ? AppTheme.mutedText
+                              : AppTheme.secondaryText),
+                  ),
+                ),
+                selected: isSelected,
+                onSelected: (_) {
+                  if (locked) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            AccountScreen(authService: widget.authService),
+                      ),
+                    );
+                    return;
+                  }
+                  _update(_prefs.copyWith(dateFormat: format));
+                },
                 selectedColor: AppTheme.primaryText,
                 backgroundColor: AppTheme.background,
                 side: BorderSide(
@@ -573,6 +713,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (value) => _update(_prefs.copyWith(showDate: value)),
             ),
           ),
+          if (_prefs.showDate) _buildDateFormatCard(),
           SettingsTile(
             icon: Icons.brightness_high_outlined,
             title: 'Keep Screen Awake',

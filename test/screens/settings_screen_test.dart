@@ -6,6 +6,8 @@ import 'package:niyata/app/app_theme.dart';
 import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/models/timer_state.dart';
 import 'package:niyata/screens/settings_screen.dart';
+import 'package:niyata/services/feature_access_service.dart';
+import 'package:niyata/services/plus_entitlement_service.dart';
 import 'package:niyata/widgets/settings_tile.dart';
 
 void main() {
@@ -190,4 +192,148 @@ void main() {
     expect(recordedOrientations, isNotEmpty);
     expect(recordedOrientations.last, ['DeviceOrientation.portraitUp']);
   });
+
+  testWidgets(
+    'SettingsScreen selects DateDisplayFormat and hides card when Show Date is off',
+    (WidgetTester tester) async {
+      AppPreferences? latestPrefs;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            onPreferencesChanged: (prefs) => latestPrefs = prefs,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.scrollUntilVisible(find.text('Date Format'), 200);
+      await tester.pump();
+      expect(find.text('Date Format'), findsOneWidget);
+      expect(find.text('ISO'), findsOneWidget);
+
+      await tester.tap(find.text('ISO'));
+      await tester.pump();
+      expect(latestPrefs?.dateFormat, DateDisplayFormat.iso);
+
+      await tester.scrollUntilVisible(find.text('Show Date'), -200);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Show Date'),
+            matching: find.byType(SettingsTile),
+          ),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pump();
+      expect(latestPrefs?.showDate, isFalse);
+      expect(find.text('Date Format'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen marks Plus date formats when gating is enforced',
+    (WidgetTester tester) async {
+      final entitlement = PlusEntitlementService();
+      addTearDown(entitlement.dispose);
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        enforceGating: true,
+      );
+
+      AppPreferences? latestPrefs;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            featureAccessService: gate,
+            onPreferencesChanged: (prefs) => latestPrefs = prefs,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.scrollUntilVisible(find.text('Date Format'), 200);
+      await tester.pump();
+
+      expect(find.text('Standard'), findsOneWidget);
+      expect(find.text('ISO (Plus)'), findsOneWidget);
+
+      await tester.tap(find.text('ISO (Plus)'));
+      await tester.pump();
+      expect(latestPrefs, isNull);
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen selects DateDisplayFormat and hides card when Show Date is off',
+    (WidgetTester tester) async {
+      AppPreferences? latestPrefs;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            onPreferencesChanged: (prefs) => latestPrefs = prefs,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.scrollUntilVisible(find.text('Date Format'), 200);
+      await tester.pump();
+      expect(find.text('Date Format'), findsOneWidget);
+      expect(find.text('ISO'), findsOneWidget);
+
+      await tester.tap(find.text('ISO'));
+      await tester.pump();
+      expect(latestPrefs?.dateFormat, DateDisplayFormat.iso);
+
+      await tester.scrollUntilVisible(find.text('Show Date'), -200);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Show Date'),
+            matching: find.byType(SettingsTile),
+          ),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pump();
+      expect(latestPrefs?.showDate, isFalse);
+      expect(find.text('Date Format'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen marks Plus date formats when gating is enforced',
+    (WidgetTester tester) async {
+      final entitlement = PlusEntitlementService();
+      addTearDown(entitlement.dispose);
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        enforceGating: true,
+      );
+
+      AppPreferences? latestPrefs;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            featureAccessService: gate,
+            onPreferencesChanged: (prefs) => latestPrefs = prefs,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.scrollUntilVisible(find.text('Date Format'), 200);
+      await tester.pump();
+
+      expect(find.text('Standard'), findsOneWidget);
+      expect(find.text('ISO (Plus)'), findsOneWidget);
+
+      await tester.tap(find.text('ISO (Plus)'));
+      await tester.pump();
+      expect(latestPrefs, isNull);
+    },
+  );
 }

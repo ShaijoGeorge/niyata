@@ -47,6 +47,22 @@ enum ClockLayout {
   const ClockLayout(this.displayName);
 }
 
+/// Supported date formatting styles for the clock display.
+enum DateDisplayFormat {
+  standard('Standard', isPlusOnly: false),
+  short('Short', isPlusOnly: true),
+  numeric('Numeric', isPlusOnly: true),
+  iso('ISO', isPlusOnly: true),
+  full('Full', isPlusOnly: true),
+  monthFirst('Month first', isPlusOnly: true),
+  weekNumber('Week number', isPlusOnly: true);
+
+  final String displayName;
+  final bool isPlusOnly;
+
+  const DateDisplayFormat(this.displayName, {required this.isPlusOnly});
+}
+
 /// Immutable user preferences for Niyata.
 class AppPreferences {
   static const int minFocusMinutes = 5;
@@ -72,6 +88,7 @@ class AppPreferences {
   final bool showSeconds;
   final bool showMilliseconds;
   final bool showDate;
+  final DateDisplayFormat dateFormat;
   final bool keepScreenAwake;
   final int focusDurationMinutes;
   final int breakDurationMinutes;
@@ -89,6 +106,7 @@ class AppPreferences {
     this.showSeconds = true,
     this.showMilliseconds = false,
     this.showDate = true,
+    this.dateFormat = DateDisplayFormat.standard,
     this.keepScreenAwake = true,
     this.focusDurationMinutes = defaultFocusMinutes,
     this.breakDurationMinutes = defaultBreakMinutes,
@@ -126,6 +144,7 @@ class AppPreferences {
     bool? showSeconds,
     bool? showMilliseconds,
     bool? showDate,
+    DateDisplayFormat? dateFormat,
     bool? keepScreenAwake,
     int? focusDurationMinutes,
     int? breakDurationMinutes,
@@ -145,6 +164,7 @@ class AppPreferences {
       showSeconds: showSeconds ?? this.showSeconds,
       showMilliseconds: showMilliseconds ?? this.showMilliseconds,
       showDate: showDate ?? this.showDate,
+      dateFormat: dateFormat ?? this.dateFormat,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       focusDurationMinutes: focusDurationMinutes != null
           ? clampFocusMinutes(focusDurationMinutes)

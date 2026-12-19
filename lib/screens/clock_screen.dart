@@ -8,7 +8,10 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
+import '../services/date_formatter.dart';
+import '../services/feature_access_service.dart';
 import '../services/measurement_service.dart';
+import '../services/plus_entitlement_service.dart';
 import '../services/preferences_service.dart';
 import '../services/timer_service.dart';
 import '../widgets/clock_controls.dart';
@@ -21,8 +24,13 @@ import 'settings_screen.dart';
 
 class ClockScreen extends StatefulWidget {
   final bool startTourOnLaunch;
+  final FeatureAccessService? featureAccessService;
 
-  const ClockScreen({super.key, this.startTourOnLaunch = false});
+  const ClockScreen({
+    super.key,
+    this.startTourOnLaunch = false,
+    this.featureAccessService,
+  });
 
   @override
   State<ClockScreen> createState() => _ClockScreenState();
@@ -34,6 +42,8 @@ class _ClockScreenState extends State<ClockScreen>
   final PreferencesService _preferencesService = PreferencesService();
   final TimerService _timerService = TimerService();
   final MeasurementService _measurementService = MeasurementService();
+  late final FeatureAccessService _featureAccessService;
+  PlusEntitlementService? _ownedEntitlementService;
 
   // Preferences & Clock State
   AppPreferences _prefs = const AppPreferences();
@@ -61,6 +71,15 @@ class _ClockScreenState extends State<ClockScreen>
   @override
   void initState() {
     super.initState();
+    if (widget.featureAccessService != null) {
+      _featureAccessService = widget.featureAccessService!;
+    } else {
+      final entitlement = PlusEntitlementService();
+      _ownedEntitlementService = entitlement;
+      _featureAccessService = FeatureAccessService(
+        entitlementService: entitlement,
+      );
+    }
     WidgetsBinding.instance.addObserver(this);
     _timerService.addListener(_onTimerChanged);
 
@@ -231,6 +250,7 @@ class _ClockScreenState extends State<ClockScreen>
         builder: (_) => SettingsScreen(
           initialPreferences: _prefs,
           onPreferencesChanged: _applyPreferences,
+          featureAccessService: _featureAccessService,
         ),
       ),
     );
@@ -284,7 +304,14 @@ class _ClockScreenState extends State<ClockScreen>
     _timeTimer?.cancel();
     _precisionTicker.dispose();
     _hideControlsTimer?.cancel();
+    _ownedEntitlementService?.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (!mounted) return;
+    setState(() {});
   }
 
   @override
@@ -413,8 +440,21 @@ class _ClockScreenState extends State<ClockScreen>
     final secondsText = showSeconds
         ? '${DateFormat('ss').format(_currentTime)}$msSuffix'
         : null;
+    final activeLocale =
+        Localizations.maybeLocaleOf(context) ??
+        WidgetsBinding.instance.platformDispatcher.locale;
+    final effectiveDateFormat =
+        _prefs.dateFormat.isPlusOnly &&
+            !_featureAccessService.canAccess(PlusFeature.additionalDateFormats)
+        ? DateDisplayFormat.standard
+        : _prefs.dateFormat;
     final formattedDate = _prefs.showDate
-        ? DateFormat('EEEE, MMM d').format(_currentTime).toUpperCase()
+        ? DateFormatter.format(
+            _currentTime,
+            effectiveDateFormat,
+            locale: activeLocale,
+            uppercase: true,
+          )
         : null;
 
     return ClockDisplayData(

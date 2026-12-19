@@ -15,6 +15,7 @@ class PreferencesService {
   static const String _showSecondsKey = 'pref_show_seconds';
   static const String _showMillisecondsKey = 'pref_show_milliseconds';
   static const String _showDateKey = 'pref_show_date';
+  static const String _dateFormatKey = 'pref_date_format';
   static const String _keepScreenAwakeKey = 'pref_keep_screen_awake';
   static const String _focusMinutesKey = 'pref_focus_minutes';
   static const String _breakMinutesKey = 'pref_break_minutes';
@@ -68,6 +69,12 @@ class PreferencesService {
       orElse: () => ClockLayout.classic,
     );
 
+    final dateFormatName = prefs.getString(_dateFormatKey);
+    final dateFormat = DateDisplayFormat.values.firstWhere(
+      (d) => d.name == dateFormatName,
+      orElse: () => DateDisplayFormat.standard,
+    );
+
     final rawFocus =
         prefs.getInt(_focusMinutesKey) ?? AppPreferences.defaultFocusMinutes;
     final rawBreak =
@@ -86,6 +93,7 @@ class PreferencesService {
       showSeconds: prefs.getBool(_showSecondsKey) ?? true,
       showMilliseconds: prefs.getBool(_showMillisecondsKey) ?? false,
       showDate: prefs.getBool(_showDateKey) ?? true,
+      dateFormat: dateFormat,
       keepScreenAwake: prefs.getBool(_keepScreenAwakeKey) ?? true,
       focusDurationMinutes: AppPreferences.clampFocusMinutes(rawFocus),
       breakDurationMinutes: AppPreferences.clampBreakMinutes(rawBreak),
@@ -110,6 +118,7 @@ class PreferencesService {
       await prefs.setBool(_showSecondsKey, preferences.showSeconds);
       await prefs.setBool(_showMillisecondsKey, preferences.showMilliseconds);
       await prefs.setBool(_showDateKey, preferences.showDate);
+      await prefs.setString(_dateFormatKey, preferences.dateFormat.name);
       await prefs.setBool(_keepScreenAwakeKey, preferences.keepScreenAwake);
       await prefs.setInt(
         _focusMinutesKey,
