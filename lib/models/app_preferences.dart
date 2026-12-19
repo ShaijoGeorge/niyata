@@ -89,6 +89,7 @@ class AppPreferences {
   final bool showMilliseconds;
   final bool showDate;
   final DateDisplayFormat dateFormat;
+  final bool showWordmark;
   final bool keepScreenAwake;
   final int focusDurationMinutes;
   final int breakDurationMinutes;
@@ -107,6 +108,7 @@ class AppPreferences {
     this.showMilliseconds = false,
     this.showDate = true,
     this.dateFormat = DateDisplayFormat.standard,
+    this.showWordmark = true,
     this.keepScreenAwake = true,
     this.focusDurationMinutes = defaultFocusMinutes,
     this.breakDurationMinutes = defaultBreakMinutes,
@@ -145,6 +147,7 @@ class AppPreferences {
     bool? showMilliseconds,
     bool? showDate,
     DateDisplayFormat? dateFormat,
+    bool? showWordmark,
     bool? keepScreenAwake,
     int? focusDurationMinutes,
     int? breakDurationMinutes,
@@ -165,6 +168,7 @@ class AppPreferences {
       showMilliseconds: showMilliseconds ?? this.showMilliseconds,
       showDate: showDate ?? this.showDate,
       dateFormat: dateFormat ?? this.dateFormat,
+      showWordmark: showWordmark ?? this.showWordmark,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       focusDurationMinutes: focusDurationMinutes != null
           ? clampFocusMinutes(focusDurationMinutes)
