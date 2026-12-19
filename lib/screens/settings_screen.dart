@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
@@ -35,6 +38,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    );
     _prefs = widget.initialPreferences;
     _measurementService = widget.measurementService ?? MeasurementService();
     _loadAnalyticsOptOut();
