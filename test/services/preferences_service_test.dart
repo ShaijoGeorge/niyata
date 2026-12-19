@@ -25,6 +25,7 @@ void main() {
     expect(prefs.showSeconds, isTrue);
     expect(prefs.showMilliseconds, isFalse);
     expect(prefs.showDate, isTrue);
+    expect(prefs.dateFormat, DateDisplayFormat.standard);
     expect(prefs.keepScreenAwake, isTrue);
     expect(prefs.focusDurationMinutes, 25);
     expect(prefs.breakDurationMinutes, 5);
@@ -47,6 +48,7 @@ void main() {
       showSeconds: false,
       showMilliseconds: true,
       showDate: false,
+      dateFormat: DateDisplayFormat.iso,
       keepScreenAwake: false,
       focusDurationMinutes: 45,
       breakDurationMinutes: 10,
@@ -67,6 +69,7 @@ void main() {
     expect(loaded.showSeconds, isFalse);
     expect(loaded.showMilliseconds, isTrue);
     expect(loaded.showDate, isFalse);
+    expect(loaded.dateFormat, DateDisplayFormat.iso);
     expect(loaded.keepScreenAwake, isFalse);
     expect(loaded.focusDurationMinutes, 45);
     expect(loaded.breakDurationMinutes, 10);
