@@ -79,9 +79,13 @@ void main() {
 
   group('Feature policy', () {
     test('maps only implemented features with agreed tiers', () {
-      expect(PlusFeature.values, hasLength(5));
+      expect(PlusFeature.values, hasLength(6));
       expect(
         FeatureAccessService.policies[PlusFeature.additionalDateFormats]?.tier,
+        FeatureTier.plus,
+      );
+      expect(
+        FeatureAccessService.policies[PlusFeature.savedFocusPresets]?.tier,
         FeatureTier.plus,
       );
       for (final freeFeature in [
@@ -146,6 +150,8 @@ void main() {
           enforced.requiresPlus(PlusFeature.additionalDateFormats),
           isTrue,
         );
+        expect(enforced.canAccess(PlusFeature.savedFocusPresets), isFalse);
+        expect(enforced.requiresPlus(PlusFeature.savedFocusPresets), isTrue);
 
         provider.onFetch = (uid) async => EntitlementSnapshot(
           state: EntitlementStateKind.plus,
@@ -160,6 +166,8 @@ void main() {
           enforced.requiresPlus(PlusFeature.additionalDateFormats),
           isFalse,
         );
+        expect(enforced.canAccess(PlusFeature.savedFocusPresets), isTrue);
+        expect(enforced.requiresPlus(PlusFeature.savedFocusPresets), isFalse);
       },
     );
   });

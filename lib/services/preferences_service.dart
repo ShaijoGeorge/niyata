@@ -1,6 +1,10 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_preferences.dart';
+import '../models/focus_preset.dart';
 import '../models/timer_state.dart';
 
 /// Persists user preferences and active timer state via SharedPreferences.
@@ -32,6 +36,15 @@ class PreferencesService {
   static const String _installationIdKey = 'analytics_installation_id';
   static const String _analyticsOptOutKey = 'analytics_opt_out';
   static const String _lastAnalyticsPingMsKey = 'analytics_last_ping_ms';
+
+  static const String _focusPresetsKey = 'pref_focus_presets_v1';
+  static const String _selectedFocusPresetIdKey =
+      'pref_selected_focus_preset_id';
+
+  final Future<SharedPreferences> Function() _prefsProvider;
+
+  PreferencesService({Future<SharedPreferences> Function()? prefsProvider})
+    : _prefsProvider = prefsProvider ?? SharedPreferences.getInstance;
 
   Future<void> _writeQueue = Future<void>.value();
 
@@ -267,8 +280,124 @@ class PreferencesService {
 
   Future<void> clearLastAnalyticsPingAt() {
     return _enqueueWrite(() async {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _prefsProvider();
       await prefs.remove(_lastAnalyticsPingMsKey);
+    });
+  }
+
+  /// Loads saved focus presets, skipping any malformed individual entries.
+  Future<List<FocusPreset>> loadFocusPresets() async {
+    await _writeQueue;
+    try {
+      final prefs = await _prefsProvider();
+      return _decodeFocusPresets(prefs.getString(_focusPresetsKey));
+    } catch (e) {
+      debugPrint('Failed to load focus presets: $e');
+      return const [];
+    }
+  }
+
+  List<FocusPreset> _decodeFocusPresets(String? raw) {
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final presets = <FocusPreset>[];
+      final seenIds = <String>{};
+      for (final entry in decoded) {
+        final preset = FocusPreset.tryFromJson(entry);
+        if (preset != null && seenIds.add(preset.id)) {
+          presets.add(preset);
+        }
+      }
+      return presets;
+    } catch (e) {
+      debugPrint('Malformed focus presets payload ignored: $e');
+      return const [];
+    }
+  }
+
+  /// Persists the full list of focus presets without touching other keys.
+  Future<void> saveFocusPresets(List<FocusPreset> presets) {
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await _prefsProvider();
+        final encoded = jsonEncode(presets.map((p) => p.toJson()).toList());
+        await prefs.setString(_focusPresetsKey, encoded);
+      } catch (e) {
+        debugPrint('Failed to save focus presets: $e');
+      }
+    });
+  }
+
+  /// Inserts or updates a single focus preset by ID.
+  Future<void> saveFocusPreset(FocusPreset preset) {
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await _prefsProvider();
+        final current = List<FocusPreset>.from(
+          _decodeFocusPresets(prefs.getString(_focusPresetsKey)),
+        );
+        final index = current.indexWhere((p) => p.id == preset.id);
+        if (index >= 0) {
+          current[index] = preset;
+        } else {
+          current.add(preset);
+        }
+        final encoded = jsonEncode(current.map((p) => p.toJson()).toList());
+        await prefs.setString(_focusPresetsKey, encoded);
+      } catch (e) {
+        debugPrint('Failed to save focus preset: $e');
+      }
+    });
+  }
+
+  /// Deletes a saved focus preset and clears selection if it was active.
+  Future<void> deleteFocusPreset(String presetId) {
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await _prefsProvider();
+        final current = _decodeFocusPresets(prefs.getString(_focusPresetsKey));
+        final updated = current.where((p) => p.id != presetId).toList();
+        final encoded = jsonEncode(updated.map((p) => p.toJson()).toList());
+        await prefs.setString(_focusPresetsKey, encoded);
+
+        if (prefs.getString(_selectedFocusPresetIdKey) == presetId) {
+          await prefs.remove(_selectedFocusPresetIdKey);
+        }
+      } catch (e) {
+        debugPrint('Failed to delete focus preset: $e');
+      }
+    });
+  }
+
+  /// Loads the currently selected focus preset ID, or `null` if none is set.
+  Future<String?> loadSelectedFocusPresetId() async {
+    await _writeQueue;
+    try {
+      final prefs = await _prefsProvider();
+      final value = prefs.getString(_selectedFocusPresetIdKey);
+      if (value == null || value.isEmpty) return null;
+      return value;
+    } catch (e) {
+      debugPrint('Failed to load selected focus preset id: $e');
+      return null;
+    }
+  }
+
+  /// Persists or clears the selected focus preset ID.
+  Future<void> saveSelectedFocusPresetId(String? presetId) {
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await _prefsProvider();
+        if (presetId == null || presetId.trim().isEmpty) {
+          await prefs.remove(_selectedFocusPresetIdKey);
+        } else {
+          await prefs.setString(_selectedFocusPresetIdKey, presetId.trim());
+        }
+      } catch (e) {
+        debugPrint('Failed to save selected focus preset id: $e');
+      }
     });
   }
 }

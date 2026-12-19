@@ -7,6 +7,7 @@ import 'plus_entitlement_service.dart';
 /// Implemented features evaluated by the central feature-access policy.
 enum PlusFeature {
   additionalDateFormats,
+  savedFocusPresets,
   customClockFont,
   customAppFont,
   customClockScale,
@@ -66,6 +67,11 @@ class FeatureAccessService extends ChangeNotifier {
       feature: PlusFeature.additionalDateFormats,
       tier: FeatureTier.plus,
       description: 'Additional locale-aware date formats',
+    ),
+    PlusFeature.savedFocusPresets: FeaturePolicy(
+      feature: PlusFeature.savedFocusPresets,
+      tier: FeatureTier.plus,
+      description: 'Saved focus and break duration presets',
     ),
     PlusFeature.customClockFont: FeaturePolicy(
       feature: PlusFeature.customClockFont,
