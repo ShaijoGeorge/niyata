@@ -296,7 +296,8 @@ class _ClockScreenState extends State<ClockScreen>
     _hideControlsTimer?.cancel();
     await showDialog(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.9),
+      useSafeArea: false,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
       builder: (context) => TutorialDialog(onReplayTour: _startOnboardingTour),
     );
     if (!mounted || _isTourActive) return;
