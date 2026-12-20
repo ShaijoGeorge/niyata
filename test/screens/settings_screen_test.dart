@@ -836,9 +836,25 @@ void main() {
       // Free Clock Scale / Clock Layout controls remain usable while profiles are locked.
       await tester.scrollUntilVisible(find.text('Clock Layout'), -200);
       await tester.pump();
-      await tester.tap(find.text('Compact'));
+      await tester.tap(find.text('Compact (Plus)'));
+      await tester.pumpAndSettle();
+      // Selecting a locked Plus layout opens the Plus prompt without mutating layout.
+      expect(find.text('Additional Clock Layouts'), findsOneWidget);
+      expect(currentPrefs.clockLayout, ClockLayout.stacked);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+
+      // Default Classic layout and App Font remain Free when gating is enforced.
+      await tester.tap(find.text('Classic'));
       await tester.pump();
-      expect(currentPrefs.clockLayout, ClockLayout.compact);
+      expect(currentPrefs.clockLayout, ClockLayout.classic);
+
+      await tester.scrollUntilVisible(
+        find.text('Show Milliseconds (Plus)'),
+        200,
+      );
+      await tester.pump();
+      expect(find.text('Show Milliseconds (Plus)'), findsOneWidget);
 
       // Granting Plus unlocks profiles and preserves saved data.
       provider.isPlus = true;

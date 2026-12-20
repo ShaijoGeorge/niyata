@@ -22,19 +22,44 @@ class PlusFeatureInfo {
 
   static const List<PlusFeatureInfo> all = [
     PlusFeatureInfo(
+      feature: PlusFeature.customClockFont,
+      title: 'Additional Clock Fonts',
+      description:
+          'Choose from Roboto Mono, IBM Plex Mono, Space Grotesk, JetBrains Mono, and Digital-7.',
+      lockMessage:
+          'Use additional clock digit fonts beyond the default Inter font.',
+      icon: Icons.text_fields,
+    ),
+    PlusFeatureInfo(
+      feature: PlusFeature.customClockScale,
+      title: 'Custom Clock Scale',
+      description: 'Adjust clock digit scale between 60% and 150%.',
+      lockMessage:
+          'Customize the clock size beyond the default responsive scale.',
+      icon: Icons.format_size,
+    ),
+    PlusFeatureInfo(
+      feature: PlusFeature.additionalClockLayouts,
+      title: 'Additional Clock Layouts',
+      description:
+          'Switch between Classic, Editorial, Compact, and Stacked layouts.',
+      lockMessage: 'Unlock Editorial, Compact, and Stacked clock layouts.',
+      icon: Icons.dashboard_outlined,
+    ),
+    PlusFeatureInfo(
+      feature: PlusFeature.millisecondsDisplay,
+      title: 'Milliseconds Display',
+      description: 'Show centiseconds alongside hours, minutes, and seconds.',
+      lockMessage:
+          'Display milliseconds alongside seconds on the clock screen.',
+      icon: Icons.speed,
+    ),
+    PlusFeatureInfo(
       feature: PlusFeature.additionalDateFormats,
       title: 'Additional Date Formats',
       description: 'Additional clock date presentation options.',
       lockMessage: 'Choose from additional date presentation formats.',
       icon: Icons.calendar_today_outlined,
-    ),
-    PlusFeatureInfo(
-      feature: PlusFeature.savedFocusPresets,
-      title: 'Saved Focus Presets',
-      description: 'Save and switch between focus and break configurations.',
-      lockMessage:
-          'Save and switch between your favourite focus configurations.',
-      icon: Icons.bookmarks_outlined,
     ),
     PlusFeatureInfo(
       feature: PlusFeature.hideWordmark,
@@ -50,6 +75,14 @@ class PlusFeatureInfo {
       description: 'Save and apply named clock appearance configurations.',
       lockMessage: 'Save different clock appearances and switch between them.',
       icon: Icons.style_outlined,
+    ),
+    PlusFeatureInfo(
+      feature: PlusFeature.savedFocusPresets,
+      title: 'Saved Focus Presets',
+      description: 'Save and switch between focus and break configurations.',
+      lockMessage:
+          'Save and switch between your favourite focus configurations.',
+      icon: Icons.bookmarks_outlined,
     ),
   ];
 

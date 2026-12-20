@@ -805,6 +805,71 @@ void main() {
       gate.dispose();
     },
   );
+
+  testWidgets(
+    'ClockScreen falls back to Free font, layout, scale, and seconds when Plus features are gated and restores on Plus activation',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 12, 0);
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_clock_font': ClockFont.digital7.name,
+        'pref_clock_layout': ClockLayout.editorial.name,
+        'pref_clock_scale': 1.40,
+        'pref_show_seconds': true,
+        'pref_show_milliseconds': true,
+      });
+
+      final provider = _ToggleablePlusProvider(now)..isPlus = false;
+      final entitlement = PlusEntitlementService(
+        provider: provider,
+        now: () => now,
+      );
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        now: () => now,
+        enforceGating: true,
+      );
+      addTearDown(() {
+        gate.dispose();
+        entitlement.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ClockScreen(
+            startTourOnLaunch: false,
+            featureAccessService: gate,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // While Free, Classic layout (DigitalClock) and Inter font are used; milliseconds are hidden.
+      final clockView = tester.widget<ClockLayoutView>(
+        find.byType(ClockLayoutView),
+      );
+      expect(clockView.layout, ClockLayout.classic);
+      expect(clockView.data.clockFont, ClockFont.inter);
+      expect(clockView.data.clockScale, AppPreferences.defaultClockScale);
+      expect(clockView.data.secondsText?.contains('.'), isFalse);
+
+      // Granting Plus restores the user's saved Editorial layout, Digital-7 font, 1.4x scale, and ms.
+      provider.isPlus = true;
+      await entitlement.refresh(userId: 'user-plus');
+      await tester.pump();
+      final unlockedView = tester.widget<ClockLayoutView>(
+        find.byType(ClockLayoutView),
+      );
+      expect(unlockedView.layout, ClockLayout.editorial);
+      expect(unlockedView.data.clockFont, ClockFont.digital7);
+      expect(unlockedView.data.clockScale, 1.40);
+      expect(unlockedView.data.secondsText?.contains('.'), isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      gate.dispose();
+    },
+  );
 }
 
 class _ToggleablePlusProvider implements EntitlementProvider {
