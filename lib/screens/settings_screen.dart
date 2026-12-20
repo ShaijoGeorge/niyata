@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
+import '../models/clock_appearance_profile.dart';
 import '../models/focus_preset.dart';
 import '../models/timer_state.dart';
 import '../services/auth_service.dart';
@@ -51,6 +52,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _analyticsOptedOut = false;
   List<FocusPreset> _presets = const [];
   String? _selectedPresetId;
+  List<ClockAppearanceProfile> _appearanceProfiles = const [];
+  String? _selectedAppearanceProfileId;
 
   @override
   void initState() {
@@ -74,6 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _featureAccessService.addListener(_onFeatureAccessChanged);
     _loadAnalyticsOptOut();
     _loadPresets();
+    _loadAppearanceProfiles();
   }
 
   void _onFeatureAccessChanged() {
@@ -112,6 +116,335 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _presets = presets;
       _selectedPresetId = hasSelected ? selectedId : null;
     });
+  }
+
+  Future<void> _loadAppearanceProfiles() async {
+    final profiles = await _preferencesService.loadClockAppearanceProfiles();
+    final selectedId = await _preferencesService
+        .loadSelectedClockAppearanceProfileId();
+    if (!mounted) return;
+
+    final selected = selectedId == null
+        ? null
+        : profiles.where((p) => p.id == selectedId).firstOrNull;
+    if (selectedId != null && selected == null) {
+      unawaited(_preferencesService.saveSelectedClockAppearanceProfileId(null));
+    }
+
+    final isExactMatch =
+        selected != null && selected.appearance.matchesPreferences(_prefs);
+
+    setState(() {
+      _appearanceProfiles = profiles;
+      _selectedAppearanceProfileId = isExactMatch ? selectedId : null;
+    });
+  }
+
+  Future<void> _applyAppearanceProfile(ClockAppearanceProfile profile) async {
+    if (!_featureAccessService.canAccess(PlusFeature.savedClockProfiles)) {
+      _openAccountForPlus();
+      return;
+    }
+    final next = profile.appearance.applyTo(_prefs);
+    setState(() {
+      _selectedAppearanceProfileId = profile.id;
+    });
+    _update(next);
+    await _preferencesService.saveSelectedClockAppearanceProfileId(profile.id);
+  }
+
+  Future<void> _updateAppearanceProfileFromCurrent(
+    ClockAppearanceProfile profile,
+  ) async {
+    if (!_featureAccessService.canAccess(PlusFeature.savedClockProfiles)) {
+      _openAccountForPlus();
+      return;
+    }
+    final updated = profile.copyWith(
+      appearance: ClockAppearanceSnapshot.fromPreferences(_prefs),
+    );
+    await _preferencesService.saveClockAppearanceProfile(updated);
+    await _preferencesService.saveSelectedClockAppearanceProfileId(updated.id);
+    if (!mounted) return;
+    setState(() {
+      _appearanceProfiles = _appearanceProfiles
+          .map((p) => p.id == updated.id ? updated : p)
+          .toList();
+      _selectedAppearanceProfileId = updated.id;
+    });
+  }
+
+  Future<void> _showAppearanceProfileDialog({
+    ClockAppearanceProfile? renaming,
+  }) async {
+    if (!_featureAccessService.canAccess(PlusFeature.savedClockProfiles)) {
+      _openAccountForPlus();
+      return;
+    }
+    final saved = await showDialog<ClockAppearanceProfile>(
+      context: context,
+      builder: (_) => _AppearanceProfileNameDialog(
+        existingProfiles: _appearanceProfiles,
+        renaming: renaming,
+        currentAppearance: ClockAppearanceSnapshot.fromPreferences(_prefs),
+      ),
+    );
+    if (saved == null || !mounted) return;
+
+    await _preferencesService.saveClockAppearanceProfile(saved);
+    if (renaming == null) {
+      await _preferencesService.saveSelectedClockAppearanceProfileId(saved.id);
+    }
+    if (!mounted) return;
+    setState(() {
+      if (renaming != null) {
+        _appearanceProfiles = _appearanceProfiles
+            .map((p) => p.id == saved.id ? saved : p)
+            .toList();
+      } else {
+        _appearanceProfiles = [..._appearanceProfiles, saved];
+        _selectedAppearanceProfileId = saved.id;
+      }
+    });
+  }
+
+  Future<void> _confirmDeleteAppearanceProfile(
+    ClockAppearanceProfile profile,
+  ) async {
+    if (!_featureAccessService.canAccess(PlusFeature.savedClockProfiles)) {
+      _openAccountForPlus();
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text(
+          'Delete profile?',
+          style: TextStyle(color: AppTheme.primaryText),
+        ),
+        content: Text(
+          'Remove "${profile.name}"? Your current clock appearance will not change.',
+          style: const TextStyle(color: AppTheme.secondaryText, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await _preferencesService.deleteClockAppearanceProfile(profile.id);
+    if (!mounted) return;
+    setState(() {
+      _appearanceProfiles = _appearanceProfiles
+          .where((p) => p.id != profile.id)
+          .toList();
+      if (_selectedAppearanceProfileId == profile.id) {
+        _selectedAppearanceProfileId = null;
+      }
+    });
+  }
+
+  Widget _buildAppearanceProfilesCard() {
+    final access = _featureAccessService.evaluate(
+      PlusFeature.savedClockProfiles,
+    );
+    final isLocked = access.isDenied;
+    final subtitle = switch (access.status) {
+      FeatureAccessStatus.allowed =>
+        'Save and switch clock appearance configurations',
+      FeatureAccessStatus.loading => 'Checking Plus access...',
+      FeatureAccessStatus.unavailable => 'Plus verification unavailable',
+      FeatureAccessStatus.requiresPlus =>
+        'Upgrade to Plus to save and apply appearance profiles',
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.bookmarks_outlined,
+                color: AppTheme.secondaryText,
+                size: 22,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isLocked
+                          ? 'Saved Appearance Profiles (Plus)'
+                          : 'Saved Appearance Profiles',
+                      style: const TextStyle(
+                        color: AppTheme.primaryText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppTheme.subtleText,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isLocked)
+                TextButton(
+                  onPressed: _openAccountForPlus,
+                  child: const Text('Unlock'),
+                )
+              else
+                TextButton.icon(
+                  onPressed: () => _showAppearanceProfileDialog(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Save'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_appearanceProfiles.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppTheme.background,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.surfaceBorder),
+              ),
+              child: const Text(
+                'No saved profiles yet. Tap Save to store your current clock appearance.',
+                style: TextStyle(color: AppTheme.subtleText, fontSize: 12),
+              ),
+            )
+          else
+            Column(
+              children: _appearanceProfiles.map((profile) {
+                final isSelected =
+                    profile.id == _selectedAppearanceProfileId &&
+                    profile.appearance.matchesPreferences(_prefs);
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppTheme.primaryText
+                          : AppTheme.surfaceBorder,
+                    ),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _applyAppearanceProfile(profile),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isSelected
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off,
+                            size: 18,
+                            color: isSelected
+                                ? AppTheme.primaryText
+                                : AppTheme.mutedText,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  profile.name,
+                                  style: TextStyle(
+                                    color: AppTheme.primaryText,
+                                    fontSize: 14,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  profile.appearance.summaryLabel(),
+                                  style: const TextStyle(
+                                    color: AppTheme.subtleText,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () =>
+                                _updateAppearanceProfileFromCurrent(profile),
+                            icon: const Icon(Icons.sync, size: 18),
+                            color: AppTheme.subtleText,
+                            tooltip: 'Update profile with current appearance',
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 36,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () =>
+                                _showAppearanceProfileDialog(renaming: profile),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            color: AppTheme.subtleText,
+                            tooltip: 'Rename profile',
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 36,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () =>
+                                _confirmDeleteAppearanceProfile(profile),
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            color: AppTheme.subtleText,
+                            tooltip: 'Delete profile',
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 36,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
   }
 
   void _openAccountForPlus() {
@@ -422,9 +755,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
         unawaited(_preferencesService.saveSelectedFocusPresetId(null));
       }
     }
+    String? nextSelectedProfileId = _selectedAppearanceProfileId;
+    if (nextSelectedProfileId != null) {
+      final selectedProfile = _appearanceProfiles
+          .where((p) => p.id == nextSelectedProfileId)
+          .firstOrNull;
+      if (selectedProfile == null ||
+          !selectedProfile.appearance.matchesPreferences(next)) {
+        nextSelectedProfileId = null;
+        unawaited(
+          _preferencesService.saveSelectedClockAppearanceProfileId(null),
+        );
+      }
+    }
     setState(() {
       _prefs = next;
       _selectedPresetId = nextSelectedId;
+      _selectedAppearanceProfileId = nextSelectedProfileId;
     });
     widget.onPreferencesChanged?.call(next);
   }
@@ -1079,6 +1426,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           if (_prefs.showDate) _buildDateFormatCard(),
           _buildWordmarkTile(),
+          _buildAppearanceProfilesCard(),
           SettingsTile(
             icon: Icons.brightness_high_outlined,
             title: 'Keep Screen Awake',
@@ -1394,6 +1742,128 @@ class _PresetEditorDialogState extends State<_PresetEditorDialog> {
             ],
           ],
         ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _save,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.primaryText,
+            foregroundColor: AppTheme.background,
+          ),
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
+}
+
+class _AppearanceProfileNameDialog extends StatefulWidget {
+  final List<ClockAppearanceProfile> existingProfiles;
+  final ClockAppearanceProfile? renaming;
+  final ClockAppearanceSnapshot currentAppearance;
+
+  const _AppearanceProfileNameDialog({
+    required this.existingProfiles,
+    required this.currentAppearance,
+    this.renaming,
+  });
+
+  @override
+  State<_AppearanceProfileNameDialog> createState() =>
+      _AppearanceProfileNameDialogState();
+}
+
+class _AppearanceProfileNameDialogState
+    extends State<_AppearanceProfileNameDialog> {
+  late final TextEditingController _nameController;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.renaming?.name ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _nameController.text;
+    final nameError = ClockAppearanceProfile.validateName(
+      name,
+      existing: widget.existingProfiles,
+      excludeId: widget.renaming?.id,
+    );
+    if (nameError != null) {
+      setState(() {
+        _errorText = nameError;
+      });
+      return;
+    }
+
+    try {
+      final result = widget.renaming != null
+          ? widget.renaming!.copyWith(
+              name: name,
+              existing: widget.existingProfiles,
+            )
+          : ClockAppearanceProfile.create(
+              name: name,
+              appearance: widget.currentAppearance,
+              existing: widget.existingProfiles,
+            );
+      Navigator.of(context).pop(result);
+    } on ClockAppearanceProfileValidationException catch (e) {
+      setState(() {
+        _errorText = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isRenaming = widget.renaming != null;
+    return AlertDialog(
+      backgroundColor: AppTheme.surface,
+      title: Text(
+        isRenaming ? 'Rename Appearance Profile' : 'Save Appearance Profile',
+        style: const TextStyle(color: AppTheme.primaryText, fontSize: 17),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _nameController,
+            autofocus: true,
+            style: const TextStyle(color: AppTheme.primaryText),
+            decoration: const InputDecoration(
+              labelText: 'Profile name',
+              hintText: 'e.g. Minimal, Editorial, Study',
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            (widget.renaming?.appearance ?? widget.currentAppearance)
+                .summaryLabel(),
+            style: const TextStyle(color: AppTheme.subtleText, fontSize: 12),
+          ),
+          if (_errorText != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _errorText!,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+            ),
+          ],
+        ],
       ),
       actions: [
         TextButton(

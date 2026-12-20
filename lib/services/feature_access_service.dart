@@ -9,6 +9,7 @@ enum PlusFeature {
   additionalDateFormats,
   savedFocusPresets,
   hideWordmark,
+  savedClockProfiles,
   customClockFont,
   customAppFont,
   customClockScale,
@@ -78,6 +79,11 @@ class FeatureAccessService extends ChangeNotifier {
       feature: PlusFeature.hideWordmark,
       tier: FeatureTier.plus,
       description: 'Hide NIYATA wordmark on the clock screen',
+    ),
+    PlusFeature.savedClockProfiles: FeaturePolicy(
+      feature: PlusFeature.savedClockProfiles,
+      tier: FeatureTier.plus,
+      description: 'Save, manage, and apply clock appearance profiles',
     ),
     PlusFeature.customClockFont: FeaturePolicy(
       feature: PlusFeature.customClockFont,
