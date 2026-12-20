@@ -1603,6 +1603,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           SettingsTile(
+            icon: Icons.notifications_active_outlined,
+            title: 'Timer Alerts',
+            subtitle: 'Notify when focus or break completes in background',
+            trailing: Switch(
+              value: _prefs.notificationsEnabled,
+              onChanged: (value) =>
+                  _update(_prefs.copyWith(notificationsEnabled: value)),
+            ),
+          ),
+          SettingsTile(
+            icon: Icons.timer_10_select_outlined,
+            title: 'Ongoing Countdown',
+            subtitle: 'Show live timer countdown in notification shade',
+            trailing: Switch(
+              value: _prefs.ongoingNotificationEnabled,
+              onChanged: (value) =>
+                  _update(_prefs.copyWith(ongoingNotificationEnabled: value)),
+            ),
+          ),
+          SettingsTile(
             icon: Icons.analytics_outlined,
             title: 'Anonymous Usage Metrics',
             subtitle:

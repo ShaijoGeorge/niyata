@@ -89,6 +89,8 @@ class _ClockScreenState extends State<ClockScreen>
     _featureAccessService.addListener(_onFeatureAccessChanged);
     WidgetsBinding.instance.addObserver(this);
     _timerService.addListener(_onTimerChanged);
+    _timerService.onNotificationPermissionDenied =
+        _handleNotificationPermissionDenied;
 
     _applyWakelock();
 
@@ -149,6 +151,10 @@ class _ClockScreenState extends State<ClockScreen>
 
     _timerService.enableSound = loaded.soundEnabled;
     _timerService.enableVibration = loaded.vibrationEnabled;
+    _timerService.updateNotificationPreferences(
+      notificationsEnabled: loaded.notificationsEnabled,
+      ongoingNotificationEnabled: loaded.ongoingNotificationEnabled,
+    );
     _timerService.configureDurations(
       focusDuration: loaded.focusDuration,
       breakDuration: loaded.breakDuration,
@@ -159,6 +165,22 @@ class _ClockScreenState extends State<ClockScreen>
     }
 
     unawaited(_measurementService.pingIfDue());
+  }
+
+  Future<void> _handleNotificationPermissionDenied() async {
+    final alreadyShown = await _preferencesService
+        .hasShownNotificationPermissionHint();
+    if (alreadyShown || !mounted) return;
+    await _preferencesService.markNotificationPermissionHintShown();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Timer notifications are disabled. Enable them in system settings for background alerts.',
+        ),
+        duration: Duration(seconds: 4),
+      ),
+    );
   }
 
   void _onTimerChanged() {
@@ -271,6 +293,10 @@ class _ClockScreenState extends State<ClockScreen>
     _syncClockTicker();
     _timerService.enableSound = updated.soundEnabled;
     _timerService.enableVibration = updated.vibrationEnabled;
+    _timerService.updateNotificationPreferences(
+      notificationsEnabled: updated.notificationsEnabled,
+      ongoingNotificationEnabled: updated.ongoingNotificationEnabled,
+    );
     _timerService.configureDurations(
       focusDuration: updated.focusDuration,
       breakDuration: updated.breakDuration,
@@ -385,6 +411,8 @@ class _ClockScreenState extends State<ClockScreen>
       _applyOrientation();
       _syncClockTicker();
       _featureAccessService.syncExpiry();
+      _timerService.syncWithClock();
+      unawaited(_timerService.resyncNotifications());
       unawaited(_measurementService.pingIfDue());
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/models/timer_state.dart';
 import 'package:niyata/services/audio_service.dart';
+import 'package:niyata/services/notification_service.dart';
 import 'package:niyata/services/preferences_service.dart';
 import 'package:niyata/services/timer_service.dart';
 
@@ -417,4 +418,134 @@ void main() {
       expect(service.state.remaining, const Duration(minutes: 60));
     },
   );
+
+  test(
+    'TimerService triggers scheduled & ongoing notifications across start, pause, resume, reset, and foreground/background finish',
+    () async {
+      final client = _FakeNotificationClient();
+      final notifService = NotificationService(
+        client: client,
+        isSupportedPlatform: () => true,
+      );
+      bool foreground = true;
+
+      final service = TimerService(
+        audioService: fakeAudio,
+        notificationService: notifService,
+        preferencesService: PreferencesService(),
+        now: () => currentNow,
+        onVibrate: () async {},
+        isAppForeground: () => foreground,
+      );
+      addTearDown(service.dispose);
+
+      // Start -> schedules completion and posts ongoing countdown.
+      service.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(client.scheduledCalls, hasLength(1));
+      expect(client.ongoingCalls, hasLength(1));
+      expect(client.ongoingCalls.last.countdownEndTime, isNotNull);
+
+      // Pause -> cancels completion and switches ongoing to static paused text.
+      currentNow = currentNow.add(const Duration(minutes: 12, seconds: 26));
+      service.pause();
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        client.cancelledIds,
+        contains(NotificationService.completionNotificationId),
+      );
+      expect(client.ongoingCalls.last.countdownEndTime, isNull);
+      expect(client.ongoingCalls.last.body, 'Paused · 12:34 left');
+
+      // Resume -> reschedules completion for new endTime & restores countdown.
+      service.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(client.scheduledCalls, hasLength(2));
+      expect(client.ongoingCalls.last.countdownEndTime, isNotNull);
+
+      // Foreground finish -> cancels scheduled completion to avoid double alert & dismisses ongoing.
+      client.cancelledIds.clear();
+      currentNow = currentNow.add(const Duration(minutes: 13));
+      service.syncWithClock();
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        client.cancelledIds,
+        contains(NotificationService.completionNotificationId),
+      );
+      expect(
+        client.cancelledIds,
+        contains(NotificationService.ongoingNotificationId),
+      );
+
+      // Background finish -> dismisses ongoing, keeps scheduled completion alert.
+      service.reset();
+      await Future<void>.delayed(Duration.zero);
+      client.cancelledIds.clear();
+      foreground = false;
+      service.start();
+      await Future<void>.delayed(Duration.zero);
+      currentNow = currentNow.add(const Duration(minutes: 25));
+      service.syncWithClock();
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        client.cancelledIds,
+        contains(NotificationService.ongoingNotificationId),
+      );
+      expect(
+        client.cancelledIds.contains(
+          NotificationService.completionNotificationId,
+        ),
+        isFalse,
+      );
+    },
+  );
+}
+
+class _FakeNotificationClient implements NotificationClient {
+  final List<({int id, String title, String body, DateTime? countdownEndTime})>
+  ongoingCalls = [];
+  final List<({int id, DateTime scheduledTime})> scheduledCalls = [];
+  final List<int> cancelledIds = [];
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<bool> canScheduleExactAlarms() async => true;
+
+  @override
+  Future<void> showOngoing({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime? countdownEndTime,
+  }) async {
+    ongoingCalls.add((
+      id: id,
+      title: title,
+      body: body,
+      countdownEndTime: countdownEndTime,
+    ));
+  }
+
+  @override
+  Future<void> scheduleCompletion({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledTime,
+    required bool exact,
+    required bool enableSound,
+    required bool enableVibration,
+  }) async {
+    scheduledCalls.add((id: id, scheduledTime: scheduledTime));
+  }
+
+  @override
+  Future<void> cancel(int id) async {
+    cancelledIds.add(id);
+  }
 }
