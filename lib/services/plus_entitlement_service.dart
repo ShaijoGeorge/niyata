@@ -476,6 +476,8 @@ class PlusEntitlementService extends ChangeNotifier {
   bool _isDisposed = false;
   int _requestGeneration = 0;
   String? _activeUserId;
+  Future<EntitlementSnapshot>? _inFlightRefresh;
+  String? _inFlightUserId;
 
   PlusEntitlementService({
     EntitlementProvider? provider,
@@ -531,14 +533,27 @@ class PlusEntitlementService extends ChangeNotifier {
 
   /// Refreshes entitlement status for [userId], or resets when signed out.
   ///
-  /// When the backend is unreachable, falls back to an account-scoped cached
-  /// snapshot only if it is within [cacheTtl] and not expired.
-  Future<EntitlementSnapshot> refresh({required String? userId}) async {
+  /// Concurrent calls for the same [userId] reuse the active request to avoid
+  /// duplicate backend calls. When the backend is unreachable, falls back to
+  /// an account-scoped cached snapshot only if it is within [cacheTtl] and not
+  /// expired.
+  Future<EntitlementSnapshot> refresh({required String? userId}) {
     if (userId == null || userId.isEmpty) {
-      await clear();
-      return _snapshot;
+      return clear().then((_) => _snapshot);
     }
 
+    final existing = _inFlightRefresh;
+    if (existing != null && _inFlightUserId == userId && !_isDisposed) {
+      return existing;
+    }
+
+    final future = _performRefresh(userId);
+    _inFlightRefresh = future;
+    _inFlightUserId = userId;
+    return future;
+  }
+
+  Future<EntitlementSnapshot> _performRefresh(String userId) async {
     final int generation = ++_requestGeneration;
     if (_activeUserId != userId) {
       _activeUserId = userId;
@@ -582,7 +597,7 @@ class PlusEntitlementService extends ChangeNotifier {
       if (_isStale(generation, userId)) return _snapshot;
       _snapshot = EntitlementSnapshot.error(
         userId: userId,
-        errorMessage: e.message,
+        errorMessage: 'Unable to verify entitlement right now.',
       );
       return _snapshot;
     } on PostgrestException catch (e) {
@@ -590,9 +605,7 @@ class PlusEntitlementService extends ChangeNotifier {
       return _fallbackToCache(
         userId,
         generation,
-        errorMessage: e.message.isNotEmpty
-            ? e.message
-            : 'Unable to verify entitlement.',
+        errorMessage: 'Unable to verify entitlement right now.',
       );
     } on TimeoutException {
       return _fallbackToCache(
@@ -605,9 +618,13 @@ class PlusEntitlementService extends ChangeNotifier {
       return _fallbackToCache(
         userId,
         generation,
-        errorMessage: 'Unable to verify entitlement.',
+        errorMessage: 'Unable to verify entitlement right now.',
       );
     } finally {
+      if (generation == _requestGeneration) {
+        _inFlightRefresh = null;
+        _inFlightUserId = null;
+      }
       if (!_isDisposed && generation == _requestGeneration) {
         _isRefreshing = false;
         _notify();
@@ -623,6 +640,8 @@ class PlusEntitlementService extends ChangeNotifier {
   Future<void> clear() async {
     _requestGeneration += 1;
     _activeUserId = null;
+    _inFlightRefresh = null;
+    _inFlightUserId = null;
     _isRefreshing = false;
     _snapshot = const EntitlementSnapshot.signedOut();
     _notify();

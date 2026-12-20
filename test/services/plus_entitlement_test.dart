@@ -196,7 +196,10 @@ void main() {
             throw const PostgrestException(message: 'Server error');
         await service.refresh(userId: 'user-1');
         expect(service.snapshot.state, EntitlementStateKind.error);
-        expect(service.snapshot.errorMessage, 'Server error');
+        expect(
+          service.snapshot.errorMessage,
+          'Unable to verify entitlement right now.',
+        );
         expect(service.isPlusActive, isFalse);
       },
     );
@@ -463,4 +466,42 @@ void main() {
     final restore = await billing.restorePurchases();
     expect(restore.outcome, BillingOutcome.unavailable);
   });
+
+  test(
+    'concurrent refresh calls for the same user reuse the in-flight request',
+    () async {
+      final now = DateTime.utc(2026, 12, 20, 12, 0);
+      final completer = Completer<EntitlementSnapshot?>();
+      var callCount = 0;
+      final provider = _FakeEntitlementProvider()
+        ..onFetch = (uid) {
+          callCount += 1;
+          return completer.future;
+        };
+
+      final service = PlusEntitlementService(
+        provider: provider,
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      addTearDown(service.dispose);
+
+      final first = service.refresh(userId: 'user-1');
+      final second = service.refresh(userId: 'user-1');
+      expect(callCount, 1);
+
+      completer.complete(
+        EntitlementSnapshot(
+          state: EntitlementStateKind.plus,
+          userId: 'user-1',
+          status: EntitlementStatus.active,
+          fetchedAt: now,
+        ),
+      );
+      final results = await Future.wait([first, second]);
+      expect(callCount, 1);
+      expect(results.first.status, EntitlementStatus.active);
+      expect(results.last.status, EntitlementStatus.active);
+    },
+  );
 }
