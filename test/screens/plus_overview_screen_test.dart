@@ -323,4 +323,113 @@ void main() {
       await h.supabaseAuth.dispose();
     },
   );
+
+  testWidgets(
+    'PlusOverviewScreen shows Yearly and Lifetime plans, prompts sign-in when signed out, and hides plans for Lifetime users',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 20, 12, 0);
+      final h = await createHarness(now: now);
+      final billing = _MockBillingService();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlusOverviewScreen(
+            authService: h.authService,
+            featureAccessService: h.gate,
+            billingService: billing,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('NIYATA Plus Yearly'), findsOneWidget);
+      expect(find.text('₹19'), findsOneWidget);
+      expect(
+        find.text('One-time payment • Manual renewal (no auto-debit)'),
+        findsOneWidget,
+      );
+      expect(find.text('NIYATA Plus Lifetime'), findsOneWidget);
+      expect(find.text('₹49'), findsOneWidget);
+
+      // Signed-out user is prompted to sign in before creating an order.
+      await tester.tap(find.text('Continue with ₹19'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in required'), findsOneWidget);
+      expect(billing.startedPlans, isEmpty);
+
+      await tester.tap(find.text('Continue to sign in'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Sign in and complete a pendingVerification purchase -> shows Refresh button.
+      h.supabaseAuth.emit(const NiyataUser(id: 'u1', email: 'u1@niyata.app'));
+      billing.nextResult = const BillingResult(
+        outcome: BillingOutcome.pendingVerification,
+        message: 'Payment confirmation is pending. Tap Refresh to sync.',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue with ₹19'));
+      await tester.pumpAndSettle();
+      expect(billing.startedPlans, [PlusPlanOption.yearlyCode]);
+      expect(
+        find.text('Payment confirmation is pending. Tap Refresh to sync.'),
+        findsOneWidget,
+      );
+
+      // Active Lifetime user is not encouraged to buy another plan.
+      h.provider.onFetch = (uid) async => EntitlementSnapshot(
+        state: EntitlementStateKind.plus,
+        userId: uid,
+        status: EntitlementStatus.active,
+        planCode: PlusPlanOption.lifetimeCode,
+        source: EntitlementSource.backend,
+        fetchedAt: now,
+      );
+      await h.entitlement.refresh(userId: 'u1');
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'You already have permanent NIYATA Plus Lifetime access. No further purchase is needed.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Continue with ₹19'), findsNothing);
+      expect(find.text('Continue with ₹49'), findsNothing);
+
+      h.gate.dispose();
+      h.entitlement.dispose();
+      h.authService.dispose();
+      await h.supabaseAuth.dispose();
+    },
+  );
+}
+
+class _MockBillingService implements BillingService {
+  final List<String> startedPlans = [];
+  BillingResult nextResult = const BillingResult(
+    outcome: BillingOutcome.verified,
+    message: 'Verified',
+  );
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<BillingResult> startPurchase({
+    required String planCode,
+    ValueChanged<BillingLifecyclePhase>? onPhaseChanged,
+  }) async {
+    startedPlans.add(planCode);
+    onPhaseChanged?.call(BillingLifecyclePhase.initializingOrder);
+    onPhaseChanged?.call(BillingLifecyclePhase.openingCheckout);
+    return nextResult;
+  }
+
+  @override
+  Future<BillingResult> restorePurchases() async => nextResult;
+
+  @override
+  void dispose() {}
 }

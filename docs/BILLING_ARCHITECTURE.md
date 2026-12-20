@@ -3,23 +3,57 @@
 Niyata separates identity, billing, entitlement verification, and feature access:
 
 - `AuthService`: user identity and session state only.
-- `BillingService`: provider-neutral purchase initiation boundary. Currently implemented by `UnconfiguredBillingService`.
-- `PlusEntitlementService`: reads authoritative entitlement rows from `public.entitlements` and manages the bounded offline cache.
-- `FeatureAccessService`: central access gate consumed by UI screens and direct operation handlers.
+- `BillingService`: provider-neutral purchase initiation boundary.
+- `RazorpayBillingService`: Razorpay Standard Checkout adapter using Supabase Edge Functions.
+- `PlusEntitlementService`: reads authoritative entitlement rows from `public.entitlements` and manages the bounded 72-hour offline cache.
+- `FeatureAccessService`: central access gate consumed by UI screens and direct operation handlers (`enforceGating = false` by default).
 
-## Expected Purchase and Verification Flow
+## Plans (One-Time Payments Only)
 
-1. The user initiates a purchase through an approved checkout provider.
-2. The backend creates the order or checkout session bound to the authenticated `auth.uid()`.
-3. The payment provider processes the payment.
-4. The backend verifies payment through a trusted server-side webhook or API verification using server-only secrets.
-5. The backend writes the verified state to `public.entitlements` using `service_role`.
-6. The Flutter app refreshes `PlusEntitlementService`.
-7. `FeatureAccessService` reflects the verified backend entitlement.
+| Plan Code | Display Name | Price | Entitlement | Renewal |
+|---|---|---:|---|---|
+| `plus_yearly` | NIYATA Plus Yearly | ₹19 (1900 paise INR) | 12 calendar months | Manual one-time renewal (extends from active expiry if still active) |
+| `plus_lifetime` | NIYATA Plus Lifetime | ₹49 (4900 paise INR) | Permanent (`expires_at = null`) | One-time purchase (upgrades existing yearly access) |
+
+Recurring subscriptions, AutoPay, UPI mandates, and automatic debits are intentionally not used.
+
+## Implemented Purchase and Verification Flow
+
+1. User opens **NIYATA Plus** (`PlusOverviewScreen`) and selects Yearly or Lifetime.
+2. If signed out, the app explains that an account is required to link and restore Plus, and opens `AccountScreen` (Google Sign-In or Email OTP).
+3. `RazorpayBillingService` calls the `razorpay-create-order` Supabase Edge Function with only `plan_code`.
+4. `razorpay-create-order` verifies the Supabase JWT (`auth.uid()`), rejects active Lifetime users (`409`), resolves authoritative INR price on the server, creates a Razorpay Order, stores a pending row in `public.payment_orders`, and returns `{ order_id, amount_paise, currency, plan_code, key_id }`.
+5. The Flutter app opens Razorpay Standard Checkout (`razorpay_flutter`) using the server-created `order_id` and public `key_id`.
+6. On checkout success, `RazorpayBillingService` calls `razorpay-verify-payment` with `razorpay_order_id`, `razorpay_payment_id`, and `razorpay_signature`.
+7. `razorpay-verify-payment` verifies order ownership (`user_id == auth.uid()`), validates the HMAC-SHA256 checkout signature using `RAZORPAY_KEY_SECRET`, fetches the payment from Razorpay's server API to confirm `order_id`, `amount`, `currency`, and `status == 'captured'`, and runs `activate_razorpay_payment`.
+8. `razorpay-webhook` independently verifies `x-razorpay-signature` over the exact raw request body using `RAZORPAY_WEBHOOK_SECRET`, deduplicates `event_id` in `public.payment_webhook_events`, and handles `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`, and `refund.created`.
+9. Database RPCs (`activate_razorpay_payment`, `record_razorpay_refund`, `recalculate_user_entitlement`) use advisory transaction locks and 1-to-1 `public.entitlement_grants` so concurrent verification and webhook calls cannot double-grant or double-extend, and full refunds recalculate entitlements from remaining valid grants.
+10. The Flutter app refreshes `PlusEntitlementService`, and `FeatureAccessService` reflects the authoritative row in `public.entitlements`.
 
 ## Security Rules
 
-- A website success redirect or client callback must never grant Plus by itself.
-- Client code never writes to `public.entitlements` and never contains payment secrets or the Supabase `service_role` key.
-- Local preferences (`SharedPreferences`) are never treated as purchase proof.
-- No payment provider SDK, pricing, or checkout endpoint is configured in this repository yet.
+- Client callbacks, redirects, and local `SharedPreferences` never grant Plus.
+- `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `SUPABASE_SERVICE_ROLE_KEY` exist only in Supabase Edge Function secrets and are never bundled into Flutter.
+- Clients have read-only RLS access to their own `public.entitlements`, `public.payment_orders`, and `public.entitlement_grants`, and zero access to `public.payment_webhook_events`.
+
+## Local Test-Mode Configuration & Sandbox Testing
+
+1. **Database migration**: Apply `supabase/migrations/20261220000000_razorpay_payments.sql` to your local/dev Supabase instance.
+2. **Edge Function secrets** (Test Mode only):
+   Copy `supabase/.env.example` to `supabase/.env` (git-ignored) and set:
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `RAZORPAY_KEY_ID` (`rzp_test_...`)
+   - `RAZORPAY_KEY_SECRET` (Razorpay Test Mode secret)
+   - `RAZORPAY_WEBHOOK_SECRET` (Razorpay Test Mode webhook secret)
+3. **Run Edge Function tests**:
+   `deno test --allow-none supabase/functions/razorpay_handlers_test.ts`
+4. **Serve locally & run Flutter**:
+   Serve functions with `supabase functions serve --env-file supabase/.env` and launch Flutter with `--dart-define-from-file=.env` pointing at your dev Supabase URL and anon key.
+
+## Live Activation Prerequisites (Future / Out of Scope for M10.6)
+
+- Complete Razorpay merchant KYC and settlement bank verification.
+- Deploy `razorpay-create-order`, `razorpay-verify-payment`, and `razorpay-webhook` to the production Supabase project and configure production secrets via `supabase secrets set`.
+- Configure the production webhook URL and `RAZORPAY_WEBHOOK_SECRET` in the Razorpay Dashboard for `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`, and `refund.created`.
+- Enable `FeatureAccessService.enforceGating = true` only in the approved release milestone.
