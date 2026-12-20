@@ -8,6 +8,7 @@ import '../services/auth_service.dart';
 import '../services/billing_service.dart';
 import '../services/feature_access_service.dart';
 import '../services/plus_entitlement_service.dart';
+import '../services/razorpay_billing_service.dart';
 import '../widgets/plus_lock_prompt.dart';
 import 'account_screen.dart';
 
@@ -18,13 +19,13 @@ import 'account_screen.dart';
 class PlusOverviewScreen extends StatefulWidget {
   final AuthService? authService;
   final FeatureAccessService? featureAccessService;
-  final BillingService billingService;
+  final BillingService? billingService;
 
   const PlusOverviewScreen({
     super.key,
     this.authService,
     this.featureAccessService,
-    this.billingService = const UnconfiguredBillingService(),
+    this.billingService,
   });
 
   @override
@@ -37,6 +38,13 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
   late final FeatureAccessService _featureAccessService;
   late final bool _ownsFeatureAccessService;
   PlusEntitlementService? _ownedEntitlementService;
+  late final BillingService _billingService;
+  late final bool _ownsBillingService;
+
+  bool _isPurchasing = false;
+  String? _selectedPlanCode;
+  BillingLifecyclePhase? _lifecyclePhase;
+  BillingResult? _billingResult;
 
   PlusEntitlementService get _entitlementService =>
       _featureAccessService.entitlementService;
@@ -62,6 +70,17 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
     _authService.addListener(_onStateChanged);
     _entitlementService.addListener(_onStateChanged);
     _featureAccessService.addListener(_onStateChanged);
+
+    if (widget.billingService != null) {
+      _billingService = widget.billingService!;
+      _ownsBillingService = false;
+    } else {
+      _billingService = RazorpayBillingService(
+        authService: _authService,
+        entitlementService: _entitlementService,
+      );
+      _ownsBillingService = true;
+    }
   }
 
   @override
@@ -71,6 +90,9 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
     _featureAccessService.removeListener(_onStateChanged);
     if (_ownsFeatureAccessService) {
       _featureAccessService.dispose();
+    }
+    if (_ownsBillingService) {
+      _billingService.dispose();
     }
     _ownedEntitlementService?.dispose();
     if (_ownsAuthService) {
@@ -98,6 +120,92 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
         builder: (_) => AccountScreen(authService: _authService),
       ),
     );
+  }
+
+  Future<void> _handlePlanSelection(PlusPlanOption plan) async {
+    if (_isPurchasing) return;
+
+    setState(() {
+      _selectedPlanCode = plan.planCode;
+      _billingResult = null;
+    });
+
+    if (_authService.currentUser == null) {
+      final proceedToSignIn = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppTheme.surface,
+          title: const Text(
+            'Sign in required',
+            style: TextStyle(color: AppTheme.primaryText, fontSize: 17),
+          ),
+          content: Text(
+            'Sign in to associate ${plan.title} with your Niyata account so your purchase can be verified and restored.',
+            style: const TextStyle(
+              color: AppTheme.secondaryText,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.primaryText,
+                foregroundColor: AppTheme.background,
+              ),
+              child: const Text('Continue to sign in'),
+            ),
+          ],
+        ),
+      );
+      if (proceedToSignIn != true || !mounted) return;
+
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AccountScreen(authService: _authService),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {});
+      return;
+    }
+
+    setState(() {
+      _isPurchasing = true;
+      _lifecyclePhase = BillingLifecyclePhase.initializingOrder;
+    });
+
+    final result = await _billingService.startPurchase(
+      planCode: plan.planCode,
+      onPhaseChanged: (phase) {
+        if (!mounted) return;
+        setState(() {
+          _lifecyclePhase = phase;
+        });
+      },
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _isPurchasing = false;
+      _lifecyclePhase = null;
+      _billingResult = result;
+    });
+  }
+
+  String _phaseLabel(BillingLifecyclePhase phase) {
+    return switch (phase) {
+      BillingLifecyclePhase.initializingOrder => 'Initializing order...',
+      BillingLifecyclePhase.openingCheckout => 'Opening Razorpay checkout...',
+      BillingLifecyclePhase.processingPayment => 'Completing payment...',
+      BillingLifecyclePhase.verifyingPayment =>
+        'Verifying payment with server...',
+    };
   }
 
   _StatusPresentation _resolveStatus() {
@@ -439,7 +547,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
 
   Widget _buildAccountCard() {
     final user = _authService.currentUser;
-    final billingAvailable = widget.billingService.isAvailable;
+    final billingAvailable = _billingService.isAvailable;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -501,6 +609,211 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
     );
   }
 
+  Widget _buildPlansSection() {
+    final snapshot = _entitlementService.snapshot;
+    final isLifetimeActive =
+        _entitlementService.isPlusActive &&
+        snapshot.planCode == PlusPlanOption.lifetimeCode;
+    final isYearlyActive =
+        _entitlementService.isPlusActive &&
+        snapshot.planCode == PlusPlanOption.yearlyCode;
+    final billingAvailable = _billingService.isAvailable;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'PLANS',
+          style: TextStyle(
+            color: AppTheme.mutedText,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.6,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (isLifetimeActive)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.surfaceBorder),
+            ),
+            child: const Text(
+              'You already have permanent NIYATA Plus Lifetime access. No further purchase is needed.',
+              style: TextStyle(
+                color: AppTheme.secondaryText,
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+          )
+        else ...[
+          for (final plan in PlusPlanOption.all) ...[
+            _buildPlanCard(
+              plan,
+              isCurrentYearly:
+                  isYearlyActive && plan.planCode == PlusPlanOption.yearlyCode,
+              isSelected: _selectedPlanCode == plan.planCode,
+              billingAvailable: billingAvailable,
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (_isPurchasing && _lifecyclePhase != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    _phaseLabel(_lifecyclePhase!),
+                    style: const TextStyle(
+                      color: AppTheme.secondaryText,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_billingResult != null)
+            _buildBillingFeedbackCard(_billingResult!),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildPlanCard(
+    PlusPlanOption plan, {
+    required bool isCurrentYearly,
+    required bool isSelected,
+    required bool billingAvailable,
+  }) {
+    final buttonLabel = isCurrentYearly
+        ? 'Extend 12 months'
+        : (plan.planCode == PlusPlanOption.lifetimeCode &&
+                  _entitlementService.isPlusActive
+              ? 'Upgrade to Lifetime'
+              : 'Continue with ${plan.priceLabel}');
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isSelected ? AppTheme.primaryText : AppTheme.surfaceBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  plan.title,
+                  style: const TextStyle(
+                    color: AppTheme.primaryText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                plan.priceLabel,
+                style: const TextStyle(
+                  color: AppTheme.primaryText,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                plan.periodLabel,
+                style: const TextStyle(
+                  color: AppTheme.subtleText,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            plan.summary,
+            style: const TextStyle(color: AppTheme.secondaryText, fontSize: 13),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            plan.renewalNote,
+            style: const TextStyle(color: AppTheme.mutedText, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _isPurchasing || !billingAvailable
+                ? null
+                : () => _handlePlanSelection(plan),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.primaryText,
+              foregroundColor: AppTheme.background,
+              disabledBackgroundColor: AppTheme.surfaceBorder,
+              disabledForegroundColor: AppTheme.mutedText,
+              minimumSize: const Size(double.infinity, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+            ),
+            child: Text(billingAvailable ? buttonLabel : 'Unavailable offline'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBillingFeedbackCard(BillingResult result) {
+    final showRefresh =
+        result.outcome == BillingOutcome.pendingVerification ||
+        result.outcome == BillingOutcome.cancelled ||
+        result.outcome == BillingOutcome.failed;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.surfaceBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              result.message,
+              style: const TextStyle(
+                color: AppTheme.secondaryText,
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ),
+          if (showRefresh && _authService.currentUser != null)
+            TextButton(
+              onPressed: _entitlementService.isRefreshing
+                  ? null
+                  : _refreshEntitlement,
+              child: const Text('Refresh'),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFreeNote() {
     return const Text(
       'Clock font, scale, layout, date and seconds visibility, manual focus and break durations, and the Pomodoro timer always remain free and work offline.',
@@ -524,6 +837,8 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
             _buildHeader(),
             const SizedBox(height: 20),
             _buildStatusCard(),
+            const SizedBox(height: 24),
+            _buildPlansSection(),
             const SizedBox(height: 24),
             _buildFeatureList(),
             const SizedBox(height: 14),
