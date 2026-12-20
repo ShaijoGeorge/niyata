@@ -113,6 +113,20 @@ class FeatureAccessService extends ChangeNotifier {
     ),
   };
 
+  /// Compile-time Plus gating default: always `true` in release builds,
+  /// `false` in debug builds unless `NIYATA_ENFORCE_PLUS_GATING=true`.
+  static const bool defaultEnforceGating =
+      kReleaseMode ||
+      bool.fromEnvironment('NIYATA_ENFORCE_PLUS_GATING', defaultValue: false);
+
+  /// Resolves effective gating enforcement, guaranteeing release builds cannot
+  /// disable gating via compile-time defines or constructor overrides.
+  static bool resolveEnforceGating({
+    required bool isReleaseMode,
+    bool envEnforceGating = false,
+    bool? explicitOverride,
+  }) => isReleaseMode || (explicitOverride ?? envEnforceGating);
+
   final PlusEntitlementService _entitlementService;
   final DateTime Function() _now;
   final bool enforceGating;
@@ -124,8 +138,16 @@ class FeatureAccessService extends ChangeNotifier {
   FeatureAccessService({
     required PlusEntitlementService entitlementService,
     DateTime Function()? now,
-    this.enforceGating = false,
-  }) : _entitlementService = entitlementService,
+    bool? enforceGating,
+  }) : enforceGating = resolveEnforceGating(
+         isReleaseMode: kReleaseMode,
+         envEnforceGating: const bool.fromEnvironment(
+           'NIYATA_ENFORCE_PLUS_GATING',
+           defaultValue: false,
+         ),
+         explicitOverride: enforceGating,
+       ),
+       _entitlementService = entitlementService,
        _now = now ?? DateTime.now {
     _lastSignature = _captureSignature();
     _entitlementService.addListener(_onEntitlementChanged);

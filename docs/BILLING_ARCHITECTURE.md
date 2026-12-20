@@ -6,7 +6,7 @@ Niyata separates identity, billing, entitlement verification, and feature access
 - `BillingService`: provider-neutral purchase initiation boundary.
 - `RazorpayBillingService`: Razorpay Standard Checkout adapter using Supabase Edge Functions.
 - `PlusEntitlementService`: reads authoritative entitlement rows from `public.entitlements` and manages the bounded 72-hour offline cache.
-- `FeatureAccessService`: central access gate consumed by UI screens and direct operation handlers (`enforceGating = false` by default).
+- `FeatureAccessService`: central access gate consumed by UI screens and direct operation handlers (always enforced in release builds; unlocked by default in debug builds unless `NIYATA_ENFORCE_PLUS_GATING=true`).
 
 ## Plans (One-Time Payments Only)
 
@@ -53,9 +53,17 @@ Recurring subscriptions, AutoPay, UPI mandates, and automatic debits are intenti
 4. **Serve locally & run Flutter**:
    Serve functions with `supabase functions serve --env-file supabase/.env` and launch Flutter with `--dart-define-from-file=.env` pointing at your dev Supabase URL and anon key.
 
-## Live Activation Prerequisites (Future / Out of Scope for M10.6)
+## Gating Policy (Debug vs Release)
 
-- Complete Razorpay merchant KYC and settlement bank verification.
-- Deploy `razorpay-create-order`, `razorpay-verify-payment`, and `razorpay-webhook` to the production Supabase project and configure production secrets via `supabase secrets set`.
-- Configure the production webhook URL and `RAZORPAY_WEBHOOK_SECRET` in the Razorpay Dashboard for `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`, and `refund.created`.
-- Enable `FeatureAccessService.enforceGating = true` only in the approved release milestone.
+- **Release builds (`kReleaseMode == true`)**: `FeatureAccessService` always enforces Plus gating across all eight Plus features and cannot be disabled by compile-time flags or constructor overrides.
+- **Debug builds (`kReleaseMode == false`)**: Plus gating is disabled by default for development, and can be enabled for QA using `--dart-define=NIYATA_ENFORCE_PLUS_GATING=true`.
+- **Authority**: Production activation always depends on a backend-verified entitlement in `public.entitlements`; client state, local preferences, and sign-in alone never grant Plus.
+
+## Live Activation & Production Release Prerequisites
+
+Before publishing a gated production release:
+
+- Production Supabase project is configured with all database migrations applied and entitlement read RLS policies verified.
+- `razorpay-create-order`, `razorpay-verify-payment`, and `razorpay-webhook` Edge Functions are deployed with production secrets (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`).
+- Razorpay live merchant onboarding and settlement bank verification are complete, and live webhook endpoints are active for `payment.captured`, `order.paid`, `payment.failed`, `refund.created`, `refund.processed`, and `refund.failed`.
+- A controlled real purchase and entitlement restoration test has succeeded (Razorpay Test Mode does not prove live production readiness).
