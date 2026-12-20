@@ -1000,6 +1000,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required String Function(T) labelOf,
     required String Function(T) familyOf,
     required bool Function(T) isVariableOf,
+    bool Function(T)? isLockedOf,
     required ValueChanged<T> onSelected,
   }) {
     return Container(
@@ -1048,9 +1049,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             runSpacing: 8,
             children: options.map((option) {
               final isSelected = option == selected;
+              final locked = isLockedOf?.call(option) ?? false;
+              final label = locked
+                  ? '${labelOf(option)} (Plus)'
+                  : labelOf(option);
               return ChoiceChip(
                 label: Text(
-                  labelOf(option),
+                  label,
                   style: TextStyle(
                     fontFamily: familyOf(option),
                     fontVariations: AppTheme.weightVariations(
@@ -1060,7 +1065,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     fontSize: 12,
                     color: isSelected
                         ? AppTheme.background
-                        : AppTheme.secondaryText,
+                        : (locked
+                              ? AppTheme.mutedText
+                              : AppTheme.secondaryText),
                   ),
                 ),
                 selected: isSelected,
@@ -1214,6 +1221,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildClockLayoutCard() {
+    final isLockedByPlus = _featureAccessService.requiresPlus(
+      PlusFeature.additionalClockLayouts,
+    );
     return _buildFontSelectorCard<ClockLayout>(
       icon: Icons.dashboard_outlined,
       title: 'Clock Layout',
@@ -1223,13 +1233,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
       labelOf: (l) => l.displayName,
       familyOf: (_) => _prefs.appFont.fontFamily,
       isVariableOf: (_) => _prefs.appFont.isVariable,
-      onSelected: (layout) => _update(_prefs.copyWith(clockLayout: layout)),
+      isLockedOf: (l) => l.isPlusOnly && isLockedByPlus,
+      onSelected: (layout) {
+        if (layout.isPlusOnly && isLockedByPlus) {
+          _showPlusLockPrompt(PlusFeature.additionalClockLayouts);
+          return;
+        }
+        _update(_prefs.copyWith(clockLayout: layout));
+      },
     );
   }
 
   Widget _buildClockScaleCard() {
-    final percent = (_prefs.clockScale * 100).round();
+    final access = _featureAccessService.evaluate(PlusFeature.customClockScale);
+    final isLocked = access.isDenied;
+    final effectiveScale = isLocked
+        ? AppPreferences.defaultClockScale
+        : _prefs.clockScale;
+    final percent = (effectiveScale * 100).round();
     final isDefault = percent == 100;
+    final subtitle = switch (access.status) {
+      FeatureAccessStatus.allowed => 'Scale clock digits (60%–150%)',
+      FeatureAccessStatus.loading => 'Checking Plus access...',
+      FeatureAccessStatus.unavailable => 'Plus verification unavailable',
+      FeatureAccessStatus.requiresPlus =>
+        'Upgrade to Plus to customize clock scale (60%–150%)',
+    };
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1250,22 +1279,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 size: 22,
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Clock Size',
-                      style: TextStyle(
+                      isLocked ? 'Clock Size (Plus)' : 'Clock Size',
+                      style: const TextStyle(
                         color: AppTheme.primaryText,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'Scale clock digits (60%–150%)',
-                      style: TextStyle(
+                      subtitle,
+                      style: const TextStyle(
                         color: AppTheme.subtleText,
                         fontSize: 12,
                       ),
@@ -1273,7 +1302,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-              if (!isDefault)
+              if (isLocked)
+                TextButton(
+                  onPressed: () =>
+                      _showPlusLockPrompt(PlusFeature.customClockScale),
+                  child: const Text('Unlock'),
+                )
+              else if (!isDefault)
                 TextButton(
                   onPressed: () => _update(
                     _prefs.copyWith(
@@ -1298,13 +1333,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           Slider(
-            value: _prefs.clockScale,
+            value: effectiveScale,
             min: AppPreferences.minClockScale,
             max: AppPreferences.maxClockScale,
             divisions: 18,
             activeColor: AppTheme.primaryText,
             inactiveColor: AppTheme.surfaceBorder,
-            onChanged: (value) => _update(_prefs.copyWith(clockScale: value)),
+            onChanged: (value) {
+              if (isLocked) {
+                _showPlusLockPrompt(PlusFeature.customClockScale);
+                return;
+              }
+              _update(_prefs.copyWith(clockScale: value));
+            },
           ),
         ],
       ),
@@ -1373,7 +1414,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             labelOf: (f) => f.displayName,
             familyOf: (f) => f.fontFamily,
             isVariableOf: (f) => f.isVariable,
-            onSelected: (font) => _update(_prefs.copyWith(clockFont: font)),
+            isLockedOf: (f) =>
+                f.isPlusOnly &&
+                _featureAccessService.requiresPlus(PlusFeature.customClockFont),
+            onSelected: (font) {
+              if (font.isPlusOnly &&
+                  _featureAccessService.requiresPlus(
+                    PlusFeature.customClockFont,
+                  )) {
+                _showPlusLockPrompt(PlusFeature.customClockFont);
+                return;
+              }
+              _update(_prefs.copyWith(clockFont: font));
+            },
           ),
           _buildFontSelectorCard<AppFont>(
             icon: Icons.font_download_outlined,
@@ -1415,19 +1468,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-          SettingsTile(
-            icon: Icons.speed,
-            title: 'Show Milliseconds',
-            subtitle: 'Display milliseconds alongside seconds',
-            trailing: Switch(
-              value: _prefs.showMilliseconds,
-              onChanged: (value) => _update(
-                _prefs.copyWith(
-                  showMilliseconds: value,
-                  showSeconds: value ? true : _prefs.showSeconds,
+          Builder(
+            builder: (_) {
+              final msAccess = _featureAccessService.evaluate(
+                PlusFeature.millisecondsDisplay,
+              );
+              final msLocked = msAccess.isDenied;
+              final msSubtitle = switch (msAccess.status) {
+                FeatureAccessStatus.allowed =>
+                  'Display milliseconds alongside seconds',
+                FeatureAccessStatus.loading => 'Checking Plus access...',
+                FeatureAccessStatus.unavailable =>
+                  'Plus verification unavailable',
+                FeatureAccessStatus.requiresPlus =>
+                  'Upgrade to Plus to display milliseconds',
+              };
+              return SettingsTile(
+                icon: Icons.speed,
+                title: msLocked
+                    ? 'Show Milliseconds (Plus)'
+                    : 'Show Milliseconds',
+                subtitle: msSubtitle,
+                onTap: msLocked
+                    ? () => _showPlusLockPrompt(PlusFeature.millisecondsDisplay)
+                    : null,
+                trailing: Switch(
+                  value: msLocked ? false : _prefs.showMilliseconds,
+                  onChanged: msLocked
+                      ? (_) =>
+                            _showPlusLockPrompt(PlusFeature.millisecondsDisplay)
+                      : (value) => _update(
+                          _prefs.copyWith(
+                            showMilliseconds: value,
+                            showSeconds: value ? true : _prefs.showSeconds,
+                          ),
+                        ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
           SettingsTile(
             icon: Icons.calendar_today_outlined,

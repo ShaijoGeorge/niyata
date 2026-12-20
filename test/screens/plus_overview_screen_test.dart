@@ -169,6 +169,14 @@ void main() {
       expect(find.text(info.description), findsOneWidget);
     }
 
+    await tester.scrollUntilVisible(
+      find.text('PLANNED FOR PLUS (COMING LATER)'),
+      180,
+    );
+    expect(find.text('PLANNED FOR PLUS (COMING LATER)'), findsOneWidget);
+    expect(find.text('Automatic focus & break cycles'), findsOneWidget);
+    expect(find.text('PLANNED'), findsWidgets);
+
     await tester.scrollUntilVisible(find.text('Account & sign in'), 200);
     await tester.tap(find.text('Account & sign in'));
     await tester.pumpAndSettle();

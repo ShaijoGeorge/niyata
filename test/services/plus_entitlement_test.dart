@@ -436,11 +436,13 @@ void main() {
       enforcedGate.requiresPlus(PlusFeature.additionalDateFormats),
       isTrue,
     );
-    expect(enforcedGate.canAccess(PlusFeature.additionalClockLayouts), isTrue);
+    expect(enforcedGate.canAccess(PlusFeature.additionalClockLayouts), isFalse);
     expect(
       enforcedGate.requiresPlus(PlusFeature.additionalClockLayouts),
-      isFalse,
+      isTrue,
     );
+    expect(enforcedGate.canAccess(PlusFeature.customAppFont), isTrue);
+    expect(enforcedGate.requiresPlus(PlusFeature.customAppFont), isFalse);
 
     provider.onFetch = (uid) async => EntitlementSnapshot(
       state: EntitlementStateKind.plus,

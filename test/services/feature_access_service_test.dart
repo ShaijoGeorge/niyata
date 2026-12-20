@@ -79,34 +79,26 @@ void main() {
 
   group('Feature policy', () {
     test('maps only implemented features with agreed tiers', () {
-      expect(PlusFeature.values, hasLength(8));
-      expect(
-        FeatureAccessService.policies[PlusFeature.additionalDateFormats]?.tier,
-        FeatureTier.plus,
-      );
-      expect(
-        FeatureAccessService.policies[PlusFeature.savedFocusPresets]?.tier,
-        FeatureTier.plus,
-      );
-      expect(
-        FeatureAccessService.policies[PlusFeature.hideWordmark]?.tier,
-        FeatureTier.plus,
-      );
-      expect(
-        FeatureAccessService.policies[PlusFeature.savedClockProfiles]?.tier,
-        FeatureTier.plus,
-      );
-      for (final freeFeature in [
+      expect(PlusFeature.values, hasLength(9));
+      for (final plusFeature in [
+        PlusFeature.additionalDateFormats,
+        PlusFeature.savedFocusPresets,
+        PlusFeature.hideWordmark,
+        PlusFeature.savedClockProfiles,
         PlusFeature.customClockFont,
-        PlusFeature.customAppFont,
         PlusFeature.customClockScale,
         PlusFeature.additionalClockLayouts,
+        PlusFeature.millisecondsDisplay,
       ]) {
         expect(
-          FeatureAccessService.policies[freeFeature]?.tier,
-          FeatureTier.free,
+          FeatureAccessService.policies[plusFeature]?.tier,
+          FeatureTier.plus,
         );
       }
+      expect(
+        FeatureAccessService.policies[PlusFeature.customAppFont]?.tier,
+        FeatureTier.free,
+      );
     });
 
     test(
@@ -149,19 +141,28 @@ void main() {
           isFalse,
         );
 
-        expect(enforced.canAccess(PlusFeature.customClockFont), isTrue);
         expect(enforced.canAccess(PlusFeature.customAppFont), isTrue);
-        expect(enforced.canAccess(PlusFeature.customClockScale), isTrue);
-        expect(enforced.canAccess(PlusFeature.additionalClockLayouts), isTrue);
+        expect(enforced.canAccess(PlusFeature.customClockFont), isFalse);
+        expect(enforced.canAccess(PlusFeature.customClockScale), isFalse);
+        expect(enforced.canAccess(PlusFeature.additionalClockLayouts), isFalse);
+        expect(enforced.canAccess(PlusFeature.millisecondsDisplay), isFalse);
         expect(enforced.canAccess(PlusFeature.additionalDateFormats), isFalse);
         expect(enforced.canAccess(PlusFeature.hideWordmark), isFalse);
         expect(enforced.canAccess(PlusFeature.savedClockProfiles), isFalse);
+        expect(enforced.canAccess(PlusFeature.savedFocusPresets), isFalse);
         expect(
           enforced.requiresPlus(PlusFeature.additionalDateFormats),
           isTrue,
         );
         expect(enforced.requiresPlus(PlusFeature.hideWordmark), isTrue);
         expect(enforced.requiresPlus(PlusFeature.savedClockProfiles), isTrue);
+        expect(enforced.requiresPlus(PlusFeature.customClockFont), isTrue);
+        expect(enforced.requiresPlus(PlusFeature.customClockScale), isTrue);
+        expect(
+          enforced.requiresPlus(PlusFeature.additionalClockLayouts),
+          isTrue,
+        );
+        expect(enforced.requiresPlus(PlusFeature.millisecondsDisplay), isTrue);
         expect(enforced.canAccess(PlusFeature.savedFocusPresets), isFalse);
         expect(enforced.requiresPlus(PlusFeature.savedFocusPresets), isTrue);
 

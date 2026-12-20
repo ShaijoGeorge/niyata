@@ -545,6 +545,105 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
     );
   }
 
+  Widget _buildPlannedFeatureList() {
+    const plannedItems = <(String, String)>[
+      (
+        'Automatic focus & break cycles',
+        'Automatically transition between focus and break sessions.',
+      ),
+      (
+        'Configurable long breaks',
+        'Set custom long-break intervals and durations.',
+      ),
+      ('Focus session history', 'Review completed focus sessions over time.'),
+      (
+        'Daily & weekly focus statistics',
+        'Track focus trends across days and weeks.',
+      ),
+      ('Total focus time', 'View total accumulated focus time.'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'PLANNED FOR PLUS (COMING LATER)',
+          style: TextStyle(
+            color: AppTheme.mutedText,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.6,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Planned additions not yet available in this release:',
+          style: TextStyle(color: AppTheme.subtleText, fontSize: 12),
+        ),
+        const SizedBox(height: 10),
+        ...plannedItems.map(
+          (item) => Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.surfaceBorder),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.$1,
+                        style: const TextStyle(
+                          color: AppTheme.secondaryText,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.$2,
+                        style: const TextStyle(
+                          color: AppTheme.mutedText,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppTheme.surfaceBorder),
+                  ),
+                  child: const Text(
+                    'PLANNED',
+                    style: TextStyle(
+                      color: AppTheme.mutedText,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildAccountCard() {
     final user = _authService.currentUser;
     final billingAvailable = _billingService.isAvailable;
@@ -841,6 +940,8 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
             _buildPlansSection(),
             const SizedBox(height: 24),
             _buildFeatureList(),
+            const SizedBox(height: 16),
+            _buildPlannedFeatureList(),
             const SizedBox(height: 14),
             _buildAccountCard(),
             const SizedBox(height: 16),

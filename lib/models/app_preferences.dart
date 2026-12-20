@@ -18,6 +18,8 @@ enum ClockFont {
     this.displayName, {
     required this.isVariable,
   });
+
+  bool get isPlusOnly => this != ClockFont.inter;
 }
 
 /// Supported typography choices for the app UI, dialogs, and onboarding.
@@ -45,6 +47,8 @@ enum ClockLayout {
   final String displayName;
 
   const ClockLayout(this.displayName);
+
+  bool get isPlusOnly => this != ClockLayout.classic;
 }
 
 /// Supported date formatting styles for the clock display.

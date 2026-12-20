@@ -168,6 +168,7 @@ class _ClockScreenState extends State<ClockScreen>
 
   void _onFeatureAccessChanged() {
     if (!mounted) return;
+    _syncClockTicker();
     setState(() {});
   }
 
@@ -299,10 +300,31 @@ class _ClockScreenState extends State<ClockScreen>
     _startHideTimer();
   }
 
+  bool get _effectiveShowMilliseconds =>
+      _prefs.showMilliseconds &&
+      _featureAccessService.canAccess(PlusFeature.millisecondsDisplay);
+
+  ClockFont get _effectiveClockFont =>
+      _prefs.clockFont.isPlusOnly &&
+          !_featureAccessService.canAccess(PlusFeature.customClockFont)
+      ? ClockFont.inter
+      : _prefs.clockFont;
+
+  double get _effectiveClockScale =>
+      _featureAccessService.canAccess(PlusFeature.customClockScale)
+      ? _prefs.clockScale
+      : AppPreferences.defaultClockScale;
+
+  ClockLayout get _effectiveClockLayout =>
+      _prefs.clockLayout.isPlusOnly &&
+          !_featureAccessService.canAccess(PlusFeature.additionalClockLayouts)
+      ? ClockLayout.classic
+      : _prefs.clockLayout;
+
   void _syncClockTicker() {
     final usePrecision =
         _currentMode == AppMode.clock &&
-        _prefs.showMilliseconds &&
+        _effectiveShowMilliseconds &&
         _isAppActive &&
         !_isSettingsOpen;
 
@@ -443,7 +465,7 @@ class _ClockScreenState extends State<ClockScreen>
   }
 
   String _getFormattedTime() {
-    final showMilliseconds = _prefs.showMilliseconds;
+    final showMilliseconds = _effectiveShowMilliseconds;
     final showSeconds = _prefs.showSeconds || showMilliseconds;
     final msSuffix = showMilliseconds
         ? '.${(_currentTime.millisecond ~/ 10).toString().padLeft(2, '0')}'
@@ -473,7 +495,7 @@ class _ClockScreenState extends State<ClockScreen>
     final is24 = _prefs.clockFormat == ClockFormat.h24;
     final hoursText = DateFormat(is24 ? 'HH' : 'h').format(_currentTime);
     final minutesText = DateFormat('mm').format(_currentTime);
-    final showMilliseconds = _prefs.showMilliseconds;
+    final showMilliseconds = _effectiveShowMilliseconds;
     final showSeconds = _prefs.showSeconds || showMilliseconds;
     final msSuffix = showMilliseconds
         ? '.${(_currentTime.millisecond ~/ 10).toString().padLeft(2, '0')}'
@@ -510,8 +532,8 @@ class _ClockScreenState extends State<ClockScreen>
       fullTimeText: _getFormattedTime(),
       periodText: _getPeriodText(),
       dateText: formattedDate,
-      clockFont: _prefs.clockFont,
-      clockScale: _prefs.clockScale,
+      clockFont: _effectiveClockFont,
+      clockScale: _effectiveClockScale,
       showWordmark: effectiveShowWordmark,
     );
   }
@@ -520,11 +542,12 @@ class _ClockScreenState extends State<ClockScreen>
   Widget build(BuildContext context) {
     final timerState = _timerService.state;
     final clockData = _buildClockData();
+    final effectiveLayout = _effectiveClockLayout;
     final showCornerDate =
         _currentMode == AppMode.clock &&
         _prefs.showDate &&
-        (_prefs.clockLayout == ClockLayout.classic ||
-            _prefs.clockLayout == ClockLayout.stacked);
+        (effectiveLayout == ClockLayout.classic ||
+            effectiveLayout == ClockLayout.stacked);
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -562,12 +585,12 @@ class _ClockScreenState extends State<ClockScreen>
             child: Stack(
               children: [
                 if (_currentMode == AppMode.clock)
-                  ClockLayoutView(layout: _prefs.clockLayout, data: clockData)
+                  ClockLayoutView(layout: effectiveLayout, data: clockData)
                 else
                   FocusScreen(
                     timerState: timerState,
-                    clockFont: _prefs.clockFont,
-                    clockScale: _prefs.clockScale,
+                    clockFont: _effectiveClockFont,
+                    clockScale: _effectiveClockScale,
                     controlsVisible: _areControlsVisible,
                     onLifecycleSync: _timerService.syncWithClock,
                     onToggleStartPause: () {
