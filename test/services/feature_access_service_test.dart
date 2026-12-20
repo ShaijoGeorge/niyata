@@ -188,10 +188,14 @@ void main() {
     test(
       'distinguishes loading, requiresPlus, unavailable, and allowed states',
       () async {
+        final now = DateTime.utc(2026, 12, 20, 12, 0);
         final completer = Completer<EntitlementSnapshot?>();
         final provider = _FakeEntitlementProvider()
           ..onFetch = (_) => completer.future;
-        final entitlement = PlusEntitlementService(provider: provider);
+        final entitlement = PlusEntitlementService(
+          provider: provider,
+          now: () => now,
+        );
         final gate = FeatureAccessService(
           entitlementService: entitlement,
           enforceGating: true,
@@ -218,7 +222,8 @@ void main() {
         completer.complete(
           EntitlementSnapshot.free(
             userId: 'user-1',
-            fetchedAt: DateTime.utc(2026, 12, 20),
+            // Older than the cache TTL so an offline fallback cannot reuse it.
+            fetchedAt: now.subtract(const Duration(hours: 80)),
           ),
         );
         await refreshFuture;

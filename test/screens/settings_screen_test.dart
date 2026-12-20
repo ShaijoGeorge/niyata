@@ -849,6 +849,11 @@ void main() {
       await tester.pump();
       expect(find.text('Saved Appearance Profiles'), findsOneWidget);
       expect(find.text('Minimal'), findsOneWidget);
+
+      // Unmount SettingsScreen and cancel FeatureAccessService's 72h expiry
+      // timer before testWidgets verifies there are no pending timers.
+      await tester.pumpWidget(const SizedBox.shrink());
+      gate.dispose();
     },
   );
 }
