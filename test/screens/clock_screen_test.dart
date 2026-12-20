@@ -871,50 +871,49 @@ void main() {
     },
   );
 
-      testWidgets('Long-press in Pomodoro asks for confirmation before resetting', (
-        WidgetTester tester,
-      ) async {
-        SharedPreferences.setMockInitialValues({'seenTutorial': true});
+  testWidgets('Long-press in Pomodoro asks for confirmation before resetting', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'seenTutorial': true});
 
-        await tester.pumpWidget(
-          const MaterialApp(home: ClockScreen(startTourOnLaunch: false)),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpWidget(
+      const MaterialApp(home: ClockScreen(startTourOnLaunch: false)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
-        // Switch to Pomodoro and start timer
-        await tester.tap(find.byIcon(Icons.timer_outlined));
-        await tester.pump(const Duration(milliseconds: 350));
-        await tester.tap(find.byIcon(Icons.play_arrow_rounded));
-        await tester.pump(const Duration(seconds: 2));
-        expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    // Switch to Pomodoro and start timer
+    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
-        // Long press opens confirmation dialog without resetting yet
-        final center = tester.getCenter(find.text('25:00'));
-        await tester.longPressAt(center);
-        await tester.pumpAndSettle();
+    // Long press opens confirmation dialog without resetting yet
+    final center = tester.getCenter(find.text('25:00'));
+    await tester.longPressAt(center);
+    await tester.pumpAndSettle();
 
-        expect(find.text('Reset timer?'), findsOneWidget);
-        expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    expect(find.text('Reset timer?'), findsOneWidget);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
-        // Cancel preserves the running session
-        await tester.tap(find.text('Cancel'));
-        await tester.pumpAndSettle();
-        expect(find.text('Reset timer?'), findsNothing);
-        expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    // Cancel preserves the running session
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset timer?'), findsNothing);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
-        // Confirming Reset resets to idle
-        await tester.longPressAt(center);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Reset'));
-        await tester.pumpAndSettle();
+    // Confirming Reset resets to idle
+    await tester.longPressAt(center);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Reset timer?'), findsNothing);
-      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(find.text('Reset timer?'), findsNothing);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'Finished state keeps 00:00 dimmed, toggles controls on tap without resetting, and resets only via button',
