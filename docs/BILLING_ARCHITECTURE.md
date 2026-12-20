@@ -26,9 +26,11 @@ Recurring subscriptions, AutoPay, UPI mandates, and automatic debits are intenti
 5. The Flutter app opens Razorpay Standard Checkout (`razorpay_flutter`) using the server-created `order_id` and public `key_id`.
 6. On checkout success, `RazorpayBillingService` calls `razorpay-verify-payment` with `razorpay_order_id`, `razorpay_payment_id`, and `razorpay_signature`.
 7. `razorpay-verify-payment` verifies order ownership (`user_id == auth.uid()`), validates the HMAC-SHA256 checkout signature using `RAZORPAY_KEY_SECRET`, fetches the payment from Razorpay's server API to confirm `order_id`, `amount`, `currency`, and `status == 'captured'`, and runs `activate_razorpay_payment`.
-8. `razorpay-webhook` independently verifies `x-razorpay-signature` over the exact raw request body using `RAZORPAY_WEBHOOK_SECRET`, deduplicates `event_id` in `public.payment_webhook_events`, and handles `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`, and `refund.created`.
-9. Database RPCs (`activate_razorpay_payment`, `record_razorpay_refund`, `recalculate_user_entitlement`) use advisory transaction locks and 1-to-1 `public.entitlement_grants` so concurrent verification and webhook calls cannot double-grant or double-extend, and full refunds recalculate entitlements from remaining valid grants.
-10. The Flutter app refreshes `PlusEntitlementService`, and `FeatureAccessService` reflects the authoritative row in `public.entitlements`.
+8. `razorpay-webhook` independently verifies `x-razorpay-signature` over the exact raw request body using `RAZORPAY_WEBHOOK_SECRET`, requires `x-razorpay-event-id`, and resolves missing `order.paid` payment details from Razorpay's Orders Payments API before activating.
+9. Atomic PostgreSQL webhook RPCs (`process_razorpay_payment_webhook`, `process_razorpay_refund_webhook`) commit business state changes and `public.payment_webhook_events` deduplication in a single transaction with `pg_advisory_xact_lock`, so failed transactions roll back cleanly and remain retryable.
+10. Refund lifecycle events (`refund.created` -> `pending`, `refund.processed` -> `processed`, `refund.failed` -> `failed`) are recorded in `public.payment_refunds` by unique `provider_refund_id`. Only cumulative `processed` refunds reaching the order's full `amount_paise` revoke that order's `entitlement_grants` row and recalculate the user's remaining entitlement.
+11. Deleting an `auth.users` account cascades to `public.entitlements` (stopping active access on the deleted identity) while setting `user_id = NULL` on `public.payment_orders`, `public.entitlement_grants`, and `public.payment_refunds` so financial audit history is preserved without exposing detached rows through RLS.
+12. The Flutter app refreshes `PlusEntitlementService`, and `FeatureAccessService` reflects the authoritative row in `public.entitlements`.
 
 ## Security Rules
 
@@ -47,7 +49,7 @@ Recurring subscriptions, AutoPay, UPI mandates, and automatic debits are intenti
    - `RAZORPAY_KEY_SECRET` (Razorpay Test Mode secret)
    - `RAZORPAY_WEBHOOK_SECRET` (Razorpay Test Mode webhook secret)
 3. **Run Edge Function tests**:
-   `deno test --allow-none supabase/functions/razorpay_handlers_test.ts`
+   `deno test supabase/functions/razorpay_handlers_test.ts`
 4. **Serve locally & run Flutter**:
    Serve functions with `supabase functions serve --env-file supabase/.env` and launch Flutter with `--dart-define-from-file=.env` pointing at your dev Supabase URL and anon key.
 

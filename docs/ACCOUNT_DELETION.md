@@ -1,24 +1,38 @@
 # Account Deletion & Purchase Recovery Policy
 
-This document describes how account deletion and Plus purchase recovery work for Niyata.
+This document describes how account deletion, active entitlements, and financial/purchase record retention work for Niyata.
 
-## What Is Deleted
+## What Is Deleted or Revoked on Account Deletion
 
-When a user deletes their Niyata account:
+When a user's `auth.users` record is deleted:
 
 1. Their `auth.users` authentication record is removed.
-2. Their `public.profiles` row is removed via cascade.
-3. Any `public.installations` rows linked to that user have `user_id` set to `NULL` so local installations are unlinked from the deleted identity.
+2. Their `public.profiles` row is removed via `ON DELETE CASCADE`.
+3. Their `public.entitlements` row is removed via `ON DELETE CASCADE`, so active Plus access attached to that deleted account stops immediately.
+4. Any `public.installations` rows linked to that user have `user_id` set to `NULL` (`ON DELETE SET NULL`).
 
-## What Is Preserved for Ownership & Recovery
+## What Is Preserved for Ownership & Audit
 
-Deleting an account must never silently destroy legitimate purchase ownership or accounting records:
+Deleting an account never cascade-deletes legitimate financial or purchase records:
 
-- Verified external payment records (once payment integration exists) will live in a separate purchase ledger keyed by external transaction ID rather than cascading directly from `auth.users`.
-- Financial/tax records and refund audit trails are retained only as long as legally required and stripped of unnecessary personal fields where permitted.
+- `public.payment_orders.user_id` uses `ON DELETE SET NULL`.
+- `public.entitlement_grants.user_id` uses `ON DELETE SET NULL`.
+- `public.payment_refunds.user_id` uses `ON DELETE SET NULL`.
+- The 1-to-1 relationship between `public.payment_orders` and `public.entitlement_grants` (`payment_order_id`) and `public.payment_refunds` (`payment_order_id`) remains intact.
+- No OAuth tokens, OTP values, passwords, or personal banking credentials are stored in the payment ledger.
+- Because client RLS policies require `user_id = auth.uid()`, detached records (`user_id IS NULL`) cannot be read by any client or transferred automatically to another account.
 
-## Recovery Expectations
+## Payments Completed After Account Deletion
 
-- Before account deletion completes, the user must be informed that active Plus access attached to the deleted account will stop on that account unless recovered through verified proof of purchase.
-- Self-service deletion will be backed by a dedicated server-side Edge Function (`account-delete`) requiring a valid user JWT and executing with `service_role` privileges.
-- No destructive deletion runs automatically from the client until that backend endpoint is deployed and verified.
+If a user creates a Razorpay order, deletes their account before checkout completes, and Razorpay subsequently delivers a valid `payment.captured` or `order.paid` webhook:
+
+- The payment is recorded as `captured` in `public.payment_orders` with its `provider_order_id`, `provider_payment_id`, `amount_paise`, `currency`, and `verified_at` intact and `user_id = NULL`.
+- A corresponding detached audit row (`user_id = NULL`) is recorded in `public.entitlement_grants`, and the webhook event ID is deduplicated normally.
+- No `auth.users` account or `public.entitlements` row is recreated, and no entitlement is activated for the deleted identity or automatically assigned to a newly created account (even with the same email address).
+- No automatic refund is triggered; refund policy and manual ownership verification remain separate processes.
+
+## Purchase Recovery Limitations
+
+- Historical purchases **do not** automatically transfer to a new or different account after deletion.
+- Future ownership recovery (not yet implemented) will require verifying legitimate payment proof (such as Razorpay `provider_order_id` and `provider_payment_id` against the retained ledger) via a dedicated server-side support/recovery workflow.
+- Self-service account deletion will be backed by a dedicated server-side Edge Function (`account-delete`) requiring a valid user JWT and executing with `service_role` privileges (not yet deployed).
