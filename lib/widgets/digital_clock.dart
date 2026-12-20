@@ -126,10 +126,12 @@ class DigitalClock extends StatelessWidget {
               ),
             if (showWordmark)
               SafeArea(
+                left: false,
+                right: false,
                 child: Align(
                   alignment: Alignment.bottomCenter,
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 14.0),
+                    padding: const EdgeInsets.only(left: 3.2, bottom: 14.0),
                     child: ExcludeSemantics(
                       child: Text(
                         'NIYATA',

@@ -86,6 +86,8 @@ class _FocusTimerState extends State<FocusTimer>
         !timerState.isRunning && widget.onSwitchSession != null;
 
     return SafeArea(
+      left: false,
+      right: false,
       child: Stack(
         children: [
           AnimatedBuilder(

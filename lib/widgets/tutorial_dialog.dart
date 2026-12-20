@@ -78,8 +78,8 @@ class TutorialDialog extends StatelessWidget {
         ),
         _buildGuideItem(
           Icons.gesture,
-          'Hold',
-          'Hold to Reset Timer (Pomodoro Mode)',
+          'Long Press',
+          'Reset Timer (Pomodoro Mode)',
         ),
       ],
     );

@@ -871,55 +871,49 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Hold-to-reset shows fill ring, requires full hold, and supports Undo snackbar',
-    (WidgetTester tester) async {
-      SharedPreferences.setMockInitialValues({'seenTutorial': true});
+  testWidgets('Long-press in Pomodoro asks for confirmation before resetting', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'seenTutorial': true});
 
-      await tester.pumpWidget(
-        const MaterialApp(home: ClockScreen(startTourOnLaunch: false)),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpWidget(
+      const MaterialApp(home: ClockScreen(startTourOnLaunch: false)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
-      // Switch to Pomodoro and start timer
-      await tester.tap(find.byIcon(Icons.timer_outlined));
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
-      await tester.pump(const Duration(seconds: 2));
-      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    // Switch to Pomodoro and start timer
+    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
-      // Start long press and release early -> ring appears, timer does NOT reset
-      final center = tester.getCenter(find.text('25:00'));
-      final gesture = await tester.startGesture(center);
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 250));
-      await gesture.up();
-      await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    // Long press opens confirmation dialog without resetting yet
+    final center = tester.getCenter(find.text('25:00'));
+    await tester.longPressAt(center);
+    await tester.pumpAndSettle();
 
-      // Complete full hold -> resets timer and shows Reset / Undo snackbar
-      final fullGesture = await tester.startGesture(center);
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 800));
-      await fullGesture.up();
-      await tester.pumpAndSettle();
+    expect(find.text('Reset timer?'), findsOneWidget);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
-      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-      expect(find.text('Reset'), findsOneWidget);
-      expect(find.text('Undo'), findsOneWidget);
+    // Cancel preserves the running session
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset timer?'), findsNothing);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
-      // Tap Undo -> restores running session
-      await tester.tap(find.text('Undo'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    // Confirming Reset resets to idle
+    await tester.longPressAt(center);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
 
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+    expect(find.text('Reset timer?'), findsNothing);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'Finished state keeps 00:00 dimmed, toggles controls on tap without resetting, and resets only via button',
