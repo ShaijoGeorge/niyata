@@ -41,7 +41,7 @@ class ClockScreen extends StatefulWidget {
 }
 
 class _ClockScreenState extends State<ClockScreen>
-    with WidgetsBindingObserver, TickerProviderStateMixin {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   // Services
   final PreferencesService _preferencesService = PreferencesService();
   final TimerService _timerService = TimerService();
@@ -65,8 +65,6 @@ class _ClockScreenState extends State<ClockScreen>
   bool _isTourActive = false;
   bool _showRotationOverlay = false;
   bool _rotationTargetLandscape = true;
-  late final AnimationController _holdResetController;
-  bool _isHoldingToReset = false;
 
   // OLED Burn-in Protection State
   static const Duration _burnInDimDelay = Duration(minutes: 1);
@@ -125,16 +123,6 @@ class _ClockScreenState extends State<ClockScreen>
       }
     });
     _syncClockTicker();
-
-    _holdResetController =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 700),
-        )..addStatusListener((status) {
-          if (status == AnimationStatus.completed) {
-            _completeHoldToReset();
-          }
-        });
 
     _startHideTimer();
     _startBurnInProtection();
@@ -420,7 +408,6 @@ class _ClockScreenState extends State<ClockScreen>
     SystemChrome.setPreferredOrientations([]);
     _timeTimer?.cancel();
     _precisionTicker.dispose();
-    _holdResetController.dispose();
     _hideControlsTimer?.cancel();
     _burnInIdleTimer?.cancel();
     _burnInShiftTimer?.cancel();
@@ -466,59 +453,65 @@ class _ClockScreenState extends State<ClockScreen>
         state.remaining != state.configuredDuration;
   }
 
-  void _startHoldToReset() {
-    if (_currentMode != AppMode.pomodoro ||
-        !_canResetTimer(_timerService.state)) {
-      return;
-    }
-    unawaited(HapticFeedback.selectionClick());
-    setState(() {
-      _isHoldingToReset = true;
-    });
-    _holdResetController.forward(from: 0.0);
-  }
-
-  void _cancelHoldToReset() {
-    if (!_isHoldingToReset && !_holdResetController.isAnimating) return;
-    _holdResetController.stop();
-    _holdResetController.value = 0.0;
-    if (mounted) {
-      setState(() {
-        _isHoldingToReset = false;
-      });
-    }
-  }
-
-  void _completeHoldToReset() {
-    _holdResetController.value = 0.0;
-    if (mounted) {
-      setState(() {
-        _isHoldingToReset = false;
-      });
-    }
-    unawaited(HapticFeedback.mediumImpact());
-    _resetTimerWithUndo();
-  }
-
-  void _resetTimerWithUndo() {
-    final previousState = _timerService.state;
-    _timerService.reset();
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Reset'),
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            _timerService.restoreSnapshot(previousState);
-          },
-        ),
-      ),
+  Future<void> _confirmLongPressReset() async {
+    final sessionName = _timerService.state.isBreak ? 'break' : 'focus';
+    final minutes = _timerService.state.configuredDuration.inMinutes;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppTheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppTheme.surfaceBorder),
+          ),
+          title: Text(
+            'Reset timer?',
+            style: TextStyle(
+              color: AppTheme.primaryText,
+              fontFamily: AppTheme.fontFamily,
+              fontWeight: FontWeight.w600,
+              fontSize: 17,
+            ),
+          ),
+          content: Text(
+            'This will reset the current $sessionName session to ${minutes}m.',
+            style: TextStyle(
+              color: AppTheme.secondaryText,
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: AppTheme.secondaryText,
+                  fontFamily: AppTheme.fontFamily,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                'Reset',
+                style: TextStyle(
+                  color: AppTheme.primaryText,
+                  fontFamily: AppTheme.fontFamily,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
+    if (confirmed == true && mounted) {
+      _timerService.reset();
+    }
   }
 
   void _startBurnInProtection() {
@@ -725,9 +718,13 @@ class _ClockScreenState extends State<ClockScreen>
                   _timerService.toggleStartPause();
                 }
               },
-              onLongPressStart: (_) => _startHoldToReset(),
-              onLongPressEnd: (_) => _cancelHoldToReset(),
-              onLongPressCancel: _cancelHoldToReset,
+              onLongPress: () {
+                if (_currentMode == AppMode.pomodoro &&
+                    _canResetTimer(_timerService.state)) {
+                  unawaited(HapticFeedback.mediumImpact());
+                  unawaited(_confirmLongPressReset());
+                }
+              },
               child: Stack(
                 children: [
                   TweenAnimationBuilder<double>(
@@ -759,7 +756,7 @@ class _ClockScreenState extends State<ClockScreen>
                               },
                               onReset: () {
                                 _startHideTimer();
-                                _resetTimerWithUndo();
+                                _timerService.reset();
                               },
                               onStartBreak: _timerService.startBreak,
                               onStartFocus: _timerService.startFocus,
@@ -790,50 +787,6 @@ class _ClockScreenState extends State<ClockScreen>
                     formatKey: _formatKey,
                     modeKey: _modeKey,
                   ),
-                  if (_isHoldingToReset)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: Center(
-                          child: AnimatedBuilder(
-                            animation: _holdResetController,
-                            builder: (context, _) {
-                              return Container(
-                                padding: const EdgeInsets.all(20),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.surface.withValues(
-                                    alpha: 0.92,
-                                  ),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppTheme.surfaceBorder,
-                                  ),
-                                ),
-                                child: SizedBox(
-                                  width: 72,
-                                  height: 72,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      CircularProgressIndicator(
-                                        value: _holdResetController.value,
-                                        strokeWidth: 3.5,
-                                        color: AppTheme.primaryText,
-                                        backgroundColor: Colors.white12,
-                                      ),
-                                      const Icon(
-                                        Icons.refresh_rounded,
-                                        color: AppTheme.primaryText,
-                                        size: 28,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
