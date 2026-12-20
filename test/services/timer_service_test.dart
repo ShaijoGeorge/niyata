@@ -165,7 +165,7 @@ void main() {
       expect(service.state.isFinished, isTrue);
       expect(service.state.remaining, Duration.zero);
       expect(service.state.endTime, isNull);
-      expect(service.state.displayText, 'DONE');
+      expect(service.state.displayText, '00:00');
     },
   );
 
@@ -497,6 +497,54 @@ void main() {
         ),
         isFalse,
       );
+    },
+  );
+
+  test(
+    'restoreSnapshot restores running and paused sessions after reset',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      var currentNow = DateTime(2026, 3, 21, 10, 0, 0);
+      final client = _FakeNotificationClient();
+      final service = TimerService(
+        audioService: _FakeAudioService(),
+        notificationService: NotificationService(
+          client: client,
+          isSupportedPlatform: () => true,
+        ),
+        preferencesService: PreferencesService(),
+        now: () => currentNow,
+        isAppForeground: () => true,
+      );
+      addTearDown(service.dispose);
+
+      service.start();
+      currentNow = currentNow.add(const Duration(minutes: 5));
+      service.syncWithClock();
+      final runningSnapshot = service.state;
+      expect(runningSnapshot.isRunning, isTrue);
+      expect(runningSnapshot.remaining, const Duration(minutes: 20));
+
+      service.reset();
+      expect(service.state.status, TimerStatus.idle);
+      expect(service.state.remaining, const Duration(minutes: 25));
+
+      service.restoreSnapshot(runningSnapshot);
+      await Future<void>.delayed(Duration.zero);
+      expect(service.state.isRunning, isTrue);
+      expect(service.state.remaining, const Duration(minutes: 20));
+
+      service.pause();
+      final pausedSnapshot = service.state;
+      expect(pausedSnapshot.isPaused, isTrue);
+
+      service.reset();
+      expect(service.state.status, TimerStatus.idle);
+
+      service.restoreSnapshot(pausedSnapshot);
+      await Future<void>.delayed(Duration.zero);
+      expect(service.state.isPaused, isTrue);
+      expect(service.state.remaining, const Duration(minutes: 20));
     },
   );
 }

@@ -162,6 +162,42 @@ class TimerService extends ChangeNotifier {
     _notify();
   }
 
+  /// Restores a previously captured timer state snapshot (e.g., for undo reset).
+  void restoreSnapshot(TimerState snapshot) {
+    _ticker?.cancel();
+    _ticker = null;
+
+    if (snapshot.status == TimerStatus.running) {
+      final targetEnd = snapshot.endTime ?? _now().add(snapshot.remaining);
+      final diff = targetEnd.difference(_now());
+      if (diff <= Duration.zero) {
+        _state = snapshot.copyWith(endTime: targetEnd);
+        unawaited(_completeSession());
+        return;
+      }
+      _state = snapshot.copyWith(remaining: diff, endTime: targetEnd);
+      _startTicker();
+      _persistState();
+      unawaited(_syncRunningNotifications());
+      _notify();
+      return;
+    }
+
+    _state = snapshot.copyWith(clearEndTime: true);
+    _persistState();
+    if (_state.isPaused && enableOngoingNotification) {
+      unawaited(
+        _notificationService.showOngoingPaused(
+          remaining: _state.remaining,
+          sessionType: _state.sessionType,
+        ),
+      );
+    } else {
+      unawaited(_notificationService.dismissOngoing());
+    }
+    _notify();
+  }
+
   void switchSession(TimerSessionType sessionType) {
     _ticker?.cancel();
     _ticker = null;

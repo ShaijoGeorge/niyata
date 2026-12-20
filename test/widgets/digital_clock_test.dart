@@ -102,7 +102,7 @@ void main() {
 
         for (final entry in [
           ('25:00', 'PAUSED'),
-          ('DONE', 'FOCUS COMPLETE • TAP SCREEN TO RESET'),
+          ('00:00', 'Focus complete · 25m'),
         ]) {
           await tester.pumpWidget(
             MaterialApp(
@@ -192,7 +192,7 @@ void main() {
 
         final doneDigitsRect = tester.getRect(find.byType(FittedBox));
         final doneHelperRect = tester.getRect(
-          find.text('FOCUS COMPLETE • TAP SCREEN TO RESET'),
+          find.text('Focus complete · 25m'),
         );
         final breakBtnRect = tester.getRect(find.text('START 5M BREAK'));
         expect(doneHelperRect.top, greaterThanOrEqualTo(doneDigitsRect.bottom));
