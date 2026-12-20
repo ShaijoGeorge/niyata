@@ -41,7 +41,7 @@ class ClockScreen extends StatefulWidget {
 }
 
 class _ClockScreenState extends State<ClockScreen>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin {
   // Services
   final PreferencesService _preferencesService = PreferencesService();
   final TimerService _timerService = TimerService();
@@ -65,6 +65,26 @@ class _ClockScreenState extends State<ClockScreen>
   bool _isTourActive = false;
   bool _showRotationOverlay = false;
   bool _rotationTargetLandscape = true;
+  late final AnimationController _holdResetController;
+  bool _isHoldingToReset = false;
+
+  // OLED Burn-in Protection State
+  static const Duration _burnInDimDelay = Duration(minutes: 1);
+  static const Duration _burnInShiftInterval = Duration(minutes: 1);
+  static const List<Offset> _burnInOffsets = [
+    Offset.zero,
+    Offset(2, 1),
+    Offset(3, -1),
+    Offset(1, -3),
+    Offset(-2, -2),
+    Offset(-3, 1),
+    Offset(-1, 3),
+    Offset(2, 2),
+  ];
+  Timer? _burnInIdleTimer;
+  Timer? _burnInShiftTimer;
+  bool _isBurnInDimmed = false;
+  int _burnInOffsetIndex = 0;
 
   // Onboarding Tour Target Keys
   final GlobalKey _guideKey = GlobalKey();
@@ -106,7 +126,18 @@ class _ClockScreenState extends State<ClockScreen>
     });
     _syncClockTicker();
 
+    _holdResetController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 700),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed) {
+            _completeHoldToReset();
+          }
+        });
+
     _startHideTimer();
+    _startBurnInProtection();
     unawaited(_initializeState());
   }
 
@@ -389,7 +420,10 @@ class _ClockScreenState extends State<ClockScreen>
     SystemChrome.setPreferredOrientations([]);
     _timeTimer?.cancel();
     _precisionTicker.dispose();
+    _holdResetController.dispose();
     _hideControlsTimer?.cancel();
+    _burnInIdleTimer?.cancel();
+    _burnInShiftTimer?.cancel();
     _featureAccessService.removeListener(_onFeatureAccessChanged);
     _ownedFeatureAccessService?.dispose();
     _ownedEntitlementService?.dispose();
@@ -425,6 +459,94 @@ class _ClockScreenState extends State<ClockScreen>
         WakelockPlus.disable();
       }
     }
+  }
+
+  bool _canResetTimer(TimerState state) {
+    return state.status != TimerStatus.idle ||
+        state.remaining != state.configuredDuration;
+  }
+
+  void _startHoldToReset() {
+    if (_currentMode != AppMode.pomodoro ||
+        !_canResetTimer(_timerService.state)) {
+      return;
+    }
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _isHoldingToReset = true;
+    });
+    _holdResetController.forward(from: 0.0);
+  }
+
+  void _cancelHoldToReset() {
+    if (!_isHoldingToReset && !_holdResetController.isAnimating) return;
+    _holdResetController.stop();
+    _holdResetController.value = 0.0;
+    if (mounted) {
+      setState(() {
+        _isHoldingToReset = false;
+      });
+    }
+  }
+
+  void _completeHoldToReset() {
+    _holdResetController.value = 0.0;
+    if (mounted) {
+      setState(() {
+        _isHoldingToReset = false;
+      });
+    }
+    unawaited(HapticFeedback.mediumImpact());
+    _resetTimerWithUndo();
+  }
+
+  void _resetTimerWithUndo() {
+    final previousState = _timerService.state;
+    _timerService.reset();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Reset'),
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            _timerService.restoreSnapshot(previousState);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _startBurnInProtection() {
+    _resetBurnInIdleTimer();
+    _burnInShiftTimer?.cancel();
+    _burnInShiftTimer = Timer.periodic(_burnInShiftInterval, (_) {
+      if (!mounted || !_isAppActive) return;
+      setState(() {
+        _burnInOffsetIndex = (_burnInOffsetIndex + 1) % _burnInOffsets.length;
+      });
+    });
+  }
+
+  void _resetBurnInIdleTimer() {
+    _burnInIdleTimer?.cancel();
+    if (_isBurnInDimmed && mounted) {
+      setState(() {
+        _isBurnInDimmed = false;
+      });
+    }
+    _burnInIdleTimer = Timer(_burnInDimDelay, () {
+      if (!mounted || !_isAppActive || _isSettingsOpen || _isTourActive) {
+        return;
+      }
+      setState(() {
+        _isBurnInDimmed = true;
+      });
+    });
   }
 
   void _startHideTimer() {
@@ -579,104 +701,161 @@ class _ClockScreenState extends State<ClockScreen>
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      body: Stack(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              if (_currentMode == AppMode.pomodoro && timerState.isFinished) {
-                _timerService.reset();
-                return;
-              }
-
-              setState(() {
-                _areControlsVisible = !_areControlsVisible;
-              });
-              if (_areControlsVisible) {
-                _startHideTimer();
-              } else {
-                _hideControlsTimer?.cancel();
-              }
-            },
-            onDoubleTap: () {
-              if (_currentMode == AppMode.clock) {
-                _toggleFormat();
-              } else if (!timerState.isFinished) {
-                _timerService.toggleStartPause();
-              }
-            },
-            onLongPress: () {
-              if (_currentMode == AppMode.pomodoro) {
-                _timerService.reset();
-              }
-            },
-            child: Stack(
-              children: [
-                if (_currentMode == AppMode.clock)
-                  ClockLayoutView(layout: effectiveLayout, data: clockData)
-                else
-                  FocusScreen(
-                    timerState: timerState,
-                    clockFont: _effectiveClockFont,
-                    clockScale: _effectiveClockScale,
-                    controlsVisible: _areControlsVisible,
-                    onLifecycleSync: _timerService.syncWithClock,
-                    onToggleStartPause: () {
-                      _startHideTimer();
-                      _timerService.toggleStartPause();
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => _resetBurnInIdleTimer(),
+        child: Stack(
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                setState(() {
+                  _areControlsVisible = !_areControlsVisible;
+                });
+                if (_areControlsVisible) {
+                  _startHideTimer();
+                } else {
+                  _hideControlsTimer?.cancel();
+                }
+              },
+              onDoubleTap: () {
+                if (_currentMode == AppMode.clock) {
+                  _toggleFormat();
+                } else if (!timerState.isFinished) {
+                  _timerService.toggleStartPause();
+                }
+              },
+              onLongPressStart: (_) => _startHoldToReset(),
+              onLongPressEnd: (_) => _cancelHoldToReset(),
+              onLongPressCancel: _cancelHoldToReset,
+              child: Stack(
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: _isBurnInDimmed ? 0.70 : 1.0),
+                    duration: const Duration(milliseconds: 600),
+                    builder: (context, opacity, child) {
+                      return Opacity(
+                        key: const ValueKey('oled-burn-in-layer'),
+                        opacity: opacity,
+                        child: child,
+                      );
                     },
-                    onReset: () {
-                      _startHideTimer();
-                      _timerService.reset();
-                    },
-                    onStartBreak: _timerService.startBreak,
-                    onStartFocus: _timerService.startFocus,
-                    onSwitchSession: (type) {
-                      _startHideTimer();
-                      _timerService.switchSession(type);
-                    },
+                    child: Transform.translate(
+                      offset: _burnInOffsets[_burnInOffsetIndex],
+                      child: _currentMode == AppMode.clock
+                          ? ClockLayoutView(
+                              layout: effectiveLayout,
+                              data: clockData,
+                            )
+                          : FocusScreen(
+                              timerState: timerState,
+                              clockFont: _effectiveClockFont,
+                              clockScale: _effectiveClockScale,
+                              controlsVisible: _areControlsVisible,
+                              onLifecycleSync: _timerService.syncWithClock,
+                              onToggleStartPause: () {
+                                _startHideTimer();
+                                _timerService.toggleStartPause();
+                              },
+                              onReset: () {
+                                _startHideTimer();
+                                _resetTimerWithUndo();
+                              },
+                              onStartBreak: _timerService.startBreak,
+                              onStartFocus: _timerService.startFocus,
+                              onSwitchSession: (type) {
+                                _startHideTimer();
+                                _timerService.switchSession(type);
+                              },
+                            ),
+                    ),
                   ),
 
-                ClockControls(
-                  visible: _areControlsVisible,
-                  currentMode: _currentMode,
-                  formattedDate: showCornerDate ? clockData.dateText : null,
-                  formatLabel: _formatBadgeLabel(),
-                  onShowGuide: _showTutorial,
-                  onOpenSettings: _openSettings,
-                  onToggleFormat: () {
-                    _startHideTimer();
-                    _toggleFormat();
-                  },
-                  onToggleOrientation: _toggleOrientation,
-                  onToggleMode: _toggleMode,
-                  guideKey: _guideKey,
-                  settingsKey: _settingsKey,
-                  orientationKey: _orientationKey,
-                  formatKey: _formatKey,
-                  modeKey: _modeKey,
-                ),
-              ],
+                  ClockControls(
+                    visible: _areControlsVisible,
+                    currentMode: _currentMode,
+                    formattedDate: showCornerDate ? clockData.dateText : null,
+                    formatLabel: _formatBadgeLabel(),
+                    onShowGuide: _showTutorial,
+                    onOpenSettings: _openSettings,
+                    onToggleFormat: () {
+                      _startHideTimer();
+                      _toggleFormat();
+                    },
+                    onToggleOrientation: _toggleOrientation,
+                    onToggleMode: _toggleMode,
+                    guideKey: _guideKey,
+                    settingsKey: _settingsKey,
+                    orientationKey: _orientationKey,
+                    formatKey: _formatKey,
+                    modeKey: _modeKey,
+                  ),
+                  if (_isHoldingToReset)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: Center(
+                          child: AnimatedBuilder(
+                            animation: _holdResetController,
+                            builder: (context, _) {
+                              return Container(
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surface.withValues(
+                                    alpha: 0.92,
+                                  ),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppTheme.surfaceBorder,
+                                  ),
+                                ),
+                                child: SizedBox(
+                                  width: 72,
+                                  height: 72,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      CircularProgressIndicator(
+                                        value: _holdResetController.value,
+                                        strokeWidth: 3.5,
+                                        color: AppTheme.primaryText,
+                                        backgroundColor: Colors.white12,
+                                      ),
+                                      const Icon(
+                                        Icons.refresh_rounded,
+                                        color: AppTheme.primaryText,
+                                        size: 28,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          if (_showRotationOverlay)
-            ScreenRotationOverlay(
-              toLandscape: _rotationTargetLandscape,
-              pureBlackBackground: true,
-              onFinished: () {
-                if (!mounted) return;
-                setState(() {
-                  _showRotationOverlay = false;
-                });
-                _applyOrientation();
-              },
-            ),
-          if (_isTourActive)
-            OnboardingTour(
-              steps: _buildOnboardingSteps(),
-              onComplete: _completeOnboardingTour,
-            ),
-        ],
+            if (_showRotationOverlay)
+              ScreenRotationOverlay(
+                toLandscape: _rotationTargetLandscape,
+                pureBlackBackground: true,
+                onFinished: () {
+                  if (!mounted) return;
+                  setState(() {
+                    _showRotationOverlay = false;
+                  });
+                  _applyOrientation();
+                },
+              ),
+            if (_isTourActive)
+              OnboardingTour(
+                steps: _buildOnboardingSteps(),
+                onComplete: _completeOnboardingTour,
+              ),
+          ],
+        ),
       ),
     );
   }
