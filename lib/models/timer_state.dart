@@ -47,7 +47,7 @@ class TimerState {
     return '$minutes:$seconds';
   }
 
-  String get displayText => isFinished ? 'DONE' : formattedTime;
+  String get displayText => formattedTime;
 
   TimerState copyWith({
     TimerSessionType? sessionType,

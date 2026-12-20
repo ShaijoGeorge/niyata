@@ -112,7 +112,8 @@ void main() {
         ),
       );
 
-      expect(find.text('DONE'), findsOneWidget);
+      expect(find.text('00:00'), findsOneWidget);
+      expect(find.text('Focus complete · 25m'), findsOneWidget);
       expect(find.text('START 5M BREAK'), findsOneWidget);
 
       await tester.tap(find.text('START 5M BREAK'));

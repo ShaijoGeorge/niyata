@@ -870,6 +870,161 @@ void main() {
       gate.dispose();
     },
   );
+
+  testWidgets(
+    'Hold-to-reset shows fill ring, requires full hold, and supports Undo snackbar',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'seenTutorial': true});
+
+      await tester.pumpWidget(
+        const MaterialApp(home: ClockScreen(startTourOnLaunch: false)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Switch to Pomodoro and start timer
+      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+      // Start long press and release early -> ring appears, timer does NOT reset
+      final center = tester.getCenter(find.text('25:00'));
+      final gesture = await tester.startGesture(center);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 250));
+      await gesture.up();
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+      // Complete full hold -> resets timer and shows Reset / Undo snackbar
+      final fullGesture = await tester.startGesture(center);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 800));
+      await fullGesture.up();
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(find.text('Reset'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+
+      // Tap Undo -> restores running session
+      await tester.tap(find.text('Undo'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'Finished state keeps 00:00 dimmed, toggles controls on tap without resetting, and resets only via button',
+    (WidgetTester tester) async {
+      // Seed an already-expired running timer so ClockScreen completes on restore.
+      final pastEnd = DateTime.now().subtract(const Duration(seconds: 5));
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'timer_session_type': 'focus',
+        'timer_status': 'running',
+        'timer_focus_seconds': 25 * 60,
+        'timer_break_seconds': 5 * 60,
+        'timer_remaining_ms': 5000,
+        'timer_end_time_ms': pastEnd.millisecondsSinceEpoch,
+      });
+
+      await tester.pumpWidget(
+        const MaterialApp(home: ClockScreen(startTourOnLaunch: false)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Switch to Pomodoro mode to view finished state.
+      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('00:00'), findsOneWidget);
+      expect(find.text('Focus complete · 25m'), findsOneWidget);
+      expect(find.text('START 5M BREAK'), findsOneWidget);
+
+      // Tapping the clock area hides/shows controls instead of resetting.
+      await tester.tapAt(tester.getCenter(find.text('00:00')));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('00:00'), findsOneWidget);
+      expect(find.text('Focus complete · 25m'), findsOneWidget);
+
+      // Explicit Reset button resets to 25:00.
+      await tester.tap(find.byIcon(Icons.refresh_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('25:00'), findsOneWidget);
+      expect(find.text('Focus complete · 25m'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'OLED burn-in protection dims to 0.70 and shifts layout after 1 minute, then wakes on tap',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'seenTutorial': true});
+
+      await tester.pumpWidget(
+        const MaterialApp(home: ClockScreen(startTourOnLaunch: false)),
+      );
+      await tester.pump();
+
+      Opacity layer = tester.widget<Opacity>(
+        find.byKey(const ValueKey('oled-burn-in-layer')),
+      );
+      expect(layer.opacity, 1.0);
+      Transform transform = tester.widget<Transform>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('oled-burn-in-layer')),
+              matching: find.byType(Transform),
+            )
+            .first,
+      );
+      expect(transform.transform.getTranslation().x, 0.0);
+      expect(transform.transform.getTranslation().y, 0.0);
+
+      // Advance 1 minute without interaction -> dims to 0.70 and shifts by 1-3px.
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump(const Duration(milliseconds: 650));
+
+      layer = tester.widget<Opacity>(
+        find.byKey(const ValueKey('oled-burn-in-layer')),
+      );
+      expect(layer.opacity, 0.70);
+
+      transform = tester.widget<Transform>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('oled-burn-in-layer')),
+              matching: find.byType(Transform),
+            )
+            .first,
+      );
+      final dx = transform.transform.getTranslation().x;
+      final dy = transform.transform.getTranslation().y;
+      expect(dx != 0.0 || dy != 0.0, isTrue);
+      expect(dx.abs(), lessThanOrEqualTo(3.0));
+      expect(dy.abs(), lessThanOrEqualTo(3.0));
+
+      // Pointer tap wakes brightness back to 1.0.
+      await tester.tapAt(tester.getCenter(find.byType(ClockScreen)));
+      await tester.pumpAndSettle();
+      layer = tester.widget<Opacity>(
+        find.byKey(const ValueKey('oled-burn-in-layer')),
+      );
+      expect(layer.opacity, 1.0);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }
 
 class _ToggleablePlusProvider implements EntitlementProvider {
