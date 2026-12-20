@@ -14,8 +14,10 @@ import '../services/feature_access_service.dart';
 import '../services/measurement_service.dart';
 import '../services/plus_entitlement_service.dart';
 import '../services/preferences_service.dart';
+import '../widgets/plus_lock_prompt.dart';
 import '../widgets/settings_tile.dart';
 import 'account_screen.dart';
+import 'plus_overview_screen.dart';
 
 /// Application settings screen for clock, display, feedback, and durations.
 class SettingsScreen extends StatefulWidget {
@@ -142,7 +144,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _applyAppearanceProfile(ClockAppearanceProfile profile) async {
     if (!_featureAccessService.canAccess(PlusFeature.savedClockProfiles)) {
-      _openAccountForPlus();
+      _showPlusLockPrompt(PlusFeature.savedClockProfiles);
       return;
     }
     final next = profile.appearance.applyTo(_prefs);
@@ -157,7 +159,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ClockAppearanceProfile profile,
   ) async {
     if (!_featureAccessService.canAccess(PlusFeature.savedClockProfiles)) {
-      _openAccountForPlus();
+      _showPlusLockPrompt(PlusFeature.savedClockProfiles);
       return;
     }
     final updated = profile.copyWith(
@@ -178,7 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ClockAppearanceProfile? renaming,
   }) async {
     if (!_featureAccessService.canAccess(PlusFeature.savedClockProfiles)) {
-      _openAccountForPlus();
+      _showPlusLockPrompt(PlusFeature.savedClockProfiles);
       return;
     }
     final saved = await showDialog<ClockAppearanceProfile>(
@@ -212,7 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ClockAppearanceProfile profile,
   ) async {
     if (!_featureAccessService.canAccess(PlusFeature.savedClockProfiles)) {
-      _openAccountForPlus();
+      _showPlusLockPrompt(PlusFeature.savedClockProfiles);
       return;
     }
     final confirmed = await showDialog<bool>(
@@ -314,7 +316,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               if (isLocked)
                 TextButton(
-                  onPressed: _openAccountForPlus,
+                  onPressed: () =>
+                      _showPlusLockPrompt(PlusFeature.savedClockProfiles),
                   child: const Text('Unlock'),
                 )
               else
@@ -447,17 +450,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _openAccountForPlus() {
+  void _openPlusOverview() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AccountScreen(authService: widget.authService),
+        builder: (_) => PlusOverviewScreen(
+          authService: widget.authService,
+          featureAccessService: _featureAccessService,
+        ),
+      ),
+    );
+  }
+
+  void _showPlusLockPrompt(PlusFeature feature) {
+    unawaited(
+      showPlusFeaturePrompt(
+        context: context,
+        feature: feature,
+        onViewPlus: _openPlusOverview,
       ),
     );
   }
 
   Future<void> _selectPreset(FocusPreset preset) async {
     if (!_featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
-      _openAccountForPlus();
+      _showPlusLockPrompt(PlusFeature.savedFocusPresets);
       return;
     }
     setState(() {
@@ -475,7 +491,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _showPresetEditorDialog({FocusPreset? editing}) async {
     if (!_featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
-      _openAccountForPlus();
+      _showPlusLockPrompt(PlusFeature.savedFocusPresets);
       return;
     }
     final saved = await showDialog<FocusPreset>(
@@ -511,7 +527,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _confirmDeletePreset(FocusPreset preset) async {
     if (!_featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
-      _openAccountForPlus();
+      _showPlusLockPrompt(PlusFeature.savedFocusPresets);
       return;
     }
     final confirmed = await showDialog<bool>(
@@ -622,7 +638,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 )
               else
                 TextButton(
-                  onPressed: _openAccountForPlus,
+                  onPressed: () =>
+                      _showPlusLockPrompt(PlusFeature.savedFocusPresets),
                   style: TextButton.styleFrom(
                     foregroundColor: AppTheme.subtleText,
                     minimumSize: const Size(48, 40),
@@ -1146,12 +1163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 selected: isSelected,
                 onSelected: (_) {
                   if (locked) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            AccountScreen(authService: widget.authService),
-                      ),
-                    );
+                    _showPlusLockPrompt(PlusFeature.additionalDateFormats);
                     return;
                   }
                   _update(_prefs.copyWith(dateFormat: format));
@@ -1189,11 +1201,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       icon: Icons.visibility_outlined,
       title: isLocked ? 'NIYATA wordmark (Plus)' : 'NIYATA wordmark',
       subtitle: subtitle,
-      onTap: isLocked ? _openAccountForPlus : null,
+      onTap: isLocked
+          ? () => _showPlusLockPrompt(PlusFeature.hideWordmark)
+          : null,
       trailing: Switch(
         value: isLocked ? true : _prefs.showWordmark,
         onChanged: isLocked
-            ? (_) => _openAccountForPlus()
+            ? (_) => _showPlusLockPrompt(PlusFeature.hideWordmark)
             : (value) => _update(_prefs.copyWith(showWordmark: value)),
       ),
     );
@@ -1519,6 +1533,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: !_analyticsOptedOut,
               onChanged: _toggleAnalytics,
             ),
+          ),
+          SettingsTile(
+            icon: Icons.workspace_premium_outlined,
+            title: 'NIYATA Plus',
+            subtitle: 'Optional features and entitlement status',
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: AppTheme.mutedText,
+            ),
+            onTap: _openPlusOverview,
           ),
           SettingsTile(
             icon: Icons.account_circle_outlined,

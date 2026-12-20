@@ -540,11 +540,12 @@ void main() {
       expect(find.text('New'), findsNothing);
       expect(find.text('Deep Work'), findsOneWidget);
 
-      // Tapping delete while locked does not show delete dialog or delete preset.
+      // Tapping delete while locked shows the Plus prompt without deleting the preset.
       await tester.tap(find.byIcon(Icons.delete_outline));
       await tester.pumpAndSettle();
       expect(find.text('Delete preset?'), findsNothing);
-      await tester.pageBack();
+      expect(find.text('NIYATA PLUS'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
 
       // Free Focus Duration stepper still works while presets are locked.
@@ -824,11 +825,12 @@ void main() {
       expect(find.text('Saved Appearance Profiles (Plus)'), findsOneWidget);
       expect(find.text('Minimal'), findsOneWidget);
 
-      // Applying profile while locked routes to AccountScreen and does not alter appearance.
+      // Applying profile while locked shows the Plus prompt and does not alter appearance.
       await tester.tap(find.text('Minimal'));
       await tester.pumpAndSettle();
       expect(currentPrefs.clockLayout, ClockLayout.stacked);
-      await tester.pageBack();
+      expect(find.text('NIYATA PLUS'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
 
       // Free Clock Scale / Clock Layout controls remain usable while profiles are locked.

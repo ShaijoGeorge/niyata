@@ -126,10 +126,14 @@ class FeatureAccessService extends ChangeNotifier {
     _scheduleExpiryTimer();
   }
 
+  PlusEntitlementService get entitlementService => _entitlementService;
+
   EntitlementStateKind get entitlementState =>
       _entitlementService.snapshot.state;
 
   bool get isPlusActive => _entitlementService.isPlusActive;
+
+  DateTime nowUtc() => _now().toUtc();
 
   FeaturePolicy policyFor(PlusFeature feature) => policies[feature]!;
 
