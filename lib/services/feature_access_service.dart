@@ -14,6 +14,7 @@ enum PlusFeature {
   customAppFont,
   customClockScale,
   additionalClockLayouts,
+  millisecondsDisplay,
 }
 
 /// Product tier assigned to a feature in the central policy table.
@@ -87,8 +88,8 @@ class FeatureAccessService extends ChangeNotifier {
     ),
     PlusFeature.customClockFont: FeaturePolicy(
       feature: PlusFeature.customClockFont,
-      tier: FeatureTier.free,
-      description: 'Custom clock digit typography',
+      tier: FeatureTier.plus,
+      description: 'Additional clock digit typography',
     ),
     PlusFeature.customAppFont: FeaturePolicy(
       feature: PlusFeature.customAppFont,
@@ -97,13 +98,18 @@ class FeatureAccessService extends ChangeNotifier {
     ),
     PlusFeature.customClockScale: FeaturePolicy(
       feature: PlusFeature.customClockScale,
-      tier: FeatureTier.free,
-      description: 'Custom clock scale multiplier',
+      tier: FeatureTier.plus,
+      description: 'User-controlled clock scale multiplier',
     ),
     PlusFeature.additionalClockLayouts: FeaturePolicy(
       feature: PlusFeature.additionalClockLayouts,
-      tier: FeatureTier.free,
+      tier: FeatureTier.plus,
       description: 'Additional clock layout styles',
+    ),
+    PlusFeature.millisecondsDisplay: FeaturePolicy(
+      feature: PlusFeature.millisecondsDisplay,
+      tier: FeatureTier.plus,
+      description: 'Centisecond/millisecond readout on the clock display',
     ),
   };
 
