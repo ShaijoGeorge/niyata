@@ -99,6 +99,8 @@ class AppPreferences {
   final int breakDurationMinutes;
   final bool soundEnabled;
   final bool vibrationEnabled;
+  final bool notificationsEnabled;
+  final bool ongoingNotificationEnabled;
   final bool seenTutorial;
 
   const AppPreferences({
@@ -118,6 +120,8 @@ class AppPreferences {
     this.breakDurationMinutes = defaultBreakMinutes,
     this.soundEnabled = true,
     this.vibrationEnabled = true,
+    this.notificationsEnabled = true,
+    this.ongoingNotificationEnabled = true,
     this.seenTutorial = false,
   });
 
@@ -157,6 +161,8 @@ class AppPreferences {
     int? breakDurationMinutes,
     bool? soundEnabled,
     bool? vibrationEnabled,
+    bool? notificationsEnabled,
+    bool? ongoingNotificationEnabled,
     bool? seenTutorial,
   }) {
     return AppPreferences(
@@ -182,6 +188,9 @@ class AppPreferences {
           : this.breakDurationMinutes,
       soundEnabled: soundEnabled ?? this.soundEnabled,
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      ongoingNotificationEnabled:
+          ongoingNotificationEnabled ?? this.ongoingNotificationEnabled,
       seenTutorial: seenTutorial ?? this.seenTutorial,
     );
   }

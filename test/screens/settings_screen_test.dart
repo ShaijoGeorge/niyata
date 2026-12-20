@@ -146,11 +146,9 @@ void main() {
     expect(latestPrefs?.showSeconds, isFalse);
     expect(latestPrefs?.showMilliseconds, isFalse);
 
-    await tester.scrollUntilVisible(find.text('Completion Vibration'), 200);
+    await tester.scrollUntilVisible(find.text('Completion Sound'), 200);
     await tester.pump();
-    expect(find.text('Completion Sound'), findsOneWidget);
-    expect(find.text('Completion Vibration'), findsOneWidget);
-
+    await tester.ensureVisible(find.text('Completion Sound'));
     await tester.tap(
       find.descendant(
         of: find.ancestor(
@@ -163,6 +161,8 @@ void main() {
     await tester.pump();
     expect(latestPrefs?.soundEnabled, isFalse);
 
+    await tester.scrollUntilVisible(find.text('Completion Vibration'), 200);
+    await tester.pump();
     await tester.tap(
       find.descendant(
         of: find.ancestor(
@@ -173,6 +173,35 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(latestPrefs?.vibrationEnabled, isFalse);
+
+    await tester.scrollUntilVisible(find.text('Timer Alerts'), 200);
+    await tester.pump();
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Timer Alerts'),
+          matching: find.byType(SettingsTile),
+        ),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tester.pump();
+    expect(latestPrefs?.notificationsEnabled, isFalse);
+
+    await tester.scrollUntilVisible(find.text('Ongoing Countdown'), 200);
+    await tester.pump();
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Ongoing Countdown'),
+          matching: find.byType(SettingsTile),
+        ),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tester.pump();
+    expect(latestPrefs?.ongoingNotificationEnabled, isFalse);
     expect(latestPrefs?.vibrationEnabled, isFalse);
     expect(tester.takeException(), isNull);
   });

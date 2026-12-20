@@ -27,6 +27,11 @@ class PreferencesService {
   static const String _breakMinutesKey = 'pref_break_minutes';
   static const String _soundEnabledKey = 'pref_sound_enabled';
   static const String _vibrationEnabledKey = 'pref_vibration_enabled';
+  static const String _notificationsEnabledKey = 'pref_notifications_enabled';
+  static const String _ongoingNotificationEnabledKey =
+      'pref_ongoing_notification_enabled';
+  static const String _notificationPermissionHintShownKey =
+      'pref_notification_permission_hint_shown';
 
   static const String _sessionTypeKey = 'timer_session_type';
   static const String _statusKey = 'timer_status';
@@ -121,6 +126,9 @@ class PreferencesService {
       breakDurationMinutes: AppPreferences.clampBreakMinutes(rawBreak),
       soundEnabled: prefs.getBool(_soundEnabledKey) ?? true,
       vibrationEnabled: prefs.getBool(_vibrationEnabledKey) ?? true,
+      notificationsEnabled: prefs.getBool(_notificationsEnabledKey) ?? true,
+      ongoingNotificationEnabled:
+          prefs.getBool(_ongoingNotificationEnabledKey) ?? true,
       seenTutorial: prefs.getBool(_seenTutorialKey) ?? false,
     );
   }
@@ -153,6 +161,14 @@ class PreferencesService {
       );
       await prefs.setBool(_soundEnabledKey, preferences.soundEnabled);
       await prefs.setBool(_vibrationEnabledKey, preferences.vibrationEnabled);
+      await prefs.setBool(
+        _notificationsEnabledKey,
+        preferences.notificationsEnabled,
+      );
+      await prefs.setBool(
+        _ongoingNotificationEnabledKey,
+        preferences.ongoingNotificationEnabled,
+      );
       await prefs.setBool(_seenTutorialKey, preferences.seenTutorial);
     });
   }
@@ -167,6 +183,19 @@ class PreferencesService {
     return _enqueueWrite(() async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_seenTutorialKey, true);
+    });
+  }
+
+  Future<bool> hasShownNotificationPermissionHint() async {
+    await _writeQueue;
+    final prefs = await _prefsProvider();
+    return prefs.getBool(_notificationPermissionHintShownKey) ?? false;
+  }
+
+  Future<void> markNotificationPermissionHintShown() {
+    return _enqueueWrite(() async {
+      final prefs = await _prefsProvider();
+      await prefs.setBool(_notificationPermissionHintShownKey, true);
     });
   }
 
