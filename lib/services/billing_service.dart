@@ -5,8 +5,9 @@ enum BillingOutcome { unavailable, cancelled, pendingVerification, failed }
 
 /// Result returned by [BillingService] operations.
 ///
-/// Client billing actions never grant Plus entitlements directly; the trusted
-/// backend verifies any purchase and updates the entitlements table.
+/// Client billing actions never grant Plus entitlements directly. The trusted
+/// backend verifies any purchase and updates `public.entitlements`. A website
+/// redirect or client callback must never activate Plus by itself.
 @immutable
 class BillingResult {
   final BillingOutcome outcome;
