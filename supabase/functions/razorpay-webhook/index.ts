@@ -2,35 +2,45 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 import {
   jsonResponse,
+  razorpayBasicAuthHeader,
   verifyWebhookSignature,
 } from '../_shared/razorpay.ts';
-import type { StoredOrder } from '../razorpay-verify-payment/index.ts';
+
+export type WebhookProcessResult =
+  | { status: 'processed'; refundedAmountPaise?: number }
+  | { status: 'duplicate' };
+
+export interface OrderCapturedPayment {
+  id: string;
+  order_id: string;
+  amount: number;
+  currency: string;
+  status: string;
+}
 
 export interface WebhookDeps {
   webhookSecret: string;
-  recordWebhookEvent: (params: {
+  fetchOrderCapturedPayment?: (
+    orderId: string,
+  ) => Promise<OrderCapturedPayment | null>;
+  processPaymentEvent: (params: {
     eventId: string;
-    eventType: string;
-    orderId: string | null;
-    paymentId: string | null;
-  }) => Promise<'recorded' | 'duplicate'>;
-  findOrderByProviderOrderId: (orderId: string) => Promise<StoredOrder | null>;
-  findOrderByProviderPaymentId: (
-    paymentId: string,
-  ) => Promise<StoredOrder | null>;
-  activatePayment: (params: {
-    orderId: string;
-    paymentId: string;
-  }) => Promise<void>;
-  markPaymentFailed: (params: {
+    eventType: 'payment.captured' | 'order.paid' | 'payment.failed';
     orderId: string;
     paymentId: string | null;
-  }) => Promise<void>;
-  recordRefund: (params: {
+    amountPaise: number | null;
+    currency: string | null;
+  }) => Promise<WebhookProcessResult>;
+  processRefundEvent: (params: {
+    eventId: string;
+    eventType: 'refund.created' | 'refund.processed' | 'refund.failed';
+    refundId: string;
     paymentId: string | null;
     orderId: string | null;
-    refundStatus: 'full' | 'partial';
-  }) => Promise<void>;
+    amountPaise: number;
+    currency: string;
+    refundStatus: 'pending' | 'processed' | 'failed';
+  }) => Promise<WebhookProcessResult>;
 }
 
 export async function handleWebhook(
@@ -69,100 +79,131 @@ export async function handleWebhook(
     return jsonResponse({ error: 'Missing webhook event metadata' }, 400);
   }
 
-  const paymentEntity = (payload.payload as Record<string, unknown> | undefined)
-    ?.payment as Record<string, unknown> | undefined;
-  const payment = paymentEntity?.entity as Record<string, unknown> | undefined;
-  const orderEntity = (payload.payload as Record<string, unknown> | undefined)
-    ?.order as Record<string, unknown> | undefined;
-  const order = orderEntity?.entity as Record<string, unknown> | undefined;
-  const refundEntity = (payload.payload as Record<string, unknown> | undefined)
-    ?.refund as Record<string, unknown> | undefined;
-  const refund = refundEntity?.entity as Record<string, unknown> | undefined;
+  const payloadMap = payload.payload as Record<string, unknown> | undefined;
+  const payment = (payloadMap?.payment as Record<string, unknown> | undefined)
+    ?.entity as Record<string, unknown> | undefined;
+  const order = (payloadMap?.order as Record<string, unknown> | undefined)
+    ?.entity as Record<string, unknown> | undefined;
+  const refund = (payloadMap?.refund as Record<string, unknown> | undefined)
+    ?.entity as Record<string, unknown> | undefined;
 
   const orderId = (typeof payment?.order_id === 'string'
     ? payment.order_id
     : typeof order?.id === 'string'
     ? order.id
     : null)?.trim() || null;
-  const paymentId = (typeof payment?.id === 'string'
+  let paymentId = (typeof payment?.id === 'string'
     ? payment.id
     : typeof refund?.payment_id === 'string'
     ? refund.payment_id
     : null)?.trim() || null;
 
-  const eventRecordStatus = await deps.recordWebhookEvent({
-    eventId,
-    eventType,
-    orderId,
-    paymentId,
-  });
-  if (eventRecordStatus === 'duplicate') {
-    return jsonResponse({ ok: true, duplicate: true }, 200);
-  }
-
-  if (eventType === 'payment.captured' || eventType === 'order.paid') {
-    if (!orderId || !paymentId) {
-      return jsonResponse({ error: 'Missing order or payment identifier' }, 400);
-    }
-    const storedOrder = await deps.findOrderByProviderOrderId(orderId);
-    if (!storedOrder) {
-      return jsonResponse({ error: 'Unknown payment order' }, 404);
+  if (
+    eventType === 'payment.captured' ||
+    eventType === 'order.paid' ||
+    eventType === 'payment.failed'
+  ) {
+    if (!orderId) {
+      return jsonResponse({ error: 'Missing order identifier' }, 400);
     }
 
-    const amount = typeof payment?.amount === 'number'
+    let amountPaise = typeof payment?.amount === 'number'
       ? payment.amount
+      : typeof order?.amount_paid === 'number'
+      ? order.amount_paid
       : typeof order?.amount === 'number'
       ? order.amount
       : null;
-    const currency = typeof payment?.currency === 'string'
+    let currency = typeof payment?.currency === 'string'
       ? payment.currency
       : typeof order?.currency === 'string'
       ? order.currency
       : null;
 
-    if (
-      amount !== storedOrder.amount_paise ||
-      currency !== storedOrder.currency
-    ) {
-      return jsonResponse({ error: 'Amount or currency mismatch' }, 400);
+    // order.paid may omit payment.entity; fetch authoritative captured payment from Razorpay.
+    if (eventType === 'order.paid' && !paymentId) {
+      if (!deps.fetchOrderCapturedPayment) {
+        return jsonResponse(
+          { error: 'Unable to resolve captured payment for order.paid' },
+          502,
+        );
+      }
+      const capturedPayment = await deps.fetchOrderCapturedPayment(orderId);
+      if (!capturedPayment || capturedPayment.status !== 'captured') {
+        return jsonResponse(
+          { error: 'No captured payment found for order.paid' },
+          409,
+        );
+      }
+      paymentId = capturedPayment.id;
+      amountPaise = capturedPayment.amount;
+      currency = capturedPayment.currency;
     }
 
-    await deps.activatePayment({
-      orderId: storedOrder.provider_order_id,
+    if (eventType !== 'payment.failed' && !paymentId) {
+      return jsonResponse({ error: 'Missing payment identifier' }, 400);
+    }
+
+    const result = await deps.processPaymentEvent({
+      eventId,
+      eventType,
+      orderId,
       paymentId,
+      amountPaise,
+      currency,
     });
-    return jsonResponse({ ok: true, processed: eventType }, 200);
-  }
-
-  if (eventType === 'payment.failed') {
-    if (orderId) {
-      await deps.markPaymentFailed({ orderId, paymentId });
+    if (result.status === 'duplicate') {
+      return jsonResponse({ ok: true, duplicate: true }, 200);
     }
     return jsonResponse({ ok: true, processed: eventType }, 200);
   }
 
-  if (eventType === 'refund.processed' || eventType === 'refund.created') {
-    const storedOrder = orderId
-      ? await deps.findOrderByProviderOrderId(orderId)
-      : paymentId
-      ? await deps.findOrderByProviderPaymentId(paymentId)
-      : null;
-    if (!storedOrder) {
-      return jsonResponse({ ok: true, ignored: 'unknown_order' }, 200);
-    }
-
+  if (
+    eventType === 'refund.created' ||
+    eventType === 'refund.processed' ||
+    eventType === 'refund.failed'
+  ) {
+    const refundId = typeof refund?.id === 'string' ? refund.id.trim() : '';
     const refundAmount = typeof refund?.amount === 'number'
       ? refund.amount
-      : storedOrder.amount_paise;
-    const refundStatus: 'full' | 'partial' =
-      refundAmount >= storedOrder.amount_paise ? 'full' : 'partial';
+      : null;
+    const refundCurrency = typeof refund?.currency === 'string'
+      ? refund.currency.trim()
+      : 'INR';
 
-    await deps.recordRefund({
+    if (!refundId || refundAmount === null || refundAmount <= 0 || (!paymentId && !orderId)) {
+      return jsonResponse({ error: 'Missing refund fields' }, 400);
+    }
+
+    const refundStatus = eventType === 'refund.processed'
+      ? 'processed'
+      : eventType === 'refund.failed'
+      ? 'failed'
+      : 'pending';
+
+    const result = await deps.processRefundEvent({
+      eventId,
+      eventType,
+      refundId,
       paymentId,
-      orderId: storedOrder.provider_order_id,
+      orderId,
+      amountPaise: refundAmount,
+      currency: refundCurrency,
       refundStatus,
     });
-    return jsonResponse({ ok: true, processed: eventType, refundStatus }, 200);
+
+    if (result.status === 'duplicate') {
+      return jsonResponse({ ok: true, duplicate: true }, 200);
+    }
+    return jsonResponse(
+      {
+        ok: true,
+        processed: eventType,
+        refundStatus,
+        refundedAmountPaise: result.refundedAmountPaise ?? 0,
+      },
+      200,
+    );
   }
 
   return jsonResponse({ ok: true, ignored: eventType }, 200);
@@ -173,6 +214,8 @@ if (import.meta.main) {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const webhookSecret = Deno.env.get('RAZORPAY_WEBHOOK_SECRET');
+    const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID');
+    const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
 
     if (!supabaseUrl || !serviceRoleKey || !webhookSecret) {
       return jsonResponse({ error: 'Server misconfigured' }, 500);
@@ -185,71 +228,91 @@ if (import.meta.main) {
     try {
       return await handleWebhook(req, {
         webhookSecret,
-        recordWebhookEvent: async ({
+        fetchOrderCapturedPayment: razorpayKeyId && razorpayKeySecret
+          ? async (orderId) => {
+              const res = await fetch(
+                `https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}/payments`,
+                {
+                  headers: {
+                    Authorization: razorpayBasicAuthHeader(
+                      razorpayKeyId,
+                      razorpayKeySecret,
+                    ),
+                  },
+                },
+              );
+              if (!res.ok) return null;
+              const body = (await res.json()) as {
+                items?: OrderCapturedPayment[];
+              };
+              return (
+                body.items?.find((item) => item.status === 'captured') ?? null
+              );
+            }
+          : undefined,
+        processPaymentEvent: async ({
           eventId,
           eventType,
           orderId,
           paymentId,
+          amountPaise,
+          currency,
         }) => {
-          const { error } = await admin
-            .from('payment_webhook_events')
-            .insert({
-              event_id: eventId,
-              provider: 'razorpay',
-              event_type: eventType,
-              provider_order_id: orderId,
-              provider_payment_id: paymentId,
-            });
+          const { data, error } = await admin.rpc(
+            'process_razorpay_payment_webhook',
+            {
+              p_event_id: eventId,
+              p_event_type: eventType,
+              p_provider_order_id: orderId,
+              p_provider_payment_id: paymentId,
+              p_amount_paise: amountPaise,
+              p_currency: currency,
+            },
+          );
           if (error) {
-            if (error.code === '23505') return 'duplicate';
-            throw new Error('Failed to record webhook event');
+            throw new Error(error.message || 'Payment webhook processing failed');
           }
-          return 'recorded';
+          const status = (data as Record<string, unknown> | null)?.status;
+          return status === 'duplicate'
+            ? { status: 'duplicate' }
+            : { status: 'processed' };
         },
-        findOrderByProviderOrderId: async (orderId) => {
-          const { data } = await admin
-            .from('payment_orders')
-            .select(
-              'id, user_id, provider_order_id, plan_code, amount_paise, currency, status',
-            )
-            .eq('provider_order_id', orderId)
-            .maybeSingle();
-          return (data as StoredOrder | null) ?? null;
-        },
-        findOrderByProviderPaymentId: async (paymentId) => {
-          const { data } = await admin
-            .from('payment_orders')
-            .select(
-              'id, user_id, provider_order_id, plan_code, amount_paise, currency, status',
-            )
-            .eq('provider_payment_id', paymentId)
-            .maybeSingle();
-          return (data as StoredOrder | null) ?? null;
-        },
-        activatePayment: async ({ orderId, paymentId }) => {
-          const { error } = await admin.rpc('activate_razorpay_payment', {
-            p_provider_order_id: orderId,
-            p_provider_payment_id: paymentId,
-          });
-          if (error) throw new Error('Failed to activate payment from webhook');
-        },
-        markPaymentFailed: async ({ orderId, paymentId }) => {
-          await admin
-            .from('payment_orders')
-            .update({
-              status: 'failed',
-              ...(paymentId ? { provider_payment_id: paymentId } : {}),
-            })
-            .eq('provider_order_id', orderId)
-            .eq('status', 'created');
-        },
-        recordRefund: async ({ paymentId, orderId, refundStatus }) => {
-          const { error } = await admin.rpc('record_razorpay_refund', {
-            p_provider_payment_id: paymentId,
-            p_provider_order_id: orderId,
-            p_refund_status: refundStatus,
-          });
-          if (error) throw new Error('Failed to record refund');
+        processRefundEvent: async ({
+          eventId,
+          eventType,
+          refundId,
+          paymentId,
+          orderId,
+          amountPaise,
+          currency,
+          refundStatus,
+        }) => {
+          const { data, error } = await admin.rpc(
+            'process_razorpay_refund_webhook',
+            {
+              p_event_id: eventId,
+              p_event_type: eventType,
+              p_provider_refund_id: refundId,
+              p_provider_payment_id: paymentId,
+              p_provider_order_id: orderId,
+              p_amount_paise: amountPaise,
+              p_currency: currency,
+              p_refund_status: refundStatus,
+            },
+          );
+          if (error) {
+            throw new Error(error.message || 'Refund webhook processing failed');
+          }
+          const row = data as Record<string, unknown> | null;
+          if (row?.status === 'duplicate') {
+            return { status: 'duplicate' };
+          }
+          return {
+            status: 'processed',
+            refundedAmountPaise: typeof row?.refunded_amount_paise === 'number'
+              ? row.refunded_amount_paise
+              : 0,
+          };
         },
       });
     } catch (err) {
