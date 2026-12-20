@@ -41,61 +41,86 @@ class DigitalClock extends StatelessWidget {
         final targetWidth = constraints.maxWidth * boxFactor;
         final targetHeight = constraints.maxHeight * boxFactor;
 
-        return Stack(
-          children: [
-            Center(
-              child: Semantics(
-                readOnly: true,
-                label: semanticLabel ?? fullLabel,
-                child: SizedBox(
-                  width: targetWidth,
-                  height: targetHeight,
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                      child: periodText != null && periodText!.isNotEmpty
-                          ? Text.rich(
-                              TextSpan(
-                                text: displayText,
-                                style: AppTheme.displayTextStyle(
-                                  color: textColor,
-                                  clockFont: clockFont,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: ' $periodText',
-                                    style: AppTheme.periodTextStyle(
-                                      color: textColor.withValues(alpha: 0.72),
-                                      clockFont: clockFont,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                            )
-                          : Text(
-                              displayText,
-                              maxLines: 1,
-                              style: AppTheme.displayTextStyle(
-                                color: textColor,
-                                clockFont: clockFont,
-                              ),
-                            ),
+        final hasHelper = helperText != null && helperText!.isNotEmpty;
+        final digitsContent = Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0),
+          child: periodText != null && periodText!.isNotEmpty
+              ? Text.rich(
+                  TextSpan(
+                    text: displayText,
+                    style: AppTheme.displayTextStyle(
+                      color: textColor,
+                      clockFont: clockFont,
                     ),
+                    children: [
+                      TextSpan(
+                        text: ' $periodText',
+                        style: AppTheme.periodTextStyle(
+                          color: textColor.withValues(alpha: 0.72),
+                          clockFont: clockFont,
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                )
+              : Text(
+                  displayText,
+                  maxLines: 1,
+                  style: AppTheme.displayTextStyle(
+                    color: textColor,
+                    clockFont: clockFont,
                   ),
                 ),
-              ),
-            ),
-            if (helperText != null && helperText!.isNotEmpty)
-              Align(
-                alignment: const Alignment(0, 0.38),
+        );
+
+        return Stack(
+          children: [
+            if (!hasHelper)
+              Center(
+                child: Semantics(
+                  readOnly: true,
+                  label: semanticLabel ?? fullLabel,
+                  child: SizedBox(
+                    width: targetWidth,
+                    height: targetHeight,
+                    child: FittedBox(fit: BoxFit.contain, child: digitsContent),
+                  ),
+                ),
+              )
+            else
+              Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Text(
-                    helperText!,
-                    textAlign: TextAlign.center,
-                    style: AppTheme.helperTextStyle,
+                  padding: const EdgeInsets.only(top: 76.0, bottom: 84.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Semantics(
+                          readOnly: true,
+                          label: semanticLabel ?? fullLabel,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: targetWidth,
+                              maxHeight: targetHeight,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.contain,
+                              child: digitsContent,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                        child: Text(
+                          helperText!,
+                          textAlign: TextAlign.center,
+                          style: AppTheme.helperTextStyle,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
