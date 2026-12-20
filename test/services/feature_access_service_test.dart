@@ -78,6 +78,92 @@ void main() {
   });
 
   group('Feature policy', () {
+    test(
+      'release mode always enforces gating and cannot be disabled; debug respects QA flag and test overrides',
+      () {
+        const envFlag = bool.fromEnvironment(
+          'NIYATA_ENFORCE_PLUS_GATING',
+          defaultValue: false,
+        );
+        expect(FeatureAccessService.defaultEnforceGating, envFlag);
+
+        expect(
+          FeatureAccessService.resolveEnforceGating(
+            isReleaseMode: false,
+            envEnforceGating: false,
+          ),
+          isFalse,
+        );
+        expect(
+          FeatureAccessService.resolveEnforceGating(
+            isReleaseMode: false,
+            envEnforceGating: true,
+          ),
+          isTrue,
+        );
+        expect(
+          FeatureAccessService.resolveEnforceGating(
+            isReleaseMode: false,
+            envEnforceGating: true,
+            explicitOverride: false,
+          ),
+          isFalse,
+        );
+        // Release mode cannot be disabled by env flag or explicit false override.
+        expect(
+          FeatureAccessService.resolveEnforceGating(
+            isReleaseMode: true,
+            envEnforceGating: false,
+            explicitOverride: false,
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'release mode always enforces gating and cannot be disabled; debug respects QA flag and test overrides',
+      () {
+        const envFlag = bool.fromEnvironment(
+          'NIYATA_ENFORCE_PLUS_GATING',
+          defaultValue: false,
+        );
+        expect(FeatureAccessService.defaultEnforceGating, envFlag);
+
+        expect(
+          FeatureAccessService.resolveEnforceGating(
+            isReleaseMode: false,
+            envEnforceGating: false,
+          ),
+          isFalse,
+        );
+        expect(
+          FeatureAccessService.resolveEnforceGating(
+            isReleaseMode: false,
+            envEnforceGating: true,
+          ),
+          isTrue,
+        );
+        expect(
+          FeatureAccessService.resolveEnforceGating(
+            isReleaseMode: false,
+            envEnforceGating: true,
+            explicitOverride: false,
+          ),
+          isFalse,
+        );
+        // Release mode cannot be disabled by env flag or explicit false override.
+        expect(
+          FeatureAccessService.resolveEnforceGating(
+            isReleaseMode: true,
+            envEnforceGating: false,
+            explicitOverride: false,
+          ),
+          isTrue,
+        );
+      },
+    );
+
     test('maps only implemented features with agreed tiers', () {
       expect(PlusFeature.values, hasLength(9));
       for (final plusFeature in [
@@ -115,6 +201,7 @@ void main() {
         final unlocked = FeatureAccessService(
           entitlementService: entitlement,
           now: () => now,
+          enforceGating: false,
         );
         final enforced = FeatureAccessService(
           entitlementService: entitlement,
