@@ -19,6 +19,7 @@ export 'components/section_header.dart';
 export 'components/status_indicator.dart';
 export 'theme/niyata_design_theme.dart';
 export 'tokens/colors.dart';
+export 'tokens/icons.dart';
 export 'tokens/motion.dart';
 export 'tokens/radii.dart';
 export 'tokens/spacing.dart';
