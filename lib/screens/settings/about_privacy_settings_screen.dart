@@ -64,7 +64,7 @@ class _AboutPrivacySettingsScreenState
                 icon: Icons.analytics_outlined,
                 title: 'Help improve Niyata',
                 subtitle:
-                'Share basic feature usage to improve the app. Never includes personal info.',
+                    'Share basic feature usage to improve the app. Never includes personal info.',
                 trailing: NiyataSwitch(
                   value: !_analyticsOptedOut,
                   onChanged: _toggleAnalytics,
