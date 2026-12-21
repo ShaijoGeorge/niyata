@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../services/feature_access_service.dart';
 import '../../services/measurement_service.dart';
 import '../account_screen.dart';
+import 'developer_cache_screen.dart';
 import 'legal_screen.dart';
 import 'settings_shared.dart';
 
@@ -32,12 +33,23 @@ class AboutPrivacySettingsScreen extends StatefulWidget {
 
 class _AboutPrivacySettingsScreenState
     extends State<AboutPrivacySettingsScreen> {
+  static const int _developerTapThreshold = 5;
   late bool _analyticsOptedOut;
+  int _versionTapCount = 0;
 
   @override
   void initState() {
     super.initState();
     _analyticsOptedOut = widget.initialAnalyticsOptedOut;
+  }
+
+  void _handleVersionTap() {
+    _versionTapCount += 1;
+    if (_versionTapCount < _developerTapThreshold) return;
+    _versionTapCount = 0;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const DeveloperCacheScreen()),
+    );
   }
 
   Future<void> _toggleAnalytics(bool enabled) async {
@@ -129,6 +141,25 @@ class _AboutPrivacySettingsScreenState
                 },
               ),
             ],
+          ),
+          SizedBox(height: spacing.xxl),
+          Center(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _handleVersionTap,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: spacing.md,
+                  vertical: spacing.xs,
+                ),
+                child: Text(
+                  'Niyata v${MeasurementService.defaultAppVersion}',
+                  style: NiyataTypography.of(
+                    context,
+                  ).caption.copyWith(color: colors.inkMuted),
+                ),
+              ),
+            ),
           ),
         ],
       ),
