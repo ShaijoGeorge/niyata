@@ -6,6 +6,7 @@ import 'package:niyata/app/app_config.dart';
 import 'package:niyata/design_system/design_system.dart';
 import 'package:niyata/screens/email_otp_screen.dart';
 import 'package:niyata/services/auth_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _NoopGoogleProvider implements GoogleIdentityProvider {
   @override
@@ -23,6 +24,7 @@ class _FakeOtpSupabaseAuth implements SupabaseAuthAdapter {
   NiyataUser? user;
   int sendCount = 0;
   int verifyCount = 0;
+  bool shouldFailNextVerify = false;
   Completer<NiyataUser?>? verifyCompleter;
   String? lastEmail;
   String? lastToken;
@@ -54,8 +56,14 @@ class _FakeOtpSupabaseAuth implements SupabaseAuthAdapter {
     lastEmail = email;
     lastToken = token;
     if (verifyCompleter != null) {
-      user = await verifyCompleter!.future;
+      final completer = verifyCompleter!;
+      verifyCompleter = null;
+      user = await completer.future;
       return user;
+    }
+    if (shouldFailNextVerify) {
+      shouldFailNextVerify = false;
+      throw const AuthException('Invalid verification code.');
     }
     user = NiyataUser(id: 'otp-user-1', email: email);
     return user;
@@ -118,6 +126,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(supabase.sendCount, 2);
 
+    // Verify button is disabled until all 6 digits are entered.
+    await tester.enterText(find.byType(TextField), '123');
+    await tester.pump();
+    await tester.tap(find.text('Verify code'));
+    await tester.pump();
+    expect(supabase.verifyCount, 0);
+
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Verify code'));
     await tester.pumpAndSettle();
@@ -177,6 +192,53 @@ void main() {
       await tester.pumpAndSettle();
       expect(supabase.verifyCount, 1);
       expect(authCallbackCount, 1);
+    },
+  );
+
+  testWidgets(
+    'EmailOtpScreen permits a deliberate retry after failed verification',
+    (WidgetTester tester) async {
+      final supabase = _FakeOtpSupabaseAuth()..shouldFailNextVerify = true;
+      final authService = AuthService(
+        config: const AppConfig(
+          supabaseUrl: 'https://example.supabase.co',
+          supabaseAnonKey: 'anon-key',
+        ),
+        googleProvider: _NoopGoogleProvider(),
+        supabaseAuth: supabase,
+      );
+      addTearDown(() async {
+        authService.dispose();
+        await supabase.dispose();
+      });
+
+      NiyataUser? authenticatedUser;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EmailOtpScreen(
+            authService: authService,
+            resendCooldown: Duration.zero,
+            onAuthenticated: (user) => authenticatedUser = user,
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'user@example.com');
+      await tester.tap(find.text('Send code'));
+      await tester.pumpAndSettle();
+
+      // First attempt fails.
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pumpAndSettle();
+      expect(supabase.verifyCount, 1);
+      expect(authenticatedUser, isNull);
+      expect(find.textContaining('Invalid verification code'), findsOneWidget);
+
+      // Deliberate retry via Verify code button succeeds.
+      await tester.tap(find.text('Verify code'));
+      await tester.pumpAndSettle();
+      expect(supabase.verifyCount, 2);
+      expect(authenticatedUser?.id, 'otp-user-1');
     },
   );
 }
