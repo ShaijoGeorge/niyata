@@ -8,6 +8,7 @@ import '../models/timer_state.dart';
 /// orientation, mode toggle, and date.
 class ClockControls extends StatelessWidget {
   final bool visible;
+  final bool highlighted;
   final AppMode currentMode;
   final String? formattedDate;
   final String? formatLabel;
@@ -25,6 +26,7 @@ class ClockControls extends StatelessWidget {
   const ClockControls({
     super.key,
     required this.visible,
+    this.highlighted = false,
     required this.currentMode,
     required this.onShowGuide,
     required this.onToggleOrientation,
@@ -49,7 +51,9 @@ class ClockControls extends StatelessWidget {
       context,
       motion.transitionStandard,
     );
-    final idleColor = Colors.white.withValues(alpha: 0.45);
+    final idleColor = highlighted
+        ? colors.inkPrimary
+        : Colors.white.withValues(alpha: 0.45);
 
     return IgnorePointer(
       ignoring: !visible,

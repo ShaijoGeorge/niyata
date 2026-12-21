@@ -26,6 +26,10 @@ import 'focus_screen.dart';
 import 'settings_screen.dart';
 
 class ClockScreen extends StatefulWidget {
+  /// Standardised preview timestamp (1:59 PM / 13:59) so 12h vs 24h formats
+  /// are immediately distinguishable across every preview in the app.
+  static final DateTime defaultPreviewTime = DateTime(2026, 1, 1, 13, 59, 0);
+
   final bool startTourOnLaunch;
   final AuthService? authService;
   final FeatureAccessService? featureAccessService;
@@ -114,7 +118,7 @@ class _ClockScreenState extends State<ClockScreen>
     _featureAccessService.addListener(_onFeatureAccessChanged);
     if (widget.isPreview) {
       _prefs = widget.previewPreferences ?? const AppPreferences();
-      _currentTime = widget.previewTime ?? DateTime(2026, 12, 18, 12, 45, 9);
+      _currentTime = widget.previewTime ?? ClockScreen.defaultPreviewTime;
       _areControlsVisible = false;
       _precisionTicker = createTicker((_) {});
       return;
@@ -791,7 +795,8 @@ class _ClockScreenState extends State<ClockScreen>
                   ),
 
                   ClockControls(
-                    visible: _areControlsVisible,
+                    visible: _areControlsVisible || _isTourActive,
+                    highlighted: _isTourActive,
                     currentMode: _currentMode,
                     formattedDate: showCornerDate ? clockData.dateText : null,
                     formatLabel: _formatBadgeLabel(),
