@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design_system/design_system.dart';
@@ -17,7 +20,8 @@ class OnboardingStep {
   });
 }
 
-/// Full-screen spotlight overlay that guides users through buttons and features.
+/// Fixed-position, fixed-height horological spotlight overlay that guides
+/// users through controls without moving or resizing between steps.
 class OnboardingTour extends StatefulWidget {
   final List<OnboardingStep> steps;
   final VoidCallback onComplete;
@@ -32,15 +36,33 @@ class OnboardingTour extends StatefulWidget {
   State<OnboardingTour> createState() => _OnboardingTourState();
 }
 
-class _OnboardingTourState extends State<OnboardingTour> {
+class _OnboardingTourState extends State<OnboardingTour>
+    with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseOpacity;
 
   @override
   void initState() {
     super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: NiyataMotion.standard.breathingDuration,
+    );
+    _pulseOpacity = Tween<double>(begin: 0.45, end: 1.0).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+    _pulseController.repeat(reverse: true);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
   }
 
   Rect? _resolveTargetRect(GlobalKey? key) {
@@ -51,20 +73,18 @@ class _OnboardingTourState extends State<OnboardingTour> {
   }
 
   void _next() {
+    unawaited(HapticFeedback.selectionClick());
     if (_currentIndex + 1 >= widget.steps.length) {
       widget.onComplete();
       return;
     }
-    setState(() {
-      _currentIndex++;
-    });
+    setState(() => _currentIndex++);
   }
 
   void _previous() {
     if (_currentIndex == 0) return;
-    setState(() {
-      _currentIndex--;
-    });
+    unawaited(HapticFeedback.selectionClick());
+    setState(() => _currentIndex--);
   }
 
   @override
@@ -77,64 +97,70 @@ class _OnboardingTourState extends State<OnboardingTour> {
 
     final step = widget.steps[_currentIndex];
     final targetRect = _resolveTargetRect(step.targetKey);
-    final spotlightRect = targetRect?.inflate(10.0);
+    final spotlightRect = targetRect?.inflate(8.0);
     final media = MediaQuery.of(context);
     final screenSize = media.size;
     final safePadding = media.padding;
+    final isLandscape = screenSize.width > screenSize.height;
     final isLast = _currentIndex == widget.steps.length - 1;
 
-    const double cardMaxWidth = 340.0;
-    const double horizontalMargin = 20.0;
-    final double cardWidth = (screenSize.width - horizontalMargin * 2).clamp(
-      240.0,
-      cardMaxWidth,
-    );
-
-    double? top;
-    double? bottom;
-    if (spotlightRect != null) {
-      if (spotlightRect.center.dy < screenSize.height * 0.5) {
-        top = (spotlightRect.bottom + 18.0).clamp(
-          safePadding.top + 16.0,
-          screenSize.height - safePadding.bottom - 240.0,
-        );
-      } else {
-        bottom = (screenSize.height - spotlightRect.top + 18.0).clamp(
-          safePadding.bottom + 16.0,
-          screenSize.height - safePadding.top - 240.0,
-        );
-      }
-    }
-
-    final double left = spotlightRect != null
-        ? (spotlightRect.center.dx - cardWidth / 2).clamp(
-            horizontalMargin,
-            screenSize.width - cardWidth - horizontalMargin,
-          )
-        : (screenSize.width - cardWidth) / 2;
+    final double horizontalMargin = isLandscape ? 24.0 : 20.0;
+    final double cardWidth = isLandscape
+        ? (screenSize.width * 0.44).clamp(260.0, 360.0)
+        : (screenSize.width - horizontalMargin * 2).clamp(240.0, 360.0);
+    final double fixedCardHeight = isLandscape ? 208.0 : 228.0;
 
     final stepCounter =
         '${(_currentIndex + 1).toString().padLeft(2, '0')} / ${widget.steps.length.toString().padLeft(2, '0')}';
 
     final card = Container(
       width: cardWidth,
+      height: fixedCardHeight,
       padding: EdgeInsets.all(spacing.lg),
       decoration: BoxDecoration(
-        color: colors.bgSurface2,
+        color: const Color(0xFF141414),
         borderRadius: radii.dialog,
         border: NiyataStrokes.strong(colors),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              NiyataBadge(
-                label: stepCounter,
-                tone: NiyataBadgeTone.subtle,
+              Expanded(
+                child: Row(
+                  children: List.generate(widget.steps.length, (index) {
+                    final active = index <= _currentIndex;
+                    return Expanded(
+                      child: AnimatedContainer(
+                        duration: NiyataMotion.durationFor(
+                          context,
+                          motion.transitionStandard,
+                        ),
+                        curve: Curves.easeOutQuart,
+                        height: 2,
+                        margin: EdgeInsets.only(
+                          right: index < widget.steps.length - 1 ? 4 : 0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? colors.accentSolid
+                              : colors.bgSurface3,
+                          borderRadius: BorderRadius.circular(1),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
               ),
-              const Spacer(),
+              SizedBox(width: spacing.sm),
+              Text(
+                stepCounter,
+                style: typography.monoSmall.copyWith(
+                  color: colors.inkSecondary,
+                ),
+              ),
+              SizedBox(width: spacing.xs),
               NiyataButton(
                 label: 'Skip',
                 variant: NiyataButtonVariant.ghost,
@@ -142,77 +168,75 @@ class _OnboardingTourState extends State<OnboardingTour> {
               ),
             ],
           ),
-          SizedBox(height: spacing.xs),
-          AnimatedSwitcher(
-            duration: NiyataMotion.durationFor(context, motion.transitionFast),
-            child: Column(
-              key: ValueKey(_currentIndex),
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          SizedBox(height: spacing.sm),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: NiyataMotion.durationFor(
+                context,
+                motion.transitionStandard,
+              ),
+              switchInCurve: Curves.easeOutQuart,
+              switchOutCurve: Curves.easeOutQuart,
+              child: SingleChildScrollView(
+                key: ValueKey(_currentIndex),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (step.icon != null) ...[
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: colors.bgSurface3,
-                          borderRadius: radii.small,
-                          border: NiyataStrokes.subtle(colors),
+                    Row(
+                      children: [
+                        if (step.icon != null) ...[
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: colors.bgSurface3,
+                              borderRadius: radii.small,
+                              border: NiyataStrokes.subtle(colors),
+                            ),
+                            child: Icon(
+                              step.icon,
+                              color: colors.inkPrimary,
+                              size: 17,
+                            ),
+                          ),
+                          SizedBox(width: spacing.sm),
+                        ],
+                        Expanded(
+                          child: Text(
+                            step.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typography.cardTitle.copyWith(fontSize: 17),
+                          ),
                         ),
-                        child: Icon(
-                          step.icon,
-                          color: colors.inkPrimary,
-                          size: 17,
-                        ),
-                      ),
-                      SizedBox(width: spacing.sm),
-                    ],
-                    Expanded(
-                      child: Text(
-                        step.title,
-                        style: typography.cardTitle.copyWith(fontSize: 17),
-                      ),
+                      ],
+                    ),
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      step.description,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.bodySecondary,
                     ),
                   ],
                 ),
-                SizedBox(height: spacing.xs),
-                Text(step.description, style: typography.bodySecondary),
-              ],
+              ),
             ),
           ),
-          SizedBox(height: spacing.lg),
+          SizedBox(height: spacing.sm),
           Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(widget.steps.length, (index) {
-                  final active = index == _currentIndex;
-                  return AnimatedContainer(
-                    duration: NiyataMotion.durationFor(
-                      context,
-                      motion.transitionFast,
-                    ),
-                    width: active ? 18 : 6,
-                    height: 6,
-                    margin: const EdgeInsets.only(right: 5),
-                    decoration: BoxDecoration(
-                      color: active ? colors.accentSolid : colors.bgSurface3,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  );
-                }),
-              ),
-              const Spacer(),
-              if (_currentIndex > 0)
+              if (_currentIndex > 0) ...[
                 NiyataButton(
                   label: 'Back',
                   variant: NiyataButtonVariant.ghost,
                   onPressed: _previous,
                 ),
-              SizedBox(width: spacing.xs),
+                SizedBox(width: spacing.xs),
+              ],
               NiyataButton(
-                label: isLast ? 'Done' : 'Next',
+                label: isLast ? 'Start' : 'Next',
                 variant: NiyataButtonVariant.primary,
                 borderRadius: radii.pillRadius,
                 onPressed: _next,
@@ -223,6 +247,10 @@ class _OnboardingTourState extends State<OnboardingTour> {
       ),
     );
 
+    final Alignment dockAlignment = spotlightRect == null
+        ? Alignment.center
+        : (isLandscape ? Alignment.bottomCenter : Alignment.bottomCenter);
+
     return Positioned.fill(
       child: Material(
         color: Colors.transparent,
@@ -231,15 +259,33 @@ class _OnboardingTourState extends State<OnboardingTour> {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _next,
-              child: CustomPaint(
-                size: Size.infinite,
-                painter: _SpotlightPainter(spotlightRect: spotlightRect),
+              child: AnimatedBuilder(
+                animation: _pulseOpacity,
+                builder: (context, _) {
+                  return CustomPaint(
+                    size: Size.infinite,
+                    painter: _SpotlightPainter(
+                      spotlightRect: spotlightRect,
+                      ringOpacity: NiyataMotion.shouldReduceMotion(context)
+                          ? 1.0
+                          : _pulseOpacity.value,
+                    ),
+                  );
+                },
               ),
             ),
-            if (spotlightRect == null)
-              Center(child: card)
-            else
-              Positioned(top: top, bottom: bottom, left: left, child: card),
+            Align(
+              alignment: dockAlignment,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  safePadding.left + horizontalMargin,
+                  safePadding.top + 16.0,
+                  safePadding.right + horizontalMargin,
+                  safePadding.bottom + (isLandscape ? 20.0 : 24.0),
+                ),
+                child: card,
+              ),
+            ),
           ],
         ),
       ),
@@ -249,8 +295,12 @@ class _OnboardingTourState extends State<OnboardingTour> {
 
 class _SpotlightPainter extends CustomPainter {
   final Rect? spotlightRect;
+  final double ringOpacity;
 
-  const _SpotlightPainter({required this.spotlightRect});
+  const _SpotlightPainter({
+    required this.spotlightRect,
+    required this.ringOpacity,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -258,7 +308,7 @@ class _SpotlightPainter extends CustomPainter {
       ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
 
     final overlayPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.75)
+      ..color = Colors.black.withValues(alpha: 0.78)
       ..style = PaintingStyle.fill;
 
     if (spotlightRect == null) {
@@ -276,7 +326,7 @@ class _SpotlightPainter extends CustomPainter {
     canvas.drawPath(dimmed, overlayPaint);
 
     final borderPaint = Paint()
-      ..color = Colors.white
+      ..color = Colors.white.withValues(alpha: ringOpacity)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     canvas.drawRRect(rrect, borderPaint);
@@ -284,6 +334,7 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SpotlightPainter oldDelegate) {
-    return oldDelegate.spotlightRect != spotlightRect;
+    return oldDelegate.spotlightRect != spotlightRect ||
+        oldDelegate.ringOpacity != ringOpacity;
   }
 }
