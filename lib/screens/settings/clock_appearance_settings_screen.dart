@@ -6,6 +6,7 @@ import '../../app/app_theme.dart';
 import '../../design_system/design_system.dart';
 import '../../models/app_preferences.dart';
 import '../../models/clock_appearance_profile.dart';
+import '../../models/timer_state.dart';
 import '../../services/auth_service.dart';
 import '../../services/feature_access_service.dart';
 import '../../services/preferences_service.dart';
@@ -235,6 +236,54 @@ class _ClockAppearanceSettingsScreenState
     });
   }
 
+  Future<void> _showProfileActionsSheet(ClockAppearanceProfile profile) async {
+    await NiyataSheet.show<void>(
+      context: context,
+      builder: (sheetContext) {
+        return NiyataSheet(
+          title: profile.name,
+          subtitle: profile.appearance.summaryLabel(),
+          child: NiyataGroup(
+            children: [
+              NiyataListTile(
+                icon: Icons.check_circle_outline,
+                title: 'Apply profile',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  unawaited(_applyAppearanceProfile(profile));
+                },
+              ),
+              NiyataListTile(
+                icon: Icons.sync,
+                title: 'Update with current look',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  unawaited(_updateAppearanceProfileFromCurrent(profile));
+                },
+              ),
+              NiyataListTile(
+                icon: Icons.edit_outlined,
+                title: 'Rename profile',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  unawaited(_showAppearanceProfileDialog(renaming: profile));
+                },
+              ),
+              NiyataListTile(
+                icon: Icons.delete_outline,
+                title: 'Delete profile',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  unawaited(_confirmDeleteAppearanceProfile(profile));
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildClockScaleCard(BuildContext context) {
     final colors = NiyataColors.of(context);
     final typography = NiyataTypography.of(context);
@@ -290,19 +339,31 @@ class _ClockAppearanceSettingsScreenState
                   variant: NiyataButtonVariant.ghost,
                   onPressed: () => _showLock(PlusFeature.customClockScale),
                 )
-              else if (!isDefault)
-                NiyataButton(
-                  label: 'Reset',
-                  variant: NiyataButtonVariant.ghost,
-                  onPressed: () => _update(
-                    _prefs.copyWith(
-                      clockScale: AppPreferences.defaultClockScale,
+              else
+                IgnorePointer(
+                  ignoring: isDefault,
+                  child: Opacity(
+                    opacity: isDefault ? 0.0 : 1.0,
+                    child: NiyataButton(
+                      label: 'Reset',
+                      variant: NiyataButtonVariant.ghost,
+                      onPressed: () => _update(
+                        _prefs.copyWith(
+                          clockScale: AppPreferences.defaultClockScale,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              Text(
-                '$percent%',
-                style: typography.monoSmall.copyWith(color: colors.inkPrimary),
+              SizedBox(
+                width: 52,
+                child: Text(
+                  '$percent%',
+                  textAlign: TextAlign.right,
+                  style: typography.monoSmall.copyWith(
+                    color: colors.inkPrimary,
+                  ),
+                ),
               ),
             ],
           ),
@@ -324,7 +385,7 @@ class _ClockAppearanceSettingsScreenState
     );
   }
 
-  Widget _buildAppearanceProfilesCard(BuildContext context) {
+  Widget _buildAppearanceProfilesSection(BuildContext context) {
     final colors = NiyataColors.of(context);
     final typography = NiyataTypography.of(context);
     final spacing = NiyataSpacing.of(context);
@@ -333,182 +394,192 @@ class _ClockAppearanceSettingsScreenState
       PlusFeature.savedClockProfiles,
     );
     final isLocked = access.isDenied;
-    final subtitle = switch (access.status) {
-      FeatureAccessStatus.allowed =>
-        'Save and switch clock appearance configurations',
-      FeatureAccessStatus.loading => 'Checking Plus access...',
-      FeatureAccessStatus.unavailable => 'Plus verification unavailable',
-      FeatureAccessStatus.requiresPlus =>
-        'Upgrade to Plus to save and apply appearance profiles',
-    };
 
-    return NiyataCard(
-      tone: NiyataCardTone.surface1,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.bookmarks_outlined,
-                color: colors.inkSecondary,
-                size: 18,
-              ),
-              SizedBox(width: spacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isLocked
-                          ? 'Saved Appearance Profiles (Plus)'
-                          : 'Saved Appearance Profiles',
-                      style: typography.cardTitle,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: typography.caption),
-                  ],
-                ),
-              ),
-              if (isLocked)
-                NiyataButton(
-                  label: 'Unlock',
-                  variant: NiyataButtonVariant.ghost,
-                  onPressed: () => _showLock(PlusFeature.savedClockProfiles),
-                )
-              else
-                NiyataButton(
-                  label: 'Save',
-                  icon: Icons.add,
-                  variant: NiyataButtonVariant.secondary,
-                  onPressed: () => _showAppearanceProfileDialog(),
-                ),
-            ],
-          ),
-          SizedBox(height: spacing.md),
-          if (_appearanceProfiles.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(spacing.md),
+    final miniAction = isLocked
+        ? NiyataPressable(
+            haptic: NiyataHaptic.light,
+            onTap: () => _showLock(PlusFeature.savedClockProfiles),
+            child: Container(
+              height: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: colors.bgCanvas,
-                borderRadius: radii.medium,
-                border: NiyataStrokes.subtle(colors),
+                color: colors.bgSurface1,
+                borderRadius: radii.pillRadius,
+                border: NiyataStrokes.strong(colors),
               ),
-              child: Text(
-                'No saved profiles yet. Tap Save to store your current clock appearance.',
-                style: typography.caption,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock_outline, size: 13, color: colors.inkPrimary),
+                  const SizedBox(width: 5),
+                  Text(
+                    'Unlock',
+                    style: typography.label.copyWith(
+                      fontSize: 12,
+                      color: colors.inkPrimary,
+                    ),
+                  ),
+                ],
               ),
-            )
-          else
-            Column(
-              children: _appearanceProfiles.map((profile) {
+            ),
+          )
+        : NiyataPressable(
+            haptic: NiyataHaptic.light,
+            onTap: () => _showAppearanceProfileDialog(),
+            child: Container(
+              height: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: colors.accentSolid,
+                borderRadius: radii.pillRadius,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add, size: 14, color: colors.accentOnSolid),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Save',
+                    style: typography.label.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: colors.accentOnSolid,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: isLocked
+              ? 'Saved Appearance Profiles (Plus)'
+              : 'Saved Appearance Profiles',
+          trailing: miniAction,
+        ),
+        if (_appearanceProfiles.isEmpty)
+          NiyataCard(
+            tone: NiyataCardTone.surface1,
+            padding: EdgeInsets.all(spacing.md),
+            child: Text(
+              'No saved profiles yet. Tap Save to store your current clock appearance.',
+              style: typography.caption,
+            ),
+          )
+        else
+          for (int i = 0; i < _appearanceProfiles.length; i++) ...[
+            if (i > 0) SizedBox(height: spacing.xs),
+            Builder(
+              builder: (context) {
+                final profile = _appearanceProfiles[i];
                 final isSelected =
                     profile.id == _selectedAppearanceProfileId &&
                     profile.appearance.matchesPreferences(_prefs);
-                return Padding(
-                  padding: EdgeInsets.only(bottom: spacing.xs),
-                  child: NiyataPressable(
-                    haptic: NiyataHaptic.selection,
-                    onTap: () => _applyAppearanceProfile(profile),
-                    child: Container(
-                      padding: EdgeInsets.all(spacing.sm),
-                      decoration: BoxDecoration(
-                        color: colors.bgCanvas,
-                        borderRadius: radii.medium,
-                        border: Border.fromBorderSide(
-                          isSelected
-                              ? NiyataStrokes.focusSide(colors)
-                              : NiyataStrokes.subtleSide(colors),
-                        ),
+                return NiyataPressable(
+                  haptic: NiyataHaptic.selection,
+                  onTap: () => _applyAppearanceProfile(profile),
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(
+                      spacing.md,
+                      spacing.sm,
+                      spacing.xs,
+                      spacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.bgSurface1,
+                      borderRadius: radii.card,
+                      border: Border.fromBorderSide(
+                        isSelected
+                            ? NiyataStrokes.focusSide(colors)
+                            : NiyataStrokes.subtleSide(colors),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 32,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: colors.bgSurface1,
-                              borderRadius: radii.small,
-                              border: NiyataStrokes.subtle(colors),
-                            ),
-                            child: Text(
-                              '12:45',
-                              style: TextStyle(
-                                fontFamily:
-                                    profile.appearance.clockFont.fontFamily,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: colors.inkPrimary,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: spacing.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        profile.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: typography.cardTitle,
-                                      ),
-                                    ),
-                                    if (isSelected) ...[
-                                      SizedBox(width: spacing.xs),
-                                      const NiyataBadge(
-                                        label: 'ACTIVE',
-                                        tone: NiyataBadgeTone.solid,
-                                      ),
-                                    ],
-                                  ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Top row: preview chip + full name + ACTIVE badge
+                        Padding(
+                          padding: EdgeInsets.only(right: spacing.sm),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 32,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: colors.bgCanvas,
+                                  borderRadius: radii.small,
+                                  border: NiyataStrokes.subtle(colors),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  profile.appearance.summaryLabel(),
-                                  style: typography.caption,
+                                child: Text(
+                                  _prefs.clockFormat == ClockFormat.h24
+                                      ? '13:59'
+                                      : '1:59',
+                                  style: TextStyle(
+                                    fontFamily:
+                                        profile.appearance.clockFont.fontFamily,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.inkPrimary,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: spacing.sm),
+                              Expanded(
+                                child: Text(
+                                  profile.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: typography.cardTitle,
+                                ),
+                              ),
+                              if (isSelected) ...[
+                                SizedBox(width: spacing.xs),
+                                const NiyataBadge(
+                                  label: 'ACTIVE',
+                                  tone: NiyataBadgeTone.solid,
                                 ),
                               ],
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: spacing.xxs),
+                        // Bottom row: single-line spec + actions menu button
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                profile.appearance.summaryLabel(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: typography.monoSmall.copyWith(
+                                  fontSize: 11,
+                                  color: colors.inkSecondary,
+                                ),
+                              ),
                             ),
-                          ),
-                          NiyataIconButton(
-                            icon: Icons.sync,
-                            iconSize: 16,
-                            variant: NiyataIconButtonVariant.ghost,
-                            tooltip: 'Update profile with current appearance',
-                            onPressed: () =>
-                                _updateAppearanceProfileFromCurrent(profile),
-                          ),
-                          NiyataIconButton(
-                            icon: Icons.edit_outlined,
-                            iconSize: 16,
-                            variant: NiyataIconButtonVariant.ghost,
-                            tooltip: 'Rename profile',
-                            onPressed: () =>
-                                _showAppearanceProfileDialog(renaming: profile),
-                          ),
-                          NiyataIconButton(
-                            icon: Icons.delete_outline,
-                            iconSize: 16,
-                            variant: NiyataIconButtonVariant.ghost,
-                            tooltip: 'Delete profile',
-                            onPressed: () =>
-                                _confirmDeleteAppearanceProfile(profile),
-                          ),
-                        ],
-                      ),
+                            NiyataIconButton(
+                              icon: Icons.more_horiz,
+                              iconSize: 18,
+                              variant: NiyataIconButtonVariant.ghost,
+                              tooltip: 'Profile actions',
+                              onPressed: () =>
+                                  _showProfileActionsSheet(profile),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 );
-              }).toList(),
+              },
             ),
-        ],
-      ),
+          ],
+      ],
     );
   }
 
@@ -552,6 +623,7 @@ class _ClockAppearanceSettingsScreenState
                     height: 450,
                     child: ClockScreen(
                       isPreview: true,
+                      previewTime: ClockScreen.defaultPreviewTime,
                       previewPreferences: _prefs,
                       featureAccessService: widget.featureAccessService,
                     ),
@@ -574,6 +646,7 @@ class _ClockAppearanceSettingsScreenState
       backgroundColor: colors.bgCanvas,
       appBar: AppBar(title: const Text('Clock Appearance')),
       body: ListView(
+        physics: const ClampingScrollPhysics(),
         padding: EdgeInsets.all(spacing.lg),
         children: [
           _buildLiveClockPreviewCard(context),
@@ -648,8 +721,7 @@ class _ClockAppearanceSettingsScreenState
           SizedBox(height: spacing.sm),
           _buildClockScaleCard(context),
           SizedBox(height: spacing.xl),
-          const SectionHeader(title: 'Appearance Profiles'),
-          _buildAppearanceProfilesCard(context),
+          _buildAppearanceProfilesSection(context),
         ],
       ),
     );

@@ -7,7 +7,6 @@ import '../design_system/design_system.dart';
 import '../models/app_preferences.dart';
 import '../models/clock_appearance_profile.dart';
 import '../models/focus_preset.dart';
-import '../models/timer_state.dart';
 import '../services/auth_service.dart';
 import '../services/feature_access_service.dart';
 import '../services/measurement_service.dart';
@@ -130,20 +129,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     widget.onPreferencesChanged?.call(next);
   }
 
-  void _cycleClockFormat() {
-    final ClockFormat next;
-    switch (_prefs.clockFormat) {
-      case ClockFormat.h12:
-        next = ClockFormat.h24;
-        break;
-      case ClockFormat.h24:
-        next = ClockFormat.h12AmPm;
-        break;
-      case ClockFormat.h12AmPm:
-        next = ClockFormat.h12;
-        break;
-    }
-    _update(_prefs.copyWith(clockFormat: next));
+  void _openClockFormatSheet() {
+    unawaited(
+      showClockFormatSheet(
+        context: context,
+        initialPreferences: _prefs,
+        onPreferencesChanged: _update,
+        featureAccessService: _featureAccessService,
+      ),
+    );
   }
 
   String _appearanceSummary() {
@@ -275,6 +269,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: colors.bgCanvas,
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
+        physics: const ClampingScrollPhysics(),
         padding: EdgeInsets.all(spacing.lg),
         children: [
           _buildAccountBanner(context),
@@ -287,9 +282,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.access_time,
                 title: 'Clock Format',
                 subtitle: formatClockFormatLabel(_prefs.clockFormat),
-                trailingValue: shortClockFormatBadge(_prefs.clockFormat),
+                trailingValue: shortClockFormatBadge(
+                  _prefs.clockFormat,
+                  showSeconds: _prefs.showSeconds,
+                ),
                 showChevron: true,
-                onTap: _cycleClockFormat,
+                onTap: _openClockFormatSheet,
               ),
               NiyataListTile(
                 icon: Icons.brightness_high_outlined,

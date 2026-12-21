@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/design_system.dart';
 import '../../models/app_preferences.dart';
-import '../../models/timer_state.dart';
 import '../../services/auth_service.dart';
 import '../../services/date_formatter.dart';
 import '../../services/feature_access_service.dart';
@@ -63,20 +62,13 @@ class _DisplayBehaviorSettingsScreenState
     );
   }
 
-  void _cycleClockFormat() {
-    final ClockFormat next;
-    switch (_prefs.clockFormat) {
-      case ClockFormat.h12:
-        next = ClockFormat.h24;
-        break;
-      case ClockFormat.h24:
-        next = ClockFormat.h12AmPm;
-        break;
-      case ClockFormat.h12AmPm:
-        next = ClockFormat.h12;
-        break;
-    }
-    _update(_prefs.copyWith(clockFormat: next));
+  void _openClockFormatSheet() {
+    showClockFormatSheet(
+      context: context,
+      initialPreferences: _prefs,
+      onPreferencesChanged: _update,
+      featureAccessService: widget.featureAccessService,
+    );
   }
 
   @override
@@ -118,6 +110,7 @@ class _DisplayBehaviorSettingsScreenState
       backgroundColor: colors.bgCanvas,
       appBar: AppBar(title: const Text('Display & Behavior')),
       body: ListView(
+        physics: const ClampingScrollPhysics(),
         padding: EdgeInsets.all(spacing.lg),
         children: [
           const SectionHeader(title: 'Clock Display'),
@@ -127,8 +120,12 @@ class _DisplayBehaviorSettingsScreenState
                 icon: Icons.access_time,
                 title: 'Clock Format',
                 subtitle: formatClockFormatLabel(_prefs.clockFormat),
+                trailingValue: shortClockFormatBadge(
+                  _prefs.clockFormat,
+                  showSeconds: _prefs.showSeconds,
+                ),
                 showChevron: true,
-                onTap: _cycleClockFormat,
+                onTap: _openClockFormatSheet,
               ),
               NiyataListTile(
                 icon: Icons.timelapse,

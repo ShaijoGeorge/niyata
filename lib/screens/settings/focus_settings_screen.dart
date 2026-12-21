@@ -341,6 +341,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
       backgroundColor: colors.bgCanvas,
       appBar: AppBar(title: const Text('Focus & Timer')),
       body: ListView(
+        physics: const ClampingScrollPhysics(),
         padding: EdgeInsets.all(spacing.lg),
         children: [
           const SectionHeader(title: 'Presets & Durations'),
