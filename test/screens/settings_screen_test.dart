@@ -1040,49 +1040,48 @@ void main() {
     entitlement.dispose();
   });
 
-  testWidgets(
-    'ClockAppearanceSettingsScreen surfaces profile save failures',
-    (WidgetTester tester) async {
-      final now = DateTime.utc(2026, 12, 22);
-      final entitlement = PlusEntitlementService(
-        provider: _StaticPlusProvider(now),
-        cache: MemoryEntitlementCacheStore(),
-        now: () => now,
-      );
-      await entitlement.refresh(userId: 'u1');
-      final gate = FeatureAccessService(entitlementService: entitlement);
-      final failingPrefs = PreferencesService(
-        prefsProvider: () async => throw Exception('Disk full'),
-      );
+  testWidgets('ClockAppearanceSettingsScreen surfaces profile save failures', (
+    WidgetTester tester,
+  ) async {
+    final now = DateTime.utc(2026, 12, 22);
+    final entitlement = PlusEntitlementService(
+      provider: _StaticPlusProvider(now),
+      cache: MemoryEntitlementCacheStore(),
+      now: () => now,
+    );
+    await entitlement.refresh(userId: 'u1');
+    final gate = FeatureAccessService(entitlementService: entitlement);
+    final failingPrefs = PreferencesService(
+      prefsProvider: () async => throw Exception('Disk full'),
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ClockAppearanceSettingsScreen(
-            initialPreferences: const AppPreferences(),
-            onPreferencesChanged: (_) {},
-            featureAccessService: gate,
-            preferencesService: failingPrefs,
-          ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ClockAppearanceSettingsScreen(
+          initialPreferences: const AppPreferences(),
+          onPreferencesChanged: (_) {},
+          featureAccessService: gate,
+          preferencesService: failingPrefs,
         ),
-      );
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Save'), 200);
-      await tester.ensureVisible(find.text('Save').first);
-      await tester.tap(find.text('Save').first);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Failed Profile');
-      await tester.tap(find.text('Save').last);
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Save'), 200);
+    await tester.ensureVisible(find.text('Save').first);
+    await tester.tap(find.text('Save').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Failed Profile');
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
 
-      expect(find.text('Could not save profile'), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-      expect(find.text('Failed Profile'), findsNothing);
+    expect(find.text('Could not save profile'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Failed Profile'), findsNothing);
 
-      gate.dispose();
-      entitlement.dispose();
-    },
-  );
+    gate.dispose();
+    entitlement.dispose();
+  });
 }
 
 class _RevocablePlusProvider implements EntitlementProvider {
