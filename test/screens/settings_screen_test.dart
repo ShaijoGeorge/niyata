@@ -131,121 +131,132 @@ void main() {
     },
   );
 
-  testWidgets('SettingsScreen cycles clock format and toggles switches', (
-    WidgetTester tester,
-  ) async {
-    AppPreferences? latestPrefs;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SettingsScreen(
-          onPreferencesChanged: (prefs) => latestPrefs = prefs,
+  testWidgets(
+    'SettingsScreen opens Clock Format preview sheet and toggles switches',
+    (WidgetTester tester) async {
+      AppPreferences? latestPrefs;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            onPreferencesChanged: (prefs) => latestPrefs = prefs,
+          ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    await openSection(tester, 'Display & Behavior');
-    await tester.scrollUntilVisible(find.text('Clock Format'), 200);
-    await tester.pump();
-    expect(find.text('12-hour'), findsOneWidget);
-    await tester.tap(find.text('Clock Format'));
-    await tester.pump();
-    expect(latestPrefs?.clockFormat, ClockFormat.h24);
-    expect(find.text('24-hour'), findsOneWidget);
-
-    await tester.scrollUntilVisible(find.text('Show Milliseconds'), 200);
-    await tester.pump();
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Show Milliseconds'),
-          matching: find.byType(NiyataListTile),
+      await openSection(tester, 'Display & Behavior');
+      await tester.scrollUntilVisible(find.text('Clock Format'), 200);
+      await tester.pump();
+      expect(find.text('12-hour'), findsOneWidget);
+      await tester.tap(find.text('Clock Format'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NiyataSheet), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NiyataSheet),
+          matching: find.text('24H'),
         ),
-        matching: find.byType(NiyataSwitch),
-      ),
-    );
-    await tester.pump();
-    expect(latestPrefs?.showMilliseconds, isTrue);
-    expect(latestPrefs?.showSeconds, isTrue);
+      );
+      await tester.pump();
+      expect(latestPrefs?.clockFormat, ClockFormat.h24);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('24-hour'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Show Seconds'), -200);
-    await tester.pump();
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Show Seconds'),
-          matching: find.byType(NiyataListTile),
+      await tester.scrollUntilVisible(find.text('Show Milliseconds'), 200);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Show Milliseconds'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byType(NiyataSwitch),
         ),
-        matching: find.byType(NiyataSwitch),
-      ),
-    );
-    await tester.pump();
-    expect(latestPrefs?.showSeconds, isFalse);
-    expect(latestPrefs?.showMilliseconds, isFalse);
+      );
+      await tester.pump();
+      expect(latestPrefs?.showMilliseconds, isTrue);
+      expect(latestPrefs?.showSeconds, isTrue);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await openSection(tester, 'Focus & Timer');
-
-    await tester.scrollUntilVisible(find.text('Completion Sound'), 200);
-    await tester.pump();
-    await tester.ensureVisible(find.text('Completion Sound'));
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Completion Sound'),
-          matching: find.byType(NiyataListTile),
+      await tester.scrollUntilVisible(find.text('Show Seconds'), -200);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Show Seconds'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byType(NiyataSwitch),
         ),
-        matching: find.byType(NiyataSwitch),
-      ),
-    );
-    await tester.pump();
-    expect(latestPrefs?.soundEnabled, isFalse);
+      );
+      await tester.pump();
+      expect(latestPrefs?.showSeconds, isFalse);
+      expect(latestPrefs?.showMilliseconds, isFalse);
 
-    await tester.scrollUntilVisible(find.text('Completion Vibration'), 200);
-    await tester.pump();
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Completion Vibration'),
-          matching: find.byType(NiyataListTile),
-        ),
-        matching: find.byType(NiyataSwitch),
-      ),
-    );
-    await tester.pump();
-    expect(latestPrefs?.vibrationEnabled, isFalse);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openSection(tester, 'Focus & Timer');
 
-    await tester.scrollUntilVisible(find.text('Timer Alerts'), 200);
-    await tester.pump();
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Timer Alerts'),
-          matching: find.byType(NiyataListTile),
+      await tester.scrollUntilVisible(find.text('Completion Sound'), 200);
+      await tester.pump();
+      await tester.ensureVisible(find.text('Completion Sound'));
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Completion Sound'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byType(NiyataSwitch),
         ),
-        matching: find.byType(NiyataSwitch),
-      ),
-    );
-    await tester.pump();
-    expect(latestPrefs?.notificationsEnabled, isFalse);
+      );
+      await tester.pump();
+      expect(latestPrefs?.soundEnabled, isFalse);
 
-    await tester.scrollUntilVisible(find.text('Ongoing Countdown'), 200);
-    await tester.pump();
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Ongoing Countdown'),
-          matching: find.byType(NiyataListTile),
+      await tester.scrollUntilVisible(find.text('Completion Vibration'), 200);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Completion Vibration'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byType(NiyataSwitch),
         ),
-        matching: find.byType(NiyataSwitch),
-      ),
-    );
-    await tester.pump();
-    expect(latestPrefs?.ongoingNotificationEnabled, isFalse);
-    expect(latestPrefs?.vibrationEnabled, isFalse);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pump();
+      expect(latestPrefs?.vibrationEnabled, isFalse);
+
+      await tester.scrollUntilVisible(find.text('Timer Alerts'), 200);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Timer Alerts'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byType(NiyataSwitch),
+        ),
+      );
+      await tester.pump();
+      expect(latestPrefs?.notificationsEnabled, isFalse);
+
+      await tester.scrollUntilVisible(find.text('Ongoing Countdown'), 200);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Ongoing Countdown'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byType(NiyataSwitch),
+        ),
+      );
+      await tester.pump();
+      expect(latestPrefs?.ongoingNotificationEnabled, isFalse);
+      expect(latestPrefs?.vibrationEnabled, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('SettingsScreen locks orientation to portrait', (
     WidgetTester tester,
@@ -774,7 +785,7 @@ void main() {
 
       await openSection(tester, 'Clock Appearance');
       await tester.scrollUntilVisible(
-        find.text('Saved Appearance Profiles'),
+        find.text('SAVED APPEARANCE PROFILES'),
         200,
       );
       await tester.pump();
@@ -786,12 +797,12 @@ void main() {
       );
 
       // Open save dialog and verify empty-name validation.
-      final profilesCard = find.ancestor(
-        of: find.text('Saved Appearance Profiles'),
-        matching: find.byType(Container),
+      final headerRow = find.ancestor(
+        of: find.text('SAVED APPEARANCE PROFILES'),
+        matching: find.byType(SectionHeader),
       );
       await tester.tap(
-        find.descendant(of: profilesCard.first, matching: find.text('Save')),
+        find.descendant(of: headerRow, matching: find.text('Save')),
       );
       await tester.pumpAndSettle();
 
@@ -812,7 +823,9 @@ void main() {
       expect(find.text('ACTIVE'), findsOneWidget);
 
       // Rename profile preserves its appearance snapshot.
-      await tester.tap(find.byTooltip('Rename profile'));
+      await tester.tap(find.byTooltip('Profile actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rename profile'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Studio');
       await tester.tap(
@@ -858,7 +871,9 @@ void main() {
       expect(find.text('ACTIVE'), findsOneWidget);
 
       // Delete profile after confirmation keeps current appearance intact.
-      await tester.tap(find.byTooltip('Delete profile'));
+      await tester.tap(find.byTooltip('Profile actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete profile'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
@@ -917,11 +932,11 @@ void main() {
 
       await openSection(tester, 'Clock Appearance');
       await tester.scrollUntilVisible(
-        find.text('Saved Appearance Profiles (Plus)'),
+        find.text('SAVED APPEARANCE PROFILES (PLUS)'),
         200,
       );
       await tester.pump();
-      expect(find.text('Saved Appearance Profiles (Plus)'), findsOneWidget);
+      expect(find.text('SAVED APPEARANCE PROFILES (PLUS)'), findsOneWidget);
       expect(find.text('Minimal'), findsOneWidget);
 
       // Applying profile while locked shows the Plus prompt and does not alter appearance.
@@ -967,11 +982,11 @@ void main() {
       await entitlement.refresh(userId: 'user-plus');
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('Saved Appearance Profiles'),
+        find.text('SAVED APPEARANCE PROFILES'),
         200,
       );
       await tester.pump();
-      expect(find.text('Saved Appearance Profiles'), findsOneWidget);
+      expect(find.text('SAVED APPEARANCE PROFILES'), findsOneWidget);
       expect(find.text('Minimal'), findsOneWidget);
 
       // Unmount SettingsScreen and cancel FeatureAccessService's 72h expiry

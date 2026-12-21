@@ -1,4 +1,5 @@
 export 'components/empty_state.dart';
+export 'components/google_g_icon.dart';
 export 'components/loading_state.dart';
 export 'components/niyata_badge.dart';
 export 'components/niyata_button.dart';

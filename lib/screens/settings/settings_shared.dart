@@ -11,6 +11,7 @@ import '../../models/timer_state.dart';
 import '../../services/auth_service.dart';
 import '../../services/feature_access_service.dart';
 import '../../widgets/plus_lock_prompt.dart';
+import '../clock_screen.dart';
 import '../plus_overview_screen.dart';
 
 String formatClockFormatLabel(ClockFormat format) {
@@ -24,15 +25,171 @@ String formatClockFormatLabel(ClockFormat format) {
   }
 }
 
-String shortClockFormatBadge(ClockFormat format) {
-  switch (format) {
-    case ClockFormat.h12:
-      return '12H';
-    case ClockFormat.h12AmPm:
-      return '12H AM·PM';
-    case ClockFormat.h24:
-      return '24H';
-  }
+String shortClockFormatBadge(ClockFormat format, {bool? showSeconds}) {
+  final base = switch (format) {
+    ClockFormat.h12 => '12H',
+    ClockFormat.h12AmPm => '12H AM·PM',
+    ClockFormat.h24 => '24H',
+  };
+  if (showSeconds == true) return '$base · SEC';
+  return base;
+}
+
+/// Opens a compact sheet with a live clock preview for configuring Clock Format.
+Future<void> showClockFormatSheet({
+  required BuildContext context,
+  required AppPreferences initialPreferences,
+  required ValueChanged<AppPreferences> onPreferencesChanged,
+  required FeatureAccessService featureAccessService,
+}) {
+  var current = initialPreferences;
+
+  return NiyataSheet.show<void>(
+    context: context,
+    builder: (sheetContext) {
+      return StatefulBuilder(
+        builder: (context, setSheetState) {
+          final colors = NiyataColors.of(context);
+          final typography = NiyataTypography.of(context);
+          final spacing = NiyataSpacing.of(context);
+          final radii = NiyataRadii.of(context);
+
+          void apply(AppPreferences next) {
+            setSheetState(() => current = next);
+            onPreferencesChanged(next);
+          }
+
+          return NiyataSheet(
+            title: 'Clock Format',
+            subtitle: 'Preview updates immediately.',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Fixed-height live preview reusing the real ClockScreen renderer
+                Container(
+                  height: 112,
+                  decoration: BoxDecoration(
+                    color: colors.bgCanvas,
+                    borderRadius: radii.medium,
+                    border: NiyataStrokes.subtle(colors),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: SizedBox(
+                        width: 800,
+                        height: 450,
+                        child: ClockScreen(
+                          isPreview: true,
+                          previewTime: ClockScreen.defaultPreviewTime,
+                          previewPreferences: current,
+                          featureAccessService: featureAccessService,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: spacing.md),
+                // Fixed-geometry format selector cells
+                Row(
+                  children: [
+                    for (int i = 0; i < ClockFormat.values.length; i++) ...[
+                      if (i > 0) SizedBox(width: spacing.xs),
+                      Expanded(
+                        child: Builder(
+                          builder: (context) {
+                            final format = ClockFormat.values[i];
+                            final isSelected = current.clockFormat == format;
+                            final label = switch (format) {
+                              ClockFormat.h12 => '12H',
+                              ClockFormat.h12AmPm => '12H AM/PM',
+                              ClockFormat.h24 => '24H',
+                            };
+                            return NiyataPressable(
+                              haptic: NiyataHaptic.selection,
+                              onTap: () =>
+                                  apply(current.copyWith(clockFormat: format)),
+                              child: Container(
+                                height: 44,
+                                alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? colors.accentSolid
+                                      : colors.bgCanvas,
+                                  borderRadius: radii.small,
+                                  border: Border.fromBorderSide(
+                                    isSelected
+                                        ? BorderSide(color: colors.accentSolid)
+                                        : NiyataStrokes.subtleSide(colors),
+                                  ),
+                                ),
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: typography.monoSmall.copyWith(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: isSelected
+                                        ? colors.accentOnSolid
+                                        : colors.inkSecondary,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                SizedBox(height: spacing.md),
+                NiyataGroup(
+                  children: [
+                    NiyataListTile(
+                      title: 'Show Seconds',
+                      trailing: NiyataSwitch(
+                        value: current.showSeconds,
+                        onChanged: (value) => apply(
+                          current.copyWith(
+                            showSeconds: value,
+                            showMilliseconds: value
+                                ? current.showMilliseconds
+                                : false,
+                          ),
+                        ),
+                      ),
+                    ),
+                    NiyataListTile(
+                      title: 'Show Date',
+                      trailing: NiyataSwitch(
+                        value: current.showDate,
+                        onChanged: (value) =>
+                            apply(current.copyWith(showDate: value)),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: spacing.lg),
+                NiyataButton(
+                  label: 'Done',
+                  variant: NiyataButtonVariant.primary,
+                  expand: true,
+                  borderRadius: radii.pillRadius,
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
 }
 
 void openPlusOverviewScreen(
@@ -176,53 +333,80 @@ class SettingsChipSelectorCard<T> extends StatelessWidget {
             ],
           ),
           SizedBox(height: spacing.sm),
-          Wrap(
-            spacing: spacing.xs,
-            runSpacing: spacing.xs,
-            children: options.map((option) {
-              final isSelected = option == selected;
-              final locked = isLockedOf?.call(option) ?? false;
-              final label = locked
-                  ? '${labelOf(option)} (Plus)'
-                  : labelOf(option);
+          Column(
+            children: [
+              for (int row = 0; row < (options.length + 1) ~/ 2; row++) ...[
+                if (row > 0) SizedBox(height: spacing.xs),
+                Row(
+                  children: [
+                    for (int col = 0; col < 2; col++) ...[
+                      if (col == 1) SizedBox(width: spacing.xs),
+                      if (row * 2 + col < options.length)
+                        Expanded(
+                          child: Builder(
+                            builder: (context) {
+                              final option = options[row * 2 + col];
+                              final isSelected = option == selected;
+                              final locked = isLockedOf?.call(option) ?? false;
+                              final label = locked
+                                  ? '${labelOf(option)} (Plus)'
+                                  : labelOf(option);
 
-              return NiyataPressable(
-                haptic: NiyataHaptic.selection,
-                onTap: () => onSelected(option),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected ? colors.accentSolid : colors.bgCanvas,
-                    borderRadius: radii.small,
-                    border: Border.fromBorderSide(
-                      isSelected
-                          ? BorderSide(color: colors.accentSolid)
-                          : NiyataStrokes.subtleSide(colors),
-                    ),
-                  ),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontFamily: familyOf(option),
-                      fontVariations: AppTheme.weightVariations(
-                        isVariableOf(option),
-                        isSelected ? 600 : 400,
-                      ),
-                      fontSize: 12,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: isSelected
-                          ? colors.accentOnSolid
-                          : (locked ? colors.inkMuted : colors.inkSecondary),
-                    ),
-                  ),
+                              return NiyataPressable(
+                                haptic: NiyataHaptic.selection,
+                                onTap: () => onSelected(option),
+                                child: Container(
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? colors.accentSolid
+                                        : colors.bgCanvas,
+                                    borderRadius: radii.small,
+                                    border: Border.fromBorderSide(
+                                      isSelected
+                                          ? BorderSide(
+                                              color: colors.accentSolid,
+                                              width: NiyataStrokes.hairline,
+                                            )
+                                          : NiyataStrokes.subtleSide(colors),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: familyOf(option),
+                                      fontVariations: AppTheme.weightVariations(
+                                        isVariableOf(option),
+                                        500,
+                                      ),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: isSelected
+                                          ? colors.accentOnSolid
+                                          : (locked
+                                                ? colors.inkMuted
+                                                : colors.inkSecondary),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        )
+                      else
+                        const Expanded(child: SizedBox(height: 44)),
+                    ],
+                  ],
                 ),
-              );
-            }).toList(),
+              ],
+            ],
           ),
         ],
       ),

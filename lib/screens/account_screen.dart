@@ -149,6 +149,61 @@ class _AccountScreenState extends State<AccountScreen> {
     return source[0].toUpperCase();
   }
 
+  Widget _buildFeedbackBanner(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+
+    if (_errorMessage != null) {
+      return Padding(
+        padding: EdgeInsets.only(top: spacing.md),
+        child: NiyataCard(
+          strongBorder: true,
+          padding: EdgeInsets.all(spacing.sm),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline, size: 16, color: colors.inkPrimary),
+              SizedBox(width: spacing.xs),
+              Expanded(
+                child: Text(
+                  _errorMessage!,
+                  style: typography.bodySecondary.copyWith(
+                    color: colors.inkPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_infoMessage != null) {
+      return Padding(
+        padding: EdgeInsets.only(top: spacing.md),
+        child: NiyataCard(
+          tone: NiyataCardTone.surface1,
+          padding: EdgeInsets.all(spacing.sm),
+          child: Row(
+            children: [
+              Icon(
+                Icons.check_circle_outline,
+                size: 16,
+                color: colors.inkPrimary,
+              ),
+              SizedBox(width: spacing.xs),
+              Expanded(
+                child: Text(_infoMessage!, style: typography.bodySecondary),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
   Widget _buildSignedOutView(BuildContext context) {
     final colors = NiyataColors.of(context);
     final typography = NiyataTypography.of(context);
@@ -158,76 +213,109 @@ class _AccountScreenState extends State<AccountScreen> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Center(
-          child: Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colors.bgSurface1,
-              border: NiyataStrokes.strong(colors),
-            ),
-            child: Icon(
-              Icons.person_outline,
-              size: 28,
-              color: colors.inkPrimary,
-            ),
+        NiyataCard(
+          tone: NiyataCardTone.surface1,
+          padding: EdgeInsets.all(spacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: colors.bgSurface2,
+                      border: NiyataStrokes.strong(colors),
+                    ),
+                    child: Icon(
+                      Icons.person_outline,
+                      size: 22,
+                      color: colors.inkPrimary,
+                    ),
+                  ),
+                  SizedBox(width: spacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Account & Sync', style: typography.screenTitle),
+                        const SizedBox(height: 2),
+                        const NiyataBadge(
+                          label: 'OPTIONAL',
+                          tone: NiyataBadgeTone.outlined,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: spacing.md),
+              Text(
+                'Sign in only if you want to manage or restore account-linked Plus access. The clock and focus timer always work offline without an account.',
+                style: typography.bodySecondary,
+              ),
+            ],
           ),
-        ),
-        SizedBox(height: spacing.lg),
-        Text(
-          'Optional Niyata Account',
-          textAlign: TextAlign.center,
-          style: typography.screenTitle,
-        ),
-        SizedBox(height: spacing.xs),
-        Text(
-          'Sign in only if you want to manage or restore account-linked Plus access. The clock and focus timer always work without signing in.',
-          textAlign: TextAlign.center,
-          style: typography.bodySecondary,
         ),
         SizedBox(height: spacing.xl),
-        NiyataButton(
-          label: 'Continue with Google',
-          icon: Icons.login,
-          isLoading: isLoading,
-          expand: true,
-          borderRadius: radii.pillRadius,
-          onPressed: isLoading ? null : _continueWithGoogle,
-        ),
-        SizedBox(height: spacing.sm),
-        NiyataButton(
-          label: 'Continue with Email',
-          icon: Icons.mail_outline,
-          variant: NiyataButtonVariant.secondary,
-          expand: true,
-          borderRadius: radii.pillRadius,
-          onPressed: isLoading ? null : _continueWithEmail,
-        ),
-        if (_errorMessage != null) ...[
-          SizedBox(height: spacing.md),
-          NiyataCard(
-            strongBorder: true,
-            padding: EdgeInsets.all(spacing.sm),
-            child: Text(
-              _errorMessage!,
-              textAlign: TextAlign.center,
-              style: typography.bodySecondary.copyWith(
-                color: colors.inkPrimary,
-              ),
+        const SectionHeader(title: 'What an Account Enables'),
+        const NiyataGroup(
+          children: [
+            NiyataListTile(
+              icon: Icons.cloud_outlined,
+              title: 'Profile & Preset Sync',
+              subtitle: 'Keep appearance profiles and focus presets ready',
             ),
+            NiyataListTile(
+              icon: Icons.workspace_premium_outlined,
+              title: 'Niyata Plus Recovery',
+              subtitle: 'Verify and restore purchases across devices',
+            ),
+            NiyataListTile(
+              icon: Icons.shield_outlined,
+              title: 'Instant Identity Backup',
+              subtitle: 'Passwordless email OTP or Google sign-in',
+            ),
+          ],
+        ),
+        SizedBox(height: spacing.xl),
+        const SectionHeader(title: 'Sign In'),
+        NiyataCard(
+          tone: NiyataCardTone.surface1,
+          padding: EdgeInsets.all(spacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NiyataButton(
+                label: 'Continue with Google',
+                leading: const GoogleGIcon(size: 18),
+                isLoading: isLoading,
+                expand: true,
+                borderRadius: radii.pillRadius,
+                onPressed: isLoading ? null : _continueWithGoogle,
+              ),
+              SizedBox(height: spacing.sm),
+              NiyataButton(
+                label: 'Continue with Email',
+                icon: Icons.mail_outline,
+                variant: NiyataButtonVariant.secondary,
+                expand: true,
+                borderRadius: radii.pillRadius,
+                onPressed: isLoading ? null : _continueWithEmail,
+              ),
+            ],
           ),
-        ],
-        if (_infoMessage != null) ...[
-          SizedBox(height: spacing.md),
-          Text(
-            _infoMessage!,
-            textAlign: TextAlign.center,
-            style: typography.bodySecondary,
-          ),
-        ],
+        ),
+        _buildFeedbackBanner(context),
+        SizedBox(height: spacing.md),
+        Text(
+          'No ads or behavioural tracking. You can sign out at any time without losing local clock settings.',
+          textAlign: TextAlign.center,
+          style: typography.caption.copyWith(color: colors.inkMuted),
+        ),
       ],
     );
   }
@@ -243,15 +331,15 @@ class _AccountScreenState extends State<AccountScreen> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
       children: [
         NiyataCard(
           tone: NiyataCardTone.surface1,
+          padding: EdgeInsets.all(spacing.lg),
           child: Row(
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 56,
+                height: 56,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -276,16 +364,21 @@ class _AccountScreenState extends State<AccountScreen> {
                   children: [
                     Text(
                       hasName ? displayName : 'Signed in',
-                      style: typography.cardTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.screenTitle.copyWith(fontSize: 18),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       user.email ?? user.id,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: typography.bodySecondary,
                     ),
                   ],
                 ),
               ),
+              SizedBox(width: spacing.xs),
               NiyataBadge(
                 label: isPlus ? 'NIYATA PLUS' : 'FREE',
                 tone: isPlus ? NiyataBadgeTone.solid : NiyataBadgeTone.outlined,
@@ -293,41 +386,46 @@ class _AccountScreenState extends State<AccountScreen> {
             ],
           ),
         ),
-        SizedBox(height: spacing.lg),
-        const SectionHeader(title: 'Identity & Recovery'),
+        SizedBox(height: spacing.xl),
+        const SectionHeader(title: 'Sync & Entitlement'),
         NiyataGroup(
           children: [
-            NiyataListTile(
+            const NiyataListTile(
               icon: Icons.verified_user_outlined,
               title: 'Account Sync',
               subtitle: 'Used for identity and Plus access recovery',
               trailingValue: 'ACTIVE',
             ),
             NiyataListTile(
+              icon: Icons.workspace_premium_outlined,
+              title: 'Plan Status',
+              subtitle: isPlus
+                  ? 'Plus features unlocked on this account'
+                  : 'Free clock and timer always available',
+              trailingValue: isPlus ? 'PLUS' : 'FREE',
+            ),
+            NiyataListTile(
+              icon: Icons.restore,
+              title: 'Restore Purchases',
+              subtitle: 'Refresh entitlement verification from server',
+              trailingValue: 'LINKED',
+            ),
+          ],
+        ),
+        SizedBox(height: spacing.xl),
+        const SectionHeader(title: 'Account Management'),
+        NiyataGroup(
+          children: [
+            NiyataListTile(
               icon: Icons.delete_outline,
               title: 'Request account deletion',
+              subtitle: 'Remove profile and unlink installations',
               showChevron: true,
               onTap: isLoading ? null : _showDeleteAccountInfo,
             ),
           ],
         ),
-        if (_infoMessage != null) ...[
-          SizedBox(height: spacing.md),
-          Text(_infoMessage!, style: typography.bodySecondary),
-        ],
-        if (_errorMessage != null) ...[
-          SizedBox(height: spacing.md),
-          NiyataCard(
-            strongBorder: true,
-            padding: EdgeInsets.all(spacing.sm),
-            child: Text(
-              _errorMessage!,
-              style: typography.bodySecondary.copyWith(
-                color: colors.inkPrimary,
-              ),
-            ),
-          ),
-        ],
+        _buildFeedbackBanner(context),
         SizedBox(height: spacing.xl),
         NiyataButton(
           label: 'Sign out',
@@ -350,11 +448,12 @@ class _AccountScreenState extends State<AccountScreen> {
       backgroundColor: colors.bgCanvas,
       appBar: AppBar(title: const Text('Account')),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(spacing.xl),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.all(spacing.lg),
+          child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 460),
               child: user == null
                   ? _buildSignedOutView(context)
                   : _buildSignedInView(context, user),

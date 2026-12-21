@@ -109,74 +109,84 @@ class _SplashScreenState extends State<SplashScreen>
     return Scaffold(
       backgroundColor: colors.bgCanvas,
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: spacing.xxl,
-            vertical: spacing.xl,
-          ),
-          child: FadeTransition(
-            opacity: _fade,
-            child: ScaleTransition(
-              scale: _scale,
-              child: Column(
-                children: [
-                  const Spacer(flex: 3),
-                  Container(
-                    width: 112,
-                    height: 112,
-                    padding: EdgeInsets.all(spacing.lg),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.bgSurface1,
-                      border: NiyataStrokes.subtle(colors),
+        child: SizedBox.expand(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.xxl,
+              vertical: spacing.xl,
+            ),
+            child: FadeTransition(
+              opacity: _fade,
+              child: ScaleTransition(
+                scale: _scale,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Spacer(flex: 3),
+                    Container(
+                      width: 112,
+                      height: 112,
+                      padding: EdgeInsets.all(spacing.lg),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colors.bgSurface1,
+                        border: NiyataStrokes.subtle(colors),
+                      ),
+                      child: Image.asset(
+                        'assets/icon/splash_icon.png',
+                        fit: BoxFit.contain,
+                      ),
                     ),
-                    child: Image.asset(
-                      'assets/icon/splash_icon.png',
-                      fit: BoxFit.contain,
+                    SizedBox(height: spacing.xl),
+                    Text(
+                      'Niyata',
+                      textAlign: TextAlign.center,
+                      style: typography.displayLarge.copyWith(
+                        letterSpacing: -0.6,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: spacing.xl),
-                  Text(
-                    'Niyata',
-                    style: typography.displayLarge.copyWith(
-                      letterSpacing: -0.6,
+                    SizedBox(height: spacing.xs),
+                    Center(
+                      child: SizeTransition(
+                        sizeFactor: _hairlineReveal,
+                        axis: Axis.horizontal,
+                        alignment: Alignment.center,
+                        child: Container(
+                          width: 36,
+                          height: 1,
+                          color: colors.borderStrong,
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: spacing.xs),
-                  SizeTransition(
-                    sizeFactor: _hairlineReveal,
-                    axis: Axis.horizontal,
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: 36,
-                      height: 1,
-                      color: colors.borderStrong,
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      'STEADY, DISCIPLINED FOCUS',
+                      textAlign: TextAlign.center,
+                      style: typography.sectionLabel.copyWith(
+                        color: colors.inkSecondary,
+                        letterSpacing: 2.0,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: spacing.xs),
-                  Text(
-                    'STEADY, DISCIPLINED FOCUS',
-                    style: typography.sectionLabel.copyWith(
-                      color: colors.inkSecondary,
-                      letterSpacing: 2.0,
+                    const Spacer(flex: 4),
+                    Text(
+                      'Crafted by Shaijo George',
+                      textAlign: TextAlign.center,
+                      style: typography.caption.copyWith(
+                        color: colors.inkSecondary,
+                      ),
                     ),
-                  ),
-                  const Spacer(flex: 4),
-                  Text(
-                    'Crafted by Shaijo George',
-                    style: typography.caption.copyWith(
-                      color: colors.inkSecondary,
+                    SizedBox(height: spacing.xxs),
+                    Text(
+                      'v2.0.0',
+                      textAlign: TextAlign.center,
+                      style: typography.monoSmall.copyWith(
+                        fontSize: 11,
+                        color: colors.inkMuted,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: spacing.xxs),
-                  Text(
-                    'v2.0.0',
-                    style: typography.monoSmall.copyWith(
-                      fontSize: 11,
-                      color: colors.inkMuted,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

@@ -8,6 +8,7 @@ import 'package:niyata/app/app.dart';
 import 'package:niyata/app/app_theme.dart';
 import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/models/clock_appearance_profile.dart';
+import 'package:niyata/models/timer_state.dart';
 import 'package:niyata/screens/clock_screen.dart';
 import 'package:niyata/screens/rotation_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
@@ -1029,6 +1030,161 @@ void main() {
       expect(layer.opacity, 1.0);
 
       await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('SplashScreen centers content horizontally in portrait', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'seenTutorial': true});
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final viewportCenterX = 200.0;
+    expect(
+      (tester.getCenter(find.text('Niyata')).dx - viewportCenterX).abs(),
+      lessThan(1.0),
+    );
+    expect(
+      (tester.getCenter(find.text('STEADY, DISCIPLINED FOCUS')).dx -
+              viewportCenterX)
+          .abs(),
+      lessThan(1.0),
+    );
+    expect(
+      (tester.getCenter(find.text('Crafted by Shaijo George')).dx -
+              viewportCenterX)
+          .abs(),
+      lessThan(1.0),
+    );
+
+    // Let the minimum display delay complete cleanly before test teardown.
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('ClockScreen preview uses 1:59 PM (13:59) for 12h and 24h', (
+    WidgetTester tester,
+  ) async {
+    expect(ClockScreen.defaultPreviewTime.hour, 13);
+    expect(ClockScreen.defaultPreviewTime.minute, 59);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ClockScreen(
+          key: ValueKey('preview-12h'),
+          isPreview: true,
+          previewPreferences: AppPreferences(
+            clockFormat: ClockFormat.h12AmPm,
+            showSeconds: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining('1:59'), findsOneWidget);
+    expect(find.textContaining('PM'), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ClockScreen(
+          key: ValueKey('preview-24h'),
+          isPreview: true,
+          previewPreferences: AppPreferences(
+            clockFormat: ClockFormat.h24,
+            showSeconds: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining('13:59'), findsOneWidget);
+  });
+
+  testWidgets(
+    'OnboardingTour renders all 5 steps unclipped in landscape (844x390)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      SharedPreferences.setMockInitialValues({'seenTutorial': false});
+      await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(OnboardingTour), findsOneWidget);
+
+      for (int i = 1; i <= 5; i++) {
+        final counter = '${i.toString().padLeft(2, '0')} / 05';
+        expect(find.text(counter), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        if (i < 5) {
+          await tester.tap(find.text('Next'));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      // Step back once and verify counter updates cleanly.
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('04 / 05'), findsOneWidget);
+
+      // Verify full description text is laid out without truncation height.
+      final descFinder = find.textContaining('Customize focus and break');
+      expect(descFinder, findsOneWidget);
+      expect(tester.getSize(descFinder).height, greaterThanOrEqualTo(18));
+
+      // Skip dismisses the tour cleanly.
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OnboardingTour), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'OnboardingTour renders all 5 steps unclipped in portrait (390x844)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      SharedPreferences.setMockInitialValues({'seenTutorial': false});
+      await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(OnboardingTour), findsOneWidget);
+
+      for (int i = 1; i <= 5; i++) {
+        final counter = '${i.toString().padLeft(2, '0')} / 05';
+        expect(find.text(counter), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        if (i < 5) {
+          await tester.tap(find.text('Next'));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      // Final button reads 'Done' and closes the tour.
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OnboardingTour), findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
 }

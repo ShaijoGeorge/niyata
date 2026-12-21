@@ -103,6 +103,7 @@ void main() {
 
     // Cancellation should not surface an error banner.
     google.onSignIn = () async => null;
+    await tester.ensureVisible(find.text('Continue with Google'));
     await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
     expect(find.text('Sign-in was cancelled.'), findsNothing);
@@ -113,12 +114,14 @@ void main() {
     supabase.onGoogleSignIn = () async {
       throw const AuthException('Provider unavailable');
     };
+    await tester.ensureVisible(find.text('Continue with Google'));
     await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
     expect(find.text('Provider unavailable'), findsOneWidget);
 
     // Successful sign-in shows account view.
     supabase.onGoogleSignIn = () async => user;
+    await tester.ensureVisible(find.text('Continue with Google'));
     await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
     expect(find.text('Niyata User'), findsOneWidget);
@@ -146,6 +149,7 @@ void main() {
       );
 
       // Account deletion dialog shows info without signing out.
+      await tester.ensureVisible(find.text('Request account deletion'));
       await tester.tap(find.text('Request account deletion'));
       await tester.pumpAndSettle();
       expect(find.text('Account deletion'), findsOneWidget);
@@ -154,6 +158,7 @@ void main() {
       expect(authService.isAuthenticated, isTrue);
 
       // Sign out confirmation returns to signed-out view.
+      await tester.ensureVisible(find.text('Sign out'));
       await tester.tap(find.text('Sign out'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sign out').last);
@@ -162,6 +167,7 @@ void main() {
       expect(find.text('Continue with Google'), findsOneWidget);
 
       // Continue with Email navigates to EmailOtpScreen.
+      await tester.ensureVisible(find.text('Continue with Email'));
       await tester.tap(find.text('Continue with Email'));
       await tester.pumpAndSettle();
       expect(find.byType(EmailOtpScreen), findsOneWidget);
