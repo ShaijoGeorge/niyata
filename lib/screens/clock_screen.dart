@@ -28,7 +28,15 @@ import 'settings_screen.dart';
 class ClockScreen extends StatefulWidget {
   /// Standardised preview timestamp (1:59 PM / 13:59) so 12h vs 24h formats
   /// are immediately distinguishable across every preview in the app.
-  static final DateTime defaultPreviewTime = DateTime(2026, 1, 1, 13, 59, 42, 385);
+  static final DateTime defaultPreviewTime = DateTime(
+    2026,
+    1,
+    1,
+    13,
+    59,
+    42,
+    385,
+  );
 
   final bool startTourOnLaunch;
   final AuthService? authService;
