@@ -402,10 +402,10 @@ void main() {
           updatedAt: now,
         );
 
-        await failingService.saveFocusPresets([preset]);
-        await failingService.saveFocusPreset(preset);
-        await failingService.deleteFocusPreset('p1');
-        await failingService.saveSelectedFocusPresetId('p1');
+        expect(await failingService.saveFocusPresets([preset]), isFalse);
+        expect(await failingService.saveFocusPreset(preset), isFalse);
+        expect(await failingService.deleteFocusPreset('p1'), isFalse);
+        expect(await failingService.saveSelectedFocusPresetId('p1'), isFalse);
       },
     );
   });
@@ -583,10 +583,10 @@ void main() {
           updatedAt: now,
         );
 
-        await failingService.saveFocusPresets([preset]);
-        await failingService.saveFocusPreset(preset);
-        await failingService.deleteFocusPreset('p1');
-        await failingService.saveSelectedFocusPresetId('p1');
+        expect(await failingService.saveFocusPresets([preset]), isFalse);
+        expect(await failingService.saveFocusPreset(preset), isFalse);
+        expect(await failingService.deleteFocusPreset('p1'), isFalse);
+        expect(await failingService.saveSelectedFocusPresetId('p1'), isFalse);
       },
     );
   });
@@ -740,10 +740,13 @@ void main() {
         );
         expect(await failing.loadClockAppearanceProfiles(), isEmpty);
         expect(await failing.loadSelectedClockAppearanceProfileId(), isNull);
-        await failing.saveClockAppearanceProfiles([valid]);
-        await failing.saveClockAppearanceProfile(valid);
-        await failing.deleteClockAppearanceProfile(valid.id);
-        await failing.saveSelectedClockAppearanceProfileId(valid.id);
+        expect(await failing.saveClockAppearanceProfiles([valid]), isFalse);
+        expect(await failing.saveClockAppearanceProfile(valid), isFalse);
+        expect(await failing.deleteClockAppearanceProfile(valid.id), isFalse);
+        expect(
+          await failing.saveSelectedClockAppearanceProfileId(valid.id),
+          isFalse,
+        );
       },
     );
   });
