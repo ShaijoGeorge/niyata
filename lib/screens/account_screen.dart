@@ -163,17 +163,17 @@ class _AccountScreenState extends State<AccountScreen> {
 
     final statusLabel = user == null
         ? 'LOCAL · GUEST'
-        : (isPlus ? 'PLUS · ACTIVE' : 'FREE · SYNCED');
+        : (isPlus ? 'PLUS · ACTIVE' : 'FREE · LINKED');
 
     final displayName = user?.displayName?.trim();
     final hasName = displayName != null && displayName.isNotEmpty;
     final headline = user == null
-        ? 'Sync Your Instrument'
+        ? 'Link Your Account'
         : (hasName
               ? displayName
               : (user.email?.split('@').first ?? 'Signed in'));
     final subtitle = user == null
-        ? 'Optional account for cloud sync and Niyata Plus recovery.'
+        ? 'Optional account for Niyata Plus verification and recovery.'
         : (user.email ?? user.id);
 
     return NiyataCard(
@@ -398,10 +398,11 @@ class _AccountScreenState extends State<AccountScreen> {
           children: [
             _buildSpecRow(
               context,
-              icon: NiyataIcons.cloud,
-              title: 'Cloud Sync',
-              subtitle: 'Appearance profiles and focus presets ready',
-              showCheck: true,
+              icon: NiyataIcons.bookmark,
+              title: 'Device-Local Configurations',
+              subtitle:
+                  'Appearance profiles & focus presets stay on this device (cloud sync not yet supported)',
+              trailingValue: 'LOCAL',
             ),
             _buildSpecRow(
               context,
@@ -434,7 +435,7 @@ class _AccountScreenState extends State<AccountScreen> {
       children: [
         _buildHeroCard(context, user),
         SizedBox(height: spacing.xl),
-        const SectionHeader(title: 'Sync & Entitlement'),
+        const SectionHeader(title: 'Account & Entitlement'),
         NiyataGroup(
           children: [
             NiyataListTile(
@@ -446,10 +447,11 @@ class _AccountScreenState extends State<AccountScreen> {
               trailingValue: isPlus ? 'PLUS' : 'FREE',
             ),
             const NiyataListTile(
-              icon: NiyataIcons.shieldCheck,
-              title: 'Cloud Sync',
-              subtitle: 'Used for identity and Plus access recovery',
-              trailingValue: 'ACTIVE',
+              icon: NiyataIcons.bookmark,
+              title: 'Saved Profiles & Presets',
+              subtitle:
+                  'Stored locally on this device (cloud sync not yet supported)',
+              trailingValue: 'LOCAL',
             ),
             const NiyataListTile(
               icon: NiyataIcons.restore,
@@ -521,7 +523,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
-                    'No ads or tracking. Signing in does not alter local clock settings.',
+                    'No ads. Anonymous usage metrics can be turned off in Privacy & Account. Signing in does not alter local clock settings.',
                     textAlign: TextAlign.center,
                     style: typography.caption.copyWith(
                       fontSize: 11,
