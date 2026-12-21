@@ -108,8 +108,20 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
       _showLock(PlusFeature.savedFocusPresets);
       return;
     }
+    final saved = await widget.preferencesService.saveSelectedFocusPresetId(
+      preset.id,
+    );
+    if (!mounted) return;
+    if (!saved) {
+      await showSettingsStorageErrorDialog(
+        context,
+        title: 'Could not select preset',
+        message:
+            'Your preset selection could not be saved to device storage. Please try again.',
+      );
+      return;
+    }
     setState(() => _selectedPresetId = preset.id);
-    await widget.preferencesService.saveSelectedFocusPresetId(preset.id);
     _update(
       _prefs.copyWith(
         focusDurationMinutes: preset.focusMinutes,
@@ -135,7 +147,18 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
     );
     if (saved == null || !mounted) return;
 
-    await widget.preferencesService.saveFocusPreset(saved);
+    final persisted = await widget.preferencesService.saveFocusPreset(saved);
+    if (!mounted) return;
+    if (!persisted) {
+      await showSettingsStorageErrorDialog(
+        context,
+        title: 'Could not save preset',
+        message:
+            'Your focus preset could not be saved to device storage. Please try again.',
+      );
+      return;
+    }
+
     final updated = List<FocusPreset>.from(_presets);
     final idx = updated.indexWhere((p) => p.id == saved.id);
     if (idx >= 0) {
@@ -143,7 +166,6 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
     } else {
       updated.add(saved);
     }
-    if (!mounted) return;
 
     setState(() => _presets = updated);
 
@@ -180,8 +202,19 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    await widget.preferencesService.deleteFocusPreset(preset.id);
+    final deleted = await widget.preferencesService.deleteFocusPreset(
+      preset.id,
+    );
     if (!mounted) return;
+    if (!deleted) {
+      await showSettingsStorageErrorDialog(
+        context,
+        title: 'Could not delete preset',
+        message:
+            'Your focus preset could not be removed from device storage. Please try again.',
+      );
+      return;
+    }
 
     setState(() {
       _presets = _presets.where((p) => p.id != preset.id).toList();

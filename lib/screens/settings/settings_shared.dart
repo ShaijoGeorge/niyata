@@ -252,6 +252,29 @@ void showSettingsPlusLockPrompt(
   );
 }
 
+/// Surfaces a clear error dialog when saving or deleting settings data fails.
+Future<void> showSettingsStorageErrorDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) {
+  return NiyataDialog.show<void>(
+    context: context,
+    builder: (dialogContext) => NiyataDialog(
+      icon: NiyataIcons.error,
+      title: title,
+      message: message,
+      actions: [
+        NiyataButton(
+          label: 'Close',
+          variant: NiyataButtonVariant.primary,
+          onPressed: () => Navigator.of(dialogContext).pop(),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Precision monochrome stepper for numeric duration controls.
 class SettingsStepper extends StatelessWidget {
   final String label;

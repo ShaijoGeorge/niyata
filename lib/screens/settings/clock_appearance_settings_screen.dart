@@ -121,12 +121,21 @@ class _ClockAppearanceSettingsScreenState
       _showLock(PlusFeature.savedClockProfiles);
       return;
     }
+    final savedSelection = await widget.preferencesService
+        .saveSelectedClockAppearanceProfileId(profile.id);
+    if (!mounted) return;
+    if (!savedSelection) {
+      await showSettingsStorageErrorDialog(
+        context,
+        title: 'Could not select profile',
+        message:
+            'Your appearance profile selection could not be saved to device storage. Please try again.',
+      );
+      return;
+    }
     final next = profile.appearance.applyTo(_prefs);
     setState(() => _selectedAppearanceProfileId = profile.id);
     _update(next);
-    await widget.preferencesService.saveSelectedClockAppearanceProfileId(
-      profile.id,
-    );
   }
 
   Future<void> _updateAppearanceProfileFromCurrent(
@@ -141,16 +150,28 @@ class _ClockAppearanceSettingsScreenState
     final updated = profile.copyWith(
       appearance: ClockAppearanceSnapshot.fromPreferences(_prefs),
     );
-    await widget.preferencesService.saveClockAppearanceProfile(updated);
-    await widget.preferencesService.saveSelectedClockAppearanceProfileId(
-      updated.id,
-    );
+    final persisted = await widget.preferencesService
+        .saveClockAppearanceProfile(updated);
+    if (!mounted) return;
+    if (!persisted) {
+      await showSettingsStorageErrorDialog(
+        context,
+        title: 'Could not update profile',
+        message:
+            'Your appearance profile could not be saved to device storage. Please try again.',
+      );
+      return;
+    }
+    final savedSelection = await widget.preferencesService
+        .saveSelectedClockAppearanceProfileId(updated.id);
     if (!mounted) return;
     setState(() {
       _appearanceProfiles = _appearanceProfiles
           .map((p) => p.id == updated.id ? updated : p)
           .toList();
-      _selectedAppearanceProfileId = updated.id;
+      if (savedSelection) {
+        _selectedAppearanceProfileId = updated.id;
+      }
     });
   }
 
@@ -173,13 +194,28 @@ class _ClockAppearanceSettingsScreenState
     );
     if (saved == null || !mounted) return;
 
-    await widget.preferencesService.saveClockAppearanceProfile(saved);
-    if (renaming == null) {
-      await widget.preferencesService.saveSelectedClockAppearanceProfileId(
-        saved.id,
-      );
-    }
+    final persisted = await widget.preferencesService
+        .saveClockAppearanceProfile(saved);
     if (!mounted) return;
+    if (!persisted) {
+      await showSettingsStorageErrorDialog(
+        context,
+        title: renaming != null
+            ? 'Could not rename profile'
+            : 'Could not save profile',
+        message:
+            'Your appearance profile could not be saved to device storage. Please try again.',
+      );
+      return;
+    }
+
+    var savedSelection = false;
+    if (renaming == null) {
+      savedSelection = await widget.preferencesService
+          .saveSelectedClockAppearanceProfileId(saved.id);
+      if (!mounted) return;
+    }
+
     setState(() {
       if (renaming != null) {
         _appearanceProfiles = _appearanceProfiles
@@ -187,7 +223,9 @@ class _ClockAppearanceSettingsScreenState
             .toList();
       } else {
         _appearanceProfiles = [..._appearanceProfiles, saved];
-        _selectedAppearanceProfileId = saved.id;
+        if (savedSelection) {
+          _selectedAppearanceProfileId = saved.id;
+        }
       }
     });
   }
@@ -224,8 +262,18 @@ class _ClockAppearanceSettingsScreenState
     );
     if (confirmed != true || !mounted) return;
 
-    await widget.preferencesService.deleteClockAppearanceProfile(profile.id);
+    final deleted = await widget.preferencesService
+        .deleteClockAppearanceProfile(profile.id);
     if (!mounted) return;
+    if (!deleted) {
+      await showSettingsStorageErrorDialog(
+        context,
+        title: 'Could not delete profile',
+        message:
+            'Your appearance profile could not be removed from device storage. Please try again.',
+      );
+      return;
+    }
     setState(() {
       _appearanceProfiles = _appearanceProfiles
           .where((p) => p.id != profile.id)
