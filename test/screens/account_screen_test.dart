@@ -159,8 +159,12 @@ void main() {
       await tester.tap(find.text('Request account deletion'));
       await tester.pumpAndSettle();
       expect(find.text('Account deletion'), findsOneWidget);
+      expect(find.text('Email Support'), findsOneWidget);
+      expect(find.textContaining('niyataappsupport@gmail.com'), findsOneWidget);
+      await tester.ensureVisible(find.text('Close'));
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
+      expect(find.text('Account deletion'), findsNothing);
       expect(authService.isAuthenticated, isTrue);
 
       // Sign out confirmation returns to signed-out view.
