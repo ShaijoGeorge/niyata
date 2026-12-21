@@ -357,20 +357,23 @@ class PreferencesService {
   }
 
   /// Persists the full list of focus presets without touching other keys.
-  Future<void> saveFocusPresets(List<FocusPreset> presets) {
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> saveFocusPresets(List<FocusPreset> presets) {
     return _enqueueWrite(() async {
       try {
         final prefs = await _prefsProvider();
         final encoded = jsonEncode(presets.map((p) => p.toJson()).toList());
-        await prefs.setString(_focusPresetsKey, encoded);
+        return await prefs.setString(_focusPresetsKey, encoded);
       } catch (e) {
         debugPrint('Failed to save focus presets: $e');
+        return false;
       }
     });
   }
 
   /// Inserts or updates a single focus preset by ID.
-  Future<void> saveFocusPreset(FocusPreset preset) {
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> saveFocusPreset(FocusPreset preset) {
     return _enqueueWrite(() async {
       try {
         final prefs = await _prefsProvider();
@@ -384,28 +387,33 @@ class PreferencesService {
           current.add(preset);
         }
         final encoded = jsonEncode(current.map((p) => p.toJson()).toList());
-        await prefs.setString(_focusPresetsKey, encoded);
+        return await prefs.setString(_focusPresetsKey, encoded);
       } catch (e) {
         debugPrint('Failed to save focus preset: $e');
+        return false;
       }
     });
   }
 
   /// Deletes a saved focus preset and clears selection if it was active.
-  Future<void> deleteFocusPreset(String presetId) {
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> deleteFocusPreset(String presetId) {
     return _enqueueWrite(() async {
       try {
         final prefs = await _prefsProvider();
         final current = _decodeFocusPresets(prefs.getString(_focusPresetsKey));
         final updated = current.where((p) => p.id != presetId).toList();
         final encoded = jsonEncode(updated.map((p) => p.toJson()).toList());
-        await prefs.setString(_focusPresetsKey, encoded);
+        final saved = await prefs.setString(_focusPresetsKey, encoded);
+        if (!saved) return false;
 
         if (prefs.getString(_selectedFocusPresetIdKey) == presetId) {
           await prefs.remove(_selectedFocusPresetIdKey);
         }
+        return true;
       } catch (e) {
         debugPrint('Failed to delete focus preset: $e');
+        return false;
       }
     });
   }
@@ -425,17 +433,22 @@ class PreferencesService {
   }
 
   /// Persists or clears the selected focus preset ID.
-  Future<void> saveSelectedFocusPresetId(String? presetId) {
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> saveSelectedFocusPresetId(String? presetId) {
     return _enqueueWrite(() async {
       try {
         final prefs = await _prefsProvider();
         if (presetId == null || presetId.trim().isEmpty) {
-          await prefs.remove(_selectedFocusPresetIdKey);
+          return await prefs.remove(_selectedFocusPresetIdKey);
         } else {
-          await prefs.setString(_selectedFocusPresetIdKey, presetId.trim());
+          return await prefs.setString(
+            _selectedFocusPresetIdKey,
+            presetId.trim(),
+          );
         }
       } catch (e) {
         debugPrint('Failed to save selected focus preset id: $e');
+        return false;
       }
     });
   }
@@ -475,22 +488,25 @@ class PreferencesService {
   }
 
   /// Persists the full list of clock appearance profiles.
-  Future<void> saveClockAppearanceProfiles(
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> saveClockAppearanceProfiles(
     List<ClockAppearanceProfile> profiles,
   ) {
     return _enqueueWrite(() async {
       try {
         final prefs = await _prefsProvider();
         final encoded = jsonEncode(profiles.map((p) => p.toJson()).toList());
-        await prefs.setString(_clockAppearanceProfilesKey, encoded);
+        return await prefs.setString(_clockAppearanceProfilesKey, encoded);
       } catch (e) {
         debugPrint('Failed to save clock appearance profiles: $e');
+        return false;
       }
     });
   }
 
   /// Inserts or updates a single clock appearance profile by ID.
-  Future<void> saveClockAppearanceProfile(ClockAppearanceProfile profile) {
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> saveClockAppearanceProfile(ClockAppearanceProfile profile) {
     return _enqueueWrite(() async {
       try {
         final prefs = await _prefsProvider();
@@ -506,15 +522,17 @@ class PreferencesService {
           current.add(profile);
         }
         final encoded = jsonEncode(current.map((p) => p.toJson()).toList());
-        await prefs.setString(_clockAppearanceProfilesKey, encoded);
+        return await prefs.setString(_clockAppearanceProfilesKey, encoded);
       } catch (e) {
         debugPrint('Failed to save clock appearance profile: $e');
+        return false;
       }
     });
   }
 
   /// Deletes a saved appearance profile and clears selection if it was active.
-  Future<void> deleteClockAppearanceProfile(String profileId) {
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> deleteClockAppearanceProfile(String profileId) {
     return _enqueueWrite(() async {
       try {
         final prefs = await _prefsProvider();
@@ -523,13 +541,19 @@ class PreferencesService {
         );
         final updated = current.where((p) => p.id != profileId).toList();
         final encoded = jsonEncode(updated.map((p) => p.toJson()).toList());
-        await prefs.setString(_clockAppearanceProfilesKey, encoded);
+        final saved = await prefs.setString(
+          _clockAppearanceProfilesKey,
+          encoded,
+        );
+        if (!saved) return false;
 
         if (prefs.get(_selectedClockAppearanceProfileIdKey) == profileId) {
           await prefs.remove(_selectedClockAppearanceProfileIdKey);
         }
+        return true;
       } catch (e) {
         debugPrint('Failed to delete clock appearance profile: $e');
+        return false;
       }
     });
   }
@@ -549,20 +573,22 @@ class PreferencesService {
   }
 
   /// Persists or clears the selected clock appearance profile ID.
-  Future<void> saveSelectedClockAppearanceProfileId(String? profileId) {
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> saveSelectedClockAppearanceProfileId(String? profileId) {
     return _enqueueWrite(() async {
       try {
         final prefs = await _prefsProvider();
         if (profileId == null || profileId.trim().isEmpty) {
-          await prefs.remove(_selectedClockAppearanceProfileIdKey);
+          return await prefs.remove(_selectedClockAppearanceProfileIdKey);
         } else {
-          await prefs.setString(
+          return await prefs.setString(
             _selectedClockAppearanceProfileIdKey,
             profileId.trim(),
           );
         }
       } catch (e) {
         debugPrint('Failed to save selected clock appearance profile id: $e');
+        return false;
       }
     });
   }
