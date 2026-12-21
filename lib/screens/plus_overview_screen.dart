@@ -660,7 +660,8 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
             _specRow(
               context,
               title: 'Core Clock & Pomodoro Timer',
-              subtitle: 'Inter font, Classic layout, offline focus & break',
+              subtitle:
+                  'Inter clock & app fonts, Classic layout, standard date, seconds, 100% scale, offline focus & break',
               inFree: true,
             ),
             for (final info in PlusFeatureInfo.all)
@@ -901,7 +902,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
             _buildAccountSection(context),
             SizedBox(height: spacing.lg),
             Text(
-              'Clock font, scale, layout, date and seconds visibility, manual focus and break durations, and the Pomodoro timer always remain free and work offline.',
+              'Included free and offline: Inter clock font, app fonts, Classic layout, standard date format, seconds toggle, 100% scale, and manual focus & break durations. Plus unlocks additional clock fonts, layouts, date formats, milliseconds, custom scale (60%–150%), hiding the wordmark, and saved presets/profiles.',
               style: typography.caption,
             ),
           ],

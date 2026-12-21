@@ -49,7 +49,7 @@ class PlusFeatureInfo {
     PlusFeatureInfo(
       feature: PlusFeature.millisecondsDisplay,
       title: 'Milliseconds Display',
-      description: 'Show centiseconds alongside hours, minutes, and seconds.',
+      description: 'Show milliseconds alongside hours, minutes, and seconds.',
       lockMessage:
           'Display milliseconds alongside seconds on the clock screen.',
       icon: NiyataIcons.speed,
