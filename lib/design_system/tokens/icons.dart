@@ -39,6 +39,8 @@ abstract final class NiyataIcons {
   static const IconData reset = PhosphorIconsRegular.arrowCounterClockwise;
   static const IconData error = PhosphorIconsRegular.warningCircle;
   static const IconData lock = PhosphorIconsFill.lockSimple;
+  static const IconData document = PhosphorIconsRegular.fileText;
+  static const IconData copy = PhosphorIconsRegular.copy;
 
   // Account, sync & membership
   static const IconData user = PhosphorIconsRegular.user;
