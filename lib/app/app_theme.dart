@@ -1,22 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/theme/niyata_design_theme.dart';
 import '../models/app_preferences.dart';
 
-/// Centralized dark monochrome theme and typography for Niyata.
+/// Centralized dark monochrome theme and clock typography for Niyata.
 class AppTheme {
   AppTheme._();
 
-  static const Color background = Colors.black;
-  static const Color surface = Color(0xFF121212);
-  static const Color surfaceBorder = Colors.white12;
+  static const Color background = Color(0xFF000000);
+  static const Color surface = Color(0xFF0D0D0D);
+  static const Color surfaceBorder = Color(0x14FFFFFF);
 
-  static const Color primaryText = Colors.white;
-  static const Color secondaryText = Colors.white70;
-  static const Color subtleText = Colors.white54;
-  static const Color mutedText = Colors.white38;
-  static const Color footerText = Colors.white38;
+  static const Color primaryText = Color(0xFFF2F2F2);
+  static const Color secondaryText = Color(0xFF9A9A9A);
+  static const Color subtleText = Color(0xFF9A9A9A);
+  static const Color mutedText = Color(0xFF5A5A5A);
+  static const Color footerText = Color(0xFF5A5A5A);
 
-  static const double controlIconSize = 26.0;
+  static const double controlIconSize = 24.0;
   static const double minTouchTarget = 48.0;
 
   /// Reactive notifier for the user-selected application UI font.
@@ -33,32 +34,11 @@ class AppTheme {
   static ThemeData get themeData => buildThemeData(appFontNotifier.value);
 
   static ThemeData buildThemeData(AppFont appFont) {
-    final baseTheme = ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: background,
-      fontFamily: appFont.fontFamily,
-      useMaterial3: true,
-      colorScheme: const ColorScheme.dark(
-        surface: surface,
-        primary: primaryText,
-        secondary: secondaryText,
-      ),
-      iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          foregroundColor: mutedText,
-          iconSize: controlIconSize,
-          minimumSize: const Size(minTouchTarget, minTouchTarget),
-        ),
-      ),
-    );
-    if (!appFont.isVariable) return baseTheme;
-    return baseTheme.copyWith(
-      textTheme: baseTheme.textTheme.apply(fontFamily: appFont.fontFamily),
-    );
+    return NiyataDesignTheme.buildThemeData(appFont: appFont);
   }
 
   static TextStyle displayTextStyle({
-    Color color = primaryText,
+    Color color = Colors.white,
     ClockFont clockFont = ClockFont.inter,
   }) {
     final isDigital = clockFont == ClockFont.digital7;
@@ -74,7 +54,7 @@ class AppTheme {
   }
 
   static TextStyle periodTextStyle({
-    Color color = secondaryText,
+    Color color = Colors.white70,
     ClockFont clockFont = ClockFont.inter,
   }) {
     final isDigital = clockFont == ClockFont.digital7;
@@ -90,7 +70,7 @@ class AppTheme {
   }
 
   static TextStyle get dateTextStyle => TextStyle(
-    color: mutedText,
+    color: Colors.white38,
     fontSize: 14,
     fontWeight: FontWeight.w500,
     fontVariations: weightVariations(appFontNotifier.value.isVariable, 500),

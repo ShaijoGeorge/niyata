@@ -2,126 +2,127 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/app_preferences.dart';
 import '../tokens/colors.dart';
+import '../tokens/motion.dart';
 import '../tokens/radii.dart';
+import '../tokens/spacing.dart';
+import '../tokens/strokes.dart';
 import '../tokens/typography.dart';
 
-/// Isolated NIYATA design-system theme builder for redesigned routes and
-/// the standalone showcase.
+/// Monochrome horological theme builder for NIYATA.
 ///
-/// Does not modify or replace [AppTheme] or protected clock/Pomodoro screens.
+/// Wires [NiyataColors], [NiyataTypography], [NiyataSpacing], [NiyataRadii],
+/// and [NiyataMotion] as [ThemeExtension]s and disables Material ripples and
+/// M3 tonal tinting globally.
 class NiyataDesignTheme {
   NiyataDesignTheme._();
 
-  static ThemeData buildThemeData({AppFont appFont = AppFont.inter}) {
-    final typography = NiyataTypography(appFont: appFont);
+  static ThemeData buildThemeData({
+    AppFont appFont = AppFont.inter,
+    Brightness brightness = Brightness.dark,
+  }) {
+    final colors = brightness == Brightness.dark
+        ? NiyataColors.dark()
+        : NiyataColors.light();
+    final typography = NiyataTypography(appFont: appFont, colors: colors);
+    const spacing = NiyataSpacing.standard;
+    const radii = NiyataRadii.standard;
+    const motion = NiyataMotion.standard;
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: brightness,
       fontFamily: typography.fontFamily,
-      scaffoldBackgroundColor: NiyataColors.background,
-      colorScheme: const ColorScheme.dark(
-        surface: NiyataColors.elevatedBackground,
-        primary: NiyataColors.textPrimary,
-        onPrimary: NiyataColors.textOnLight,
-        secondary: NiyataColors.textSecondary,
-        onSecondary: NiyataColors.textOnLight,
-        error: NiyataColors.error,
-        onError: NiyataColors.textOnLight,
-        outline: NiyataColors.borderSubtle,
+      scaffoldBackgroundColor: colors.bgCanvas,
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      focusColor: Colors.transparent,
+      colorScheme: ColorScheme(
+        brightness: brightness,
+        primary: colors.accentSolid,
+        onPrimary: colors.accentOnSolid,
+        secondary: colors.inkSecondary,
+        onSecondary: colors.accentOnSolid,
+        error: colors.inkPrimary,
+        onError: colors.accentOnSolid,
+        surface: colors.bgSurface1,
+        onSurface: colors.inkPrimary,
+        outline: colors.borderSubtle,
+        surfaceTint: Colors.transparent,
       ),
       textTheme: typography.toTextTheme(),
       appBarTheme: AppBarTheme(
-        backgroundColor: NiyataColors.background,
-        foregroundColor: NiyataColors.textPrimary,
+        backgroundColor: colors.bgCanvas,
+        foregroundColor: colors.inkPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: typography.screenTitle,
+        iconTheme: IconThemeData(color: colors.inkPrimary, size: 22),
       ),
-      dividerTheme: const DividerThemeData(
-        color: NiyataColors.borderSubtle,
-        thickness: 1,
+      cardTheme: CardThemeData(
+        color: colors.bgSurface1,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: radii.card,
+          side: NiyataStrokes.subtleSide(colors),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: colors.borderSubtle,
+        thickness: NiyataStrokes.hairline,
         space: 1,
       ),
-      switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) {
-            return NiyataColors.textDisabled;
-          }
-          return states.contains(WidgetState.selected)
-              ? NiyataColors.textOnLight
-              : NiyataColors.textSecondary;
-        }),
-        trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) {
-            return NiyataColors.disabledSurface;
-          }
-          return states.contains(WidgetState.selected)
-              ? NiyataColors.textPrimary
-              : NiyataColors.glassFillSubtle;
-        }),
-        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-          return states.contains(WidgetState.selected)
-              ? Colors.transparent
-              : NiyataColors.borderElevated;
-        }),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: colors.inkSecondary,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          minimumSize: Size(spacing.minTouchTarget, spacing.minTouchTarget),
+        ),
       ),
-      sliderTheme: SliderThemeData(
-        trackHeight: 3.0,
-        activeTrackColor: NiyataColors.textPrimary,
-        inactiveTrackColor: NiyataColors.borderElevated,
-        thumbColor: NiyataColors.textPrimary,
-        overlayColor: NiyataColors.glassFillElevated,
-        disabledActiveTrackColor: NiyataColors.textDisabled,
-        disabledInactiveTrackColor: NiyataColors.disabledSurface,
-        disabledThumbColor: NiyataColors.textDisabled,
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: colors.inkPrimary,
+          overlayColor: Colors.transparent,
+        ),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: NiyataColors.glassFillSubtle,
-        labelStyle: typography.bodySecondary,
-        hintStyle: typography.caption.copyWith(color: NiyataColors.textMuted),
-        errorStyle: typography.caption.copyWith(color: NiyataColors.error),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: NiyataRadii.small,
-          borderSide: const BorderSide(color: NiyataColors.borderSubtle),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: NiyataRadii.small,
-          borderSide: const BorderSide(
-            color: NiyataColors.borderFocus,
-            width: 1.5,
-          ),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: NiyataRadii.small,
-          borderSide: const BorderSide(color: NiyataColors.error),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: NiyataRadii.small,
-          borderSide: const BorderSide(color: NiyataColors.error, width: 1.5),
-        ),
-        disabledBorder: OutlineInputBorder(
-          borderRadius: NiyataRadii.small,
-          borderSide: const BorderSide(color: NiyataColors.disabledSurface),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: colors.accentSolid,
+          foregroundColor: colors.accentOnSolid,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shadowColor: Colors.transparent,
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: NiyataColors.elevatedSurface,
+        backgroundColor: colors.bgSurface2,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: NiyataRadii.dialog,
-          side: const BorderSide(color: NiyataColors.borderElevated),
+          borderRadius: radii.dialog,
+          side: NiyataStrokes.strongSide(colors),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: NiyataColors.elevatedSurface,
-        shape: RoundedRectangleBorder(borderRadius: NiyataRadii.sheet),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.bgSurface2,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: colors.scrim,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: radii.sheet),
       ),
+      extensions: <ThemeExtension<dynamic>>[
+        colors,
+        typography,
+        spacing,
+        radii,
+        motion,
+      ],
     );
   }
 }
