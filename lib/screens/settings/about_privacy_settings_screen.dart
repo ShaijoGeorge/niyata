@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../services/feature_access_service.dart';
 import '../../services/measurement_service.dart';
 import '../account_screen.dart';
+import 'legal_screen.dart';
 import 'settings_shared.dart';
 
 /// Sub-screen for usage sharing preferences, NIYATA Plus, and Account.
@@ -102,6 +103,25 @@ class _AboutPrivacySettingsScreenState
                             .entitlementService
                             .isPlusActive,
                       ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.xl),
+          const SectionHeader(title: 'Legal'),
+          NiyataGroup(
+            children: [
+              NiyataListTile(
+                icon: NiyataIcons.document,
+                title: 'Legal',
+                subtitle: 'Terms of Use and Privacy Policy',
+                showChevron: true,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LegalScreen(),
                     ),
                   );
                 },
