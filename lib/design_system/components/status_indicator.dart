@@ -1,94 +1,112 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/colors.dart';
+import '../tokens/motion.dart';
 import '../tokens/radii.dart';
 import '../tokens/spacing.dart';
+import '../tokens/strokes.dart';
+import '../tokens/typography.dart';
 
-enum NiyataStatusTone { neutral, active, success, warning, error, locked }
-
-/// Compact monochrome or semantic status pill badge.
-class NiyataStatusIndicator extends StatelessWidget {
+/// Strictly monochrome status indicator with optional `6px` breathing live dot
+/// (`0.35` -> `1.0` opacity).
+class StatusIndicator extends StatefulWidget {
   final String label;
-  final NiyataStatusTone tone;
-  final IconData? icon;
-  final bool showDot;
+  final bool live;
+  final bool inverted;
 
-  const NiyataStatusIndicator({
+  const StatusIndicator({
     super.key,
     required this.label,
-    this.tone = NiyataStatusTone.neutral,
-    this.icon,
-    this.showDot = false,
+    this.live = false,
+    this.inverted = false,
   });
 
   @override
+  State<StatusIndicator> createState() => _StatusIndicatorState();
+}
+
+class _StatusIndicatorState extends State<StatusIndicator>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+  Animation<double>? _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant StatusIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.live != widget.live) {
+      _syncAnimation();
+    }
+  }
+
+  void _syncAnimation() {
+    if (widget.live) {
+      _controller ??= AnimationController(
+        vsync: this,
+        duration: NiyataMotion.standard.breathingDuration,
+      );
+      _opacity = Tween<double>(begin: 0.35, end: 1.0).animate(
+        CurvedAnimation(parent: _controller!, curve: Curves.easeInOut),
+      );
+      if (!_controller!.isAnimating) {
+        _controller!.repeat(reverse: true);
+      }
+    } else {
+      _controller?.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final (Color bg, Color fg, Color border) = switch (tone) {
-      NiyataStatusTone.neutral => (
-        NiyataColors.glassFillSubtle,
-        NiyataColors.textSecondary,
-        NiyataColors.borderSubtle,
-      ),
-      NiyataStatusTone.active => (
-        NiyataColors.textPrimary,
-        NiyataColors.textOnLight,
-        NiyataColors.textPrimary,
-      ),
-      NiyataStatusTone.success => (
-        NiyataColors.successSurface,
-        NiyataColors.success,
-        NiyataColors.success.withValues(alpha: 0.35),
-      ),
-      NiyataStatusTone.warning => (
-        NiyataColors.warningSurface,
-        NiyataColors.warning,
-        NiyataColors.warning.withValues(alpha: 0.35),
-      ),
-      NiyataStatusTone.error => (
-        NiyataColors.errorSurface,
-        NiyataColors.error,
-        NiyataColors.error.withValues(alpha: 0.35),
-      ),
-      NiyataStatusTone.locked => (
-        NiyataColors.disabledSurface,
-        NiyataColors.textMuted,
-        NiyataColors.borderSubtle,
-      ),
-    };
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+    final reduceMotion = NiyataMotion.shouldReduceMotion(context);
+
+    final bg = widget.inverted ? colors.accentSolid : colors.bgSurface1;
+    final fg = widget.inverted ? colors.accentOnSolid : colors.inkPrimary;
+    final dotColor = widget.inverted ? colors.accentOnSolid : colors.accentSolid;
+
+    Widget dot = Container(
+      width: 6,
+      height: 6,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
+    );
+
+    if (widget.live && !reduceMotion && _opacity != null) {
+      dot = FadeTransition(opacity: _opacity!, child: dot);
+    }
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: NiyataSpacing.xs,
-        vertical: NiyataSpacing.xxs,
+      padding: EdgeInsets.symmetric(
+        horizontal: spacing.sm,
+        vertical: spacing.xxs + 2,
       ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: NiyataRadii.pillRadius,
-        border: Border.all(color: border),
+        borderRadius: radii.pillRadius,
+        border: widget.inverted ? null : NiyataStrokes.subtle(colors),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showDot) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 5),
-          ] else if (icon != null) ...[
-            Icon(icon, size: 12, color: fg),
-            const SizedBox(width: 4),
-          ],
+          dot,
+          SizedBox(width: spacing.xs),
           Text(
-            label,
-            style:
-                (Theme.of(context).textTheme.labelSmall ??
-                        const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ))
-                    .copyWith(color: fg, letterSpacing: 1.0),
+            widget.label.toUpperCase(),
+            style: typography.monoBadge.copyWith(color: fg),
           ),
         ],
       ),

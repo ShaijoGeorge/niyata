@@ -3,107 +3,74 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens/colors.dart';
 import '../tokens/radii.dart';
 import '../tokens/spacing.dart';
-import 'glass_button.dart';
-import 'glass_card.dart';
+import '../tokens/strokes.dart';
+import '../tokens/typography.dart';
+import 'niyata_button.dart';
 
-enum NiyataFeedbackTone { empty, error, disabled, locked }
-
-/// Reusable empty, error, disabled, and locked feedback state card.
-class NiyataEmptyState extends StatelessWidget {
+/// Monochrome empty-state placeholder with optional primary action.
+class EmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String description;
-  final NiyataFeedbackTone tone;
+  final String? message;
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  const NiyataEmptyState({
+  const EmptyState({
     super.key,
     required this.icon,
     required this.title,
-    required this.description,
-    this.tone = NiyataFeedbackTone.empty,
+    this.message,
     this.actionLabel,
     this.onAction,
   });
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final (Color iconBg, Color iconFg) = switch (tone) {
-      NiyataFeedbackTone.empty => (
-        NiyataColors.glassFillSubtle,
-        NiyataColors.textSecondary,
-      ),
-      NiyataFeedbackTone.error => (
-        NiyataColors.errorSurface,
-        NiyataColors.error,
-      ),
-      NiyataFeedbackTone.disabled => (
-        NiyataColors.disabledSurface,
-        NiyataColors.textDisabled,
-      ),
-      NiyataFeedbackTone.locked => (
-        NiyataColors.glassFillSubtle,
-        NiyataColors.textPrimary,
-      ),
-    };
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
 
-    return GlassCard(
-      padding: const EdgeInsets.all(NiyataSpacing.lg),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: NiyataRadii.small,
-              border: Border.all(color: NiyataColors.borderSubtle),
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(spacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: colors.bgSurface1,
+                borderRadius: radii.card,
+                border: NiyataStrokes.subtle(colors),
+              ),
+              child: Icon(icon, size: 22, color: colors.inkSecondary),
             ),
-            child: Icon(icon, size: 22, color: iconFg),
-          ),
-          const SizedBox(height: NiyataSpacing.sm),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style:
-                textTheme.titleMedium?.copyWith(
-                  color: tone == NiyataFeedbackTone.disabled
-                      ? NiyataColors.textDisabled
-                      : NiyataColors.textPrimary,
-                ) ??
-                const TextStyle(
-                  color: NiyataColors.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-          const SizedBox(height: NiyataSpacing.xxs),
-          Text(
-            description,
-            textAlign: TextAlign.center,
-            style:
-                textTheme.bodySmall?.copyWith(
-                  color: tone == NiyataFeedbackTone.disabled
-                      ? NiyataColors.textDisabled
-                      : NiyataColors.textSecondary,
-                ) ??
-                const TextStyle(
-                  color: NiyataColors.textSecondary,
-                  fontSize: 12.5,
-                ),
-          ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: NiyataSpacing.md),
-            GlassButton(
-              label: actionLabel!,
-              variant: GlassButtonVariant.secondary,
-              onPressed: onAction,
+            SizedBox(height: spacing.md),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: typography.cardTitle,
             ),
+            if (message != null) ...[
+              SizedBox(height: spacing.xs),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: typography.bodySecondary,
+              ),
+            ],
+            if (actionLabel != null && onAction != null) ...[
+              SizedBox(height: spacing.lg),
+              NiyataButton(
+                label: actionLabel!,
+                variant: NiyataButtonVariant.secondary,
+                onPressed: onAction,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

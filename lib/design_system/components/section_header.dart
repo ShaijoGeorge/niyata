@@ -1,48 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/colors.dart';
 import '../tokens/spacing.dart';
+import '../tokens/typography.dart';
 
-/// Uppercase tracked section header with optional trailing widget.
-class NiyataSectionHeader extends StatelessWidget {
+/// Uppercase tracked instrument section header (`11px`, `w500`, `+1.4` tracking).
+class SectionHeader extends StatelessWidget {
   final String title;
   final Widget? trailing;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding;
 
-  const NiyataSectionHeader({
+  const SectionHeader({
     super.key,
     required this.title,
     this.trailing,
-    this.padding = const EdgeInsets.fromLTRB(
-      NiyataSpacing.xxs,
-      NiyataSpacing.lg,
-      NiyataSpacing.xxs,
-      NiyataSpacing.xs,
-    ),
+    this.padding,
   });
 
   @override
   Widget build(BuildContext context) {
-    final style =
-        Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: NiyataColors.textMuted,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 2.0,
-        ) ??
-        const TextStyle(
-          color: NiyataColors.textMuted,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 2.0,
-        );
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
 
     return Padding(
-      padding: padding,
+      padding:
+          padding ??
+          EdgeInsets.only(bottom: spacing.sm, left: 2, right: 2),
       child: Row(
         children: [
           Expanded(
-            child: Semantics(header: true, child: Text(title, style: style)),
+            child: Text(
+              title.toUpperCase(),
+              style: typography.sectionLabel,
+            ),
           ),
           ?trailing,
         ],
