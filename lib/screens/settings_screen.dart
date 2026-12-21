@@ -193,68 +193,130 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAccountBanner(BuildContext context) {
-    final colors = NiyataColors.of(context);
     final typography = NiyataTypography.of(context);
     final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
     final user = widget.authService?.currentUser;
     final isPlus = _featureAccessService.entitlementService.isPlusActive;
+
+    const heroBg = Color(0xFFF0F0EE);
+    const heroInk = Color(0xFF000000);
+    const heroInkMuted = Color(0xB3000000);
+    const heroHairline = Color(0x1F000000);
+
+    final badgeLabel = user == null ? 'SIGN IN' : (isPlus ? 'PLUS' : 'FREE');
     final title = user != null
         ? (user.displayName?.trim().isNotEmpty == true
               ? user.displayName!
               : (user.email ?? 'Signed in'))
-        : 'Guest Mode';
+        : 'Sign in to Niyata';
     final subtitle = user != null
         ? (user.email ?? 'Account linked')
-        : 'Sign in optionally for Plus recovery';
+        : 'Sync profiles, presets & Plus';
+
+    String initials = 'N';
+    if (user != null) {
+      final source = (user.displayName?.trim().isNotEmpty ?? false)
+          ? user.displayName!.trim()
+          : (user.email ?? user.id).trim();
+      final parts = source
+          .split(RegExp(r'[\s@._-]+'))
+          .where((p) => p.isNotEmpty)
+          .toList();
+      if (parts.length >= 2) {
+        initials = '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+      } else if (source.isNotEmpty) {
+        initials = source[0].toUpperCase();
+      }
+    }
 
     return NiyataCard(
-      tone: NiyataCardTone.surface1,
+      tone: NiyataCardTone.inverted,
+      borderRadius: radii.dialog,
+      padding: EdgeInsets.all(spacing.md),
       onTap: _openAccount,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colors.bgSurface2,
-              border: NiyataStrokes.strong(colors),
-            ),
-            child: Icon(
-              user != null ? Icons.person : Icons.person_outline,
-              size: 18,
-              color: colors.inkPrimary,
-            ),
-          ),
-          SizedBox(width: spacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.cardTitle,
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: heroInk,
+                  borderRadius: radii.small,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.caption,
+                child: Text(
+                  'NIYATA ACCOUNT',
+                  style: typography.monoBadge.copyWith(
+                    fontSize: 10,
+                    color: heroBg,
+                  ),
                 ),
-              ],
-            ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  borderRadius: radii.small,
+                  border: Border.all(color: heroHairline),
+                ),
+                child: Text(
+                  badgeLabel,
+                  style: typography.monoBadge.copyWith(
+                    fontSize: 10,
+                    color: heroInk,
+                  ),
+                ),
+              ),
+            ],
           ),
-          SizedBox(width: spacing.xs),
-          NiyataBadge(
-            label: isPlus ? 'PLUS' : 'FREE',
-            tone: isPlus ? NiyataBadgeTone.solid : NiyataBadgeTone.outlined,
+          SizedBox(height: spacing.sm),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: heroInk, width: 1.0),
+                ),
+                child: user == null
+                    ? const Icon(Icons.person_outline, size: 18, color: heroInk)
+                    : Text(
+                        initials,
+                        style: typography.monoSmall.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: heroInk,
+                        ),
+                      ),
+              ),
+              SizedBox(width: spacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.cardTitle.copyWith(color: heroInk),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(color: heroInkMuted),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: spacing.xs),
+              const Icon(Icons.chevron_right, size: 18, color: heroInk),
+            ],
           ),
-          SizedBox(width: spacing.xxs),
-          Icon(Icons.chevron_right, size: 18, color: colors.inkMuted),
         ],
       ),
     );

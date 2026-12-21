@@ -149,7 +149,12 @@ void main() {
       );
 
       // Account deletion dialog shows info without signing out.
+      await tester.scrollUntilVisible(
+        find.text('Request account deletion'),
+        200,
+      );
       await tester.ensureVisible(find.text('Request account deletion'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Request account deletion'));
       await tester.pumpAndSettle();
       expect(find.text('Account deletion'), findsOneWidget);

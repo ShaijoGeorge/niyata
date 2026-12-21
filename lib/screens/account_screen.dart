@@ -4,7 +4,8 @@ import '../design_system/design_system.dart';
 import '../services/auth_service.dart';
 import 'email_otp_screen.dart';
 
-/// Optional account and sign-in screen for managing Niyata identity.
+/// Optional account and sign-in screen mirroring the NIYATA Plus inverted
+/// hardware-tier card, dark spec sheet, and pinned bottom action bar.
 ///
 /// Ordinary clock and focus timer usage never requires signing in.
 class AccountScreen extends StatefulWidget {
@@ -18,6 +19,11 @@ class AccountScreen extends StatefulWidget {
 }
 
 class _AccountScreenState extends State<AccountScreen> {
+  static const Color _heroBg = Color(0xFFF0F0EE);
+  static const Color _heroInk = Color(0xFF000000);
+  static const Color _heroInkMuted = Color(0xB3000000);
+  static const Color _heroHairline = Color(0x1F000000);
+
   late final AuthService _authService;
   late final bool _ownsAuthService;
   String? _errorMessage;
@@ -149,6 +155,128 @@ class _AccountScreenState extends State<AccountScreen> {
     return source[0].toUpperCase();
   }
 
+  Widget _buildHeroCard(BuildContext context, NiyataUser? user) {
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+    final isPlus = widget.isPlusActive ?? false;
+
+    final statusLabel = user == null
+        ? 'LOCAL · GUEST'
+        : (isPlus ? 'PLUS · ACTIVE' : 'FREE · SYNCED');
+
+    final displayName = user?.displayName?.trim();
+    final hasName = displayName != null && displayName.isNotEmpty;
+    final headline = user == null
+        ? 'Sync Your Instrument'
+        : (hasName
+              ? displayName
+              : (user.email?.split('@').first ?? 'Signed in'));
+    final subtitle = user == null
+        ? 'Optional account for cloud sync and Niyata Plus recovery.'
+        : (user.email ?? user.id);
+
+    return NiyataCard(
+      tone: NiyataCardTone.inverted,
+      borderRadius: radii.dialog,
+      padding: EdgeInsets.all(spacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _heroInk,
+                  borderRadius: radii.small,
+                ),
+                child: Text(
+                  'NIYATA ACCOUNT',
+                  style: typography.monoBadge.copyWith(color: _heroBg),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  borderRadius: radii.small,
+                  border: Border.all(color: _heroHairline),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: typography.monoBadge.copyWith(color: _heroInk),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.md),
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _heroInk, width: 1.0),
+                ),
+                child: user == null
+                    ? const Icon(
+                        Icons.person_outline,
+                        size: 22,
+                        color: _heroInk,
+                      )
+                    : Text(
+                        _initialsFor(user),
+                        style: typography.monoMedium.copyWith(
+                          color: _heroInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+              ),
+              SizedBox(width: spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      headline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.displayLarge.copyWith(
+                        fontSize: 22,
+                        color: _heroInk,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.bodySecondary.copyWith(
+                        color: _heroInkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.md),
+          Container(height: 1, color: _heroHairline),
+          SizedBox(height: spacing.sm),
+          Text(
+            user == null
+                ? 'Clock and focus timer always work offline without signing in.'
+                : 'Identity linked for entitlement verification and recovery.',
+            style: typography.caption.copyWith(color: _heroInkMuted),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFeedbackBanner(BuildContext context) {
     final colors = NiyataColors.of(context);
     final typography = NiyataTypography.of(context);
@@ -204,210 +332,137 @@ class _AccountScreenState extends State<AccountScreen> {
     return const SizedBox.shrink();
   }
 
-  Widget _buildSignedOutView(BuildContext context) {
+  Widget _buildSpecRow(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    String? trailingValue,
+    bool showCheck = false,
+  }) {
     final colors = NiyataColors.of(context);
     final typography = NiyataTypography.of(context);
     final spacing = NiyataSpacing.of(context);
-    final radii = NiyataRadii.of(context);
-    final isLoading = _authService.isLoading;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: spacing.md,
+        vertical: spacing.sm,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: colors.bgSurface2,
+              borderRadius: BorderRadius.circular(8),
+              border: NiyataStrokes.subtle(colors),
+            ),
+            child: Icon(icon, size: 17, color: colors.inkPrimary),
+          ),
+          SizedBox(width: spacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: typography.cardTitle),
+                const SizedBox(height: 2),
+                Text(subtitle, style: typography.caption),
+              ],
+            ),
+          ),
+          if (trailingValue != null) ...[
+            SizedBox(width: spacing.xs),
+            Text(
+              trailingValue,
+              style: typography.monoSmall.copyWith(color: colors.inkSecondary),
+            ),
+          ] else if (showCheck) ...[
+            SizedBox(width: spacing.xs),
+            Icon(Icons.check, size: 16, color: colors.accentSolid),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSignedOutBody(BuildContext context) {
+    final spacing = NiyataSpacing.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NiyataCard(
-          tone: NiyataCardTone.surface1,
-          padding: EdgeInsets.all(spacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.bgSurface2,
-                      border: NiyataStrokes.strong(colors),
-                    ),
-                    child: Icon(
-                      Icons.person_outline,
-                      size: 22,
-                      color: colors.inkPrimary,
-                    ),
-                  ),
-                  SizedBox(width: spacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Account & Sync', style: typography.screenTitle),
-                        const SizedBox(height: 2),
-                        const NiyataBadge(
-                          label: 'OPTIONAL',
-                          tone: NiyataBadgeTone.outlined,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: spacing.md),
-              Text(
-                'Sign in only if you want to manage or restore account-linked Plus access. The clock and focus timer always work offline without an account.',
-                style: typography.bodySecondary,
-              ),
-            ],
+        _buildHeroCard(context, null),
+        SizedBox(height: spacing.xl),
+        const SectionHeader(
+          title: 'Account Capabilities',
+          trailing: NiyataBadge(
+            label: 'OPTIONAL',
+            tone: NiyataBadgeTone.subtle,
           ),
         ),
-        SizedBox(height: spacing.xl),
-        const SectionHeader(title: 'What an Account Enables'),
-        const NiyataGroup(
+        NiyataGroup(
           children: [
-            NiyataListTile(
+            _buildSpecRow(
+              context,
               icon: Icons.cloud_outlined,
-              title: 'Profile & Preset Sync',
-              subtitle: 'Keep appearance profiles and focus presets ready',
+              title: 'Cloud Sync',
+              subtitle: 'Appearance profiles and focus presets ready',
+              showCheck: true,
             ),
-            NiyataListTile(
+            _buildSpecRow(
+              context,
               icon: Icons.workspace_premium_outlined,
               title: 'Niyata Plus Recovery',
               subtitle: 'Verify and restore purchases across devices',
+              showCheck: true,
             ),
-            NiyataListTile(
+            _buildSpecRow(
+              context,
               icon: Icons.shield_outlined,
               title: 'Instant Identity Backup',
               subtitle: 'Passwordless email OTP or Google sign-in',
+              showCheck: true,
             ),
           ],
         ),
-        SizedBox(height: spacing.xl),
-        const SectionHeader(title: 'Sign In'),
-        NiyataCard(
-          tone: NiyataCardTone.surface1,
-          padding: EdgeInsets.all(spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              NiyataButton(
-                label: 'Continue with Google',
-                leading: const GoogleGIcon(size: 18),
-                isLoading: isLoading,
-                expand: true,
-                borderRadius: radii.pillRadius,
-                onPressed: isLoading ? null : _continueWithGoogle,
-              ),
-              SizedBox(height: spacing.sm),
-              NiyataButton(
-                label: 'Continue with Email',
-                icon: Icons.mail_outline,
-                variant: NiyataButtonVariant.secondary,
-                expand: true,
-                borderRadius: radii.pillRadius,
-                onPressed: isLoading ? null : _continueWithEmail,
-              ),
-            ],
-          ),
-        ),
         _buildFeedbackBanner(context),
-        SizedBox(height: spacing.md),
-        Text(
-          'No ads or behavioural tracking. You can sign out at any time without losing local clock settings.',
-          textAlign: TextAlign.center,
-          style: typography.caption.copyWith(color: colors.inkMuted),
-        ),
       ],
     );
   }
 
-  Widget _buildSignedInView(BuildContext context, NiyataUser user) {
-    final colors = NiyataColors.of(context);
-    final typography = NiyataTypography.of(context);
+  Widget _buildSignedInBody(BuildContext context, NiyataUser user) {
     final spacing = NiyataSpacing.of(context);
     final isLoading = _authService.isLoading;
-    final displayName = user.displayName?.trim();
-    final hasName = displayName != null && displayName.isNotEmpty;
     final isPlus = widget.isPlusActive ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NiyataCard(
-          tone: NiyataCardTone.surface1,
-          padding: EdgeInsets.all(spacing.lg),
-          child: Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colors.bgSurface2,
-                  border: Border.all(
-                    color: colors.accentSolid,
-                    width: NiyataStrokes.hairline,
-                  ),
-                ),
-                child: Text(
-                  _initialsFor(user),
-                  style: typography.monoMedium.copyWith(
-                    color: colors.inkPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              SizedBox(width: spacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      hasName ? displayName : 'Signed in',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.screenTitle.copyWith(fontSize: 18),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      user.email ?? user.id,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.bodySecondary,
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: spacing.xs),
-              NiyataBadge(
-                label: isPlus ? 'NIYATA PLUS' : 'FREE',
-                tone: isPlus ? NiyataBadgeTone.solid : NiyataBadgeTone.outlined,
-              ),
-            ],
-          ),
-        ),
+        _buildHeroCard(context, user),
         SizedBox(height: spacing.xl),
         const SectionHeader(title: 'Sync & Entitlement'),
         NiyataGroup(
           children: [
-            const NiyataListTile(
-              icon: Icons.verified_user_outlined,
-              title: 'Account Sync',
-              subtitle: 'Used for identity and Plus access recovery',
-              trailingValue: 'ACTIVE',
-            ),
             NiyataListTile(
               icon: Icons.workspace_premium_outlined,
-              title: 'Plan Status',
+              title: 'Plan & Entitlement',
               subtitle: isPlus
                   ? 'Plus features unlocked on this account'
                   : 'Free clock and timer always available',
               trailingValue: isPlus ? 'PLUS' : 'FREE',
             ),
-            NiyataListTile(
+            const NiyataListTile(
+              icon: Icons.verified_user_outlined,
+              title: 'Cloud Sync',
+              subtitle: 'Used for identity and Plus access recovery',
+              trailingValue: 'ACTIVE',
+            ),
+            const NiyataListTile(
               icon: Icons.restore,
               title: 'Restore Purchases',
-              subtitle: 'Refresh entitlement verification from server',
+              subtitle: 'Entitlement verification linked to account',
               trailingValue: 'LINKED',
             ),
           ],
@@ -426,15 +481,72 @@ class _AccountScreenState extends State<AccountScreen> {
           ],
         ),
         _buildFeedbackBanner(context),
-        SizedBox(height: spacing.xl),
-        NiyataButton(
-          label: 'Sign out',
-          icon: Icons.logout,
-          variant: NiyataButtonVariant.destructive,
-          expand: true,
-          onPressed: isLoading ? null : _confirmSignOut,
-        ),
       ],
+    );
+  }
+
+  Widget _buildBottomActionBar(BuildContext context, NiyataUser? user) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+    final isLoading = _authService.isLoading;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        spacing.lg,
+        spacing.sm,
+        spacing.lg,
+        spacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: colors.bgSurface1,
+        border: Border(top: NiyataStrokes.subtleSide(colors)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: user == null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  NiyataButton(
+                    label: 'Continue with Google',
+                    leading: const GoogleGIcon(size: 18),
+                    isLoading: isLoading,
+                    expand: true,
+                    borderRadius: radii.pillRadius,
+                    onPressed: isLoading ? null : _continueWithGoogle,
+                  ),
+                  SizedBox(height: spacing.xs),
+                  NiyataButton(
+                    label: 'Continue with Email',
+                    icon: Icons.mail_outline,
+                    variant: NiyataButtonVariant.secondary,
+                    expand: true,
+                    borderRadius: radii.pillRadius,
+                    onPressed: isLoading ? null : _continueWithEmail,
+                  ),
+                  SizedBox(height: spacing.xs),
+                  Text(
+                    'No ads or tracking. Signing in does not alter local clock settings.',
+                    textAlign: TextAlign.center,
+                    style: typography.caption.copyWith(
+                      fontSize: 11,
+                      color: colors.inkMuted,
+                    ),
+                  ),
+                ],
+              )
+            : NiyataButton(
+                label: 'Sign out',
+                icon: Icons.logout,
+                variant: NiyataButtonVariant.destructive,
+                expand: true,
+                borderRadius: radii.pillRadius,
+                onPressed: isLoading ? null : _confirmSignOut,
+              ),
+      ),
     );
   }
 
@@ -447,18 +559,17 @@ class _AccountScreenState extends State<AccountScreen> {
     return Scaffold(
       backgroundColor: colors.bgCanvas,
       appBar: AppBar(title: const Text('Account')),
+      bottomNavigationBar: _buildBottomActionBar(context, user),
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ListView(
           physics: const ClampingScrollPhysics(),
           padding: EdgeInsets.all(spacing.lg),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: user == null
-                  ? _buildSignedOutView(context)
-                  : _buildSignedInView(context, user),
-            ),
-          ),
+          children: [
+            if (user == null)
+              _buildSignedOutBody(context)
+            else
+              _buildSignedInBody(context, user),
+          ],
         ),
       ),
     );
