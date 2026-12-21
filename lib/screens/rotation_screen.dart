@@ -14,12 +14,14 @@ import 'clock_screen.dart';
 /// that plays the rotation animation before applying screen orientation.
 class RotationScreen extends StatefulWidget {
   final bool startTourOnLaunch;
+  final bool toLandscape;
   final AuthService? authService;
   final FeatureAccessService? featureAccessService;
 
   const RotationScreen({
     super.key,
     this.startTourOnLaunch = false,
+    this.toLandscape = true,
     this.authService,
     this.featureAccessService,
   });
@@ -37,7 +39,9 @@ class _RotationScreenState extends State<RotationScreen> {
 
     final prefsService = PreferencesService();
     final prefs = await prefsService.loadPreferences();
-    final isLandscape = widget.startTourOnLaunch ? true : prefs.isLandscape;
+    final isLandscape = widget.startTourOnLaunch
+        ? true
+        : (widget.toLandscape && prefs.isLandscape);
     if (widget.startTourOnLaunch && !prefs.isLandscape) {
       await prefsService.savePreferences(prefs.copyWith(isLandscape: true));
     }
@@ -75,7 +79,7 @@ class _RotationScreenState extends State<RotationScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       body: ScreenRotationOverlay(
-        toLandscape: true,
+        toLandscape: widget.toLandscape,
         pureBlackBackground: true,
         onFinished: _onAnimationFinished,
       ),
