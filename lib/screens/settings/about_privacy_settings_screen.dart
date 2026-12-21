@@ -35,6 +35,7 @@ class _AboutPrivacySettingsScreenState
     extends State<AboutPrivacySettingsScreen> {
   static const int _developerTapThreshold = 5;
   late bool _analyticsOptedOut;
+  bool _isUpdatingAnalytics = false;
   int _versionTapCount = 0;
 
   @override
@@ -53,10 +54,28 @@ class _AboutPrivacySettingsScreenState
   }
 
   Future<void> _toggleAnalytics(bool enabled) async {
+    if (_isUpdatingAnalytics) return;
     final optedOut = !enabled;
+    _isUpdatingAnalytics = true;
+    final saved = await widget.measurementService.setOptedOut(optedOut);
+    _isUpdatingAnalytics = false;
+    if (!mounted) return;
+
+    if (!saved) {
+      final persistedOptedOut = await widget.measurementService.isOptedOut();
+      if (!mounted) return;
+      setState(() => _analyticsOptedOut = persistedOptedOut);
+      await showSettingsStorageErrorDialog(
+        context,
+        title: 'Could not update preference',
+        message:
+            'Your usage metrics preference could not be saved to device storage. Please try again.',
+      );
+      return;
+    }
+
     setState(() => _analyticsOptedOut = optedOut);
     widget.onAnalyticsOptOutChanged(optedOut);
-    await widget.measurementService.setOptedOut(optedOut);
   }
 
   @override

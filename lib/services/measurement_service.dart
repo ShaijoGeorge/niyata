@@ -140,18 +140,22 @@ class MeasurementService {
   Future<bool> isOptedOut() => _preferencesService.isAnalyticsOptedOut();
 
   /// Updates the user's opt-out preference and notifies the backend best-effort.
-  Future<void> setOptedOut(bool optedOut) async {
-    await _preferencesService.setAnalyticsOptedOut(optedOut);
+  /// Returns `true` if the preference was persisted locally, `false` otherwise.
+  Future<bool> setOptedOut(bool optedOut) async {
+    final saved = await _preferencesService.setAnalyticsOptedOut(optedOut);
+    if (!saved) return false;
+
     if (optedOut) {
       final existingId = await _preferencesService.getInstallationId();
       if (existingId != null && existingId.isNotEmpty) {
         await _transport.sendOptOut(installationId: existingId);
       }
-      return;
+      return true;
     }
 
     // Re-enabling allows a fresh ping on the next check without waiting 24h.
     await _preferencesService.clearLastAnalyticsPingAt();
+    return true;
   }
 
   /// Sends an anonymous installation ping if enabled and due (max once per 24h).
