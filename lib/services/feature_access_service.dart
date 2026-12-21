@@ -109,7 +109,7 @@ class FeatureAccessService extends ChangeNotifier {
     PlusFeature.millisecondsDisplay: FeaturePolicy(
       feature: PlusFeature.millisecondsDisplay,
       tier: FeatureTier.plus,
-      description: 'Centisecond/millisecond readout on the clock display',
+      description: 'Millisecond readout on the clock display',
     ),
   };
 

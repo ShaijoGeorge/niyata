@@ -199,7 +199,8 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
                   else
                     NiyataOtpField(
                       controller: _codeController,
-                      enabled: !_isSubmitting,
+                      enabled: !_isSubmitting && !_hasCompletedAuth,
+                      onChanged: (_) => setState(() {}),
                       onCompleted: (_) => _verifyCode(),
                     ),
                   if (_errorMessage != null) ...[
@@ -238,7 +239,11 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
                     isLoading: _isSubmitting,
                     expand: true,
                     borderRadius: radii.pillRadius,
-                    onPressed: _isSubmitting
+                    onPressed:
+                        (_isSubmitting ||
+                            _hasCompletedAuth ||
+                            (_codeSent &&
+                                _codeController.text.trim().length < 6))
                         ? null
                         : (_codeSent ? _verifyCode : _sendCode),
                   ),

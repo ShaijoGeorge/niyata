@@ -590,8 +590,10 @@ class _PresetEditorDialogState extends State<PresetEditorDialog> {
             NiyataTextField(
               controller: _nameController,
               autofocus: isCreating,
+              maxLength: FocusPreset.maxNameLength,
               label: 'Preset name',
-              hintText: 'e.g. Deep Work',
+              hintText:
+                  'e.g. Deep Work (max ${FocusPreset.maxNameLength} chars)',
             ),
             SizedBox(height: spacing.md),
             Row(

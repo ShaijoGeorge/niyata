@@ -1082,6 +1082,62 @@ void main() {
     gate.dispose();
     entitlement.dispose();
   });
+
+  testWidgets(
+    'FocusSettingsScreen renders max-length preset name cleanly on narrow scaled viewport',
+    (WidgetTester tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+
+      final now = DateTime.utc(2026, 12, 22);
+      final longName = 'A' * FocusPreset.maxNameLength;
+      SharedPreferences.setMockInitialValues({
+        'pref_focus_presets_v1': jsonEncode([
+          FocusPreset.create(
+            name: longName,
+            focusMinutes: 50,
+            breakMinutes: 10,
+            now: now,
+            idGenerator: () => 'preset-long',
+          ).toJson(),
+        ]),
+      });
+
+      final entitlement = PlusEntitlementService(
+        provider: _StaticPlusProvider(now),
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      await entitlement.refresh(userId: 'u1');
+      final gate = FeatureAccessService(entitlementService: entitlement);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.6),
+          ),
+          child: MaterialApp(
+            home: FocusSettingsScreen(
+              initialPreferences: const AppPreferences(),
+              onPreferencesChanged: (_) {},
+              featureAccessService: gate,
+              preferencesService: PreferencesService(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(longName), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      gate.dispose();
+      entitlement.dispose();
+    },
+  );
 }
 
 class _RevocablePlusProvider implements EntitlementProvider {

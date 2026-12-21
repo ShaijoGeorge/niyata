@@ -325,7 +325,12 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(preset.name, style: typography.cardTitle),
+                                Text(
+                                  preset.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: typography.cardTitle,
+                                ),
                                 const SizedBox(height: 2),
                                 Text(
                                   '${preset.focusMinutes}m focus · ${preset.breakMinutes}m break',

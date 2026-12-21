@@ -1,9 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../design_system/design_system.dart';
 import '../services/auth_service.dart';
 import '../services/plus_entitlement_service.dart';
 import 'email_otp_screen.dart';
+import 'settings/legal_screen.dart';
 
 /// Optional account and sign-in screen mirroring the NIYATA Plus inverted
 /// hardware-tier card, dark spec sheet, and pinned bottom action bar.
@@ -137,6 +140,49 @@ class _AccountScreenState extends State<AccountScreen> {
     await _authService.signOut();
   }
 
+  Future<void> _launchDeletionSupportEmail(String accountEmail) async {
+    await HapticFeedback.lightImpact();
+    final uri = Uri(
+      scheme: 'mailto',
+      path: LegalConstants.supportEmail,
+      queryParameters: {
+        'subject': 'Niyata Account Deletion Request',
+        'body':
+            'Please delete my Niyata account associated with: $accountEmail\n\n(Do not include passwords or payment card details.)',
+      },
+    );
+
+    bool launched = false;
+    try {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      launched = false;
+    }
+
+    if (!launched) {
+      await Clipboard.setData(
+        const ClipboardData(text: LegalConstants.supportEmail),
+      );
+      if (!mounted) return;
+      final colors = NiyataColors.of(context);
+      final typography = NiyataTypography.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: colors.bgSurface2,
+            content: Text(
+              'Support email copied: ${LegalConstants.supportEmail}',
+              style: typography.bodySecondary.copyWith(
+                color: colors.inkPrimary,
+              ),
+            ),
+          ),
+        );
+    }
+  }
+
   Future<void> _showDeleteAccountInfo() async {
     final email = _authService.currentUser?.email ?? 'your account email';
     await NiyataDialog.show<void>(
@@ -145,14 +191,27 @@ class _AccountScreenState extends State<AccountScreen> {
         icon: NiyataIcons.delete,
         title: 'Account deletion',
         message:
-            'Account deletion removes your profile and unlinks active installations associated with $email.\n\n'
-            'To protect purchase ownership and recovery, verified transaction records are handled separately and are not silently discarded.\n\n'
-            'Self-service deletion is not yet enabled on the server. Contact support with your account email to request removal.',
+            'Deleting your account removes your profile and unlinks active installations for $email. '
+            'Verified transaction records are retained separately to protect purchase ownership and recovery.\n\n'
+            'In-app self-service deletion is not yet available. Email ${LegalConstants.supportEmail} with your account email ($email) to request removal (never share passwords or card details).',
         actions: [
           NiyataButton(
             label: 'Close',
-            variant: NiyataButtonVariant.primary,
+            variant: NiyataButtonVariant.ghost,
             onPressed: () => Navigator.of(dialogContext).pop(),
+          ),
+          Semantics(
+            button: true,
+            label: 'Email support at ${LegalConstants.supportEmail}',
+            child: NiyataButton(
+              label: 'Email Support',
+              icon: NiyataIcons.email,
+              variant: NiyataButtonVariant.primary,
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _launchDeletionSupportEmail(email);
+              },
+            ),
           ),
         ],
       ),
