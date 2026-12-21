@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design_system/design_system.dart';
 import '../services/auth_service.dart';
+import '../services/plus_entitlement_service.dart';
 import 'email_otp_screen.dart';
 
 /// Optional account and sign-in screen mirroring the NIYATA Plus inverted
@@ -10,9 +11,15 @@ import 'email_otp_screen.dart';
 /// Ordinary clock and focus timer usage never requires signing in.
 class AccountScreen extends StatefulWidget {
   final AuthService? authService;
+  final PlusEntitlementService? entitlementService;
   final bool? isPlusActive;
 
-  const AccountScreen({super.key, this.authService, this.isPlusActive});
+  const AccountScreen({
+    super.key,
+    this.authService,
+    this.entitlementService,
+    this.isPlusActive,
+  });
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -35,10 +42,12 @@ class _AccountScreenState extends State<AccountScreen> {
     _ownsAuthService = widget.authService == null;
     _authService = widget.authService ?? AuthService();
     _authService.addListener(_onAuthChanged);
+    widget.entitlementService?.addListener(_onEntitlementChanged);
   }
 
   @override
   void dispose() {
+    widget.entitlementService?.removeListener(_onEntitlementChanged);
     _authService.removeListener(_onAuthChanged);
     if (_ownsAuthService) {
       _authService.dispose();
@@ -50,6 +59,14 @@ class _AccountScreenState extends State<AccountScreen> {
     if (!mounted) return;
     setState(() {});
   }
+
+  void _onEntitlementChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  bool get _isPlusActive =>
+      widget.entitlementService?.isPlusActive ?? widget.isPlusActive ?? false;
 
   Future<void> _continueWithGoogle() async {
     setState(() {
@@ -159,7 +176,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final typography = NiyataTypography.of(context);
     final spacing = NiyataSpacing.of(context);
     final radii = NiyataRadii.of(context);
-    final isPlus = widget.isPlusActive ?? false;
+    final isPlus = _isPlusActive;
 
     final statusLabel = user == null
         ? 'LOCAL · GUEST'
@@ -428,7 +445,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _buildSignedInBody(BuildContext context, NiyataUser user) {
     final spacing = NiyataSpacing.of(context);
     final isLoading = _authService.isLoading;
-    final isPlus = widget.isPlusActive ?? false;
+    final isPlus = _isPlusActive;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -121,6 +121,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
       MaterialPageRoute(
         builder: (_) => AccountScreen(
           authService: _authService,
+          entitlementService: _entitlementService,
           isPlusActive: _entitlementService.isPlusActive,
         ),
       ),
@@ -163,6 +164,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
         MaterialPageRoute(
           builder: (_) => AccountScreen(
             authService: _authService,
+            entitlementService: _entitlementService,
             isPlusActive: _entitlementService.isPlusActive,
           ),
         ),

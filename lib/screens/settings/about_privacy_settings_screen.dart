@@ -98,6 +98,8 @@ class _AboutPrivacySettingsScreenState
                     MaterialPageRoute(
                       builder: (_) => AccountScreen(
                         authService: widget.authService,
+                        entitlementService:
+                            widget.featureAccessService.entitlementService,
                         isPlusActive: widget
                             .featureAccessService
                             .entitlementService

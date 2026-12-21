@@ -188,6 +188,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       MaterialPageRoute<void>(
         builder: (_) => AccountScreen(
           authService: widget.authService,
+          entitlementService: _featureAccessService.entitlementService,
           isPlusActive: _featureAccessService.entitlementService.isPlusActive,
         ),
       ),
