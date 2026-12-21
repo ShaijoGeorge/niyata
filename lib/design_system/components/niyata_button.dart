@@ -15,6 +15,7 @@ class NiyataButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final NiyataButtonVariant variant;
   final IconData? icon;
+  final Widget? leading;
   final bool isLoading;
   final bool expand;
   final BorderRadius? borderRadius;
@@ -25,6 +26,7 @@ class NiyataButton extends StatelessWidget {
     required this.onPressed,
     this.variant = NiyataButtonVariant.primary,
     this.icon,
+    this.leading,
     this.isLoading = false,
     this.expand = false,
     this.borderRadius,
@@ -88,7 +90,13 @@ class NiyataButton extends StatelessWidget {
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (icon != null) ...[
+        if (leading != null) ...[
+          IconTheme.merge(
+            data: IconThemeData(color: foreground, size: 18),
+            child: leading!,
+          ),
+          SizedBox(width: spacing.xs),
+        ] else if (icon != null) ...[
           Icon(icon, size: 18, color: foreground),
           SizedBox(width: spacing.xs),
         ],

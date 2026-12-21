@@ -232,6 +232,7 @@ void main() {
       final account = tester.widget<AccountScreen>(find.byType(AccountScreen));
       expect(identical(account.authService, authService), isTrue);
 
+      await tester.ensureVisible(find.text('Continue with Email'));
       await tester.tap(find.text('Continue with Email'));
       await tester.pumpAndSettle();
       final otp = tester.widget<EmailOtpScreen>(find.byType(EmailOtpScreen));

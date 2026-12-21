@@ -158,6 +158,19 @@ void main() {
       otpController.dispose();
     });
 
+    testWidgets('GoogleGIcon renders cleanly in monochrome', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NiyataDesignTheme.buildThemeData(),
+          home: const Scaffold(body: Center(child: GoogleGIcon(size: 18))),
+        ),
+      );
+      expect(find.byType(GoogleGIcon), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('DesignSystemShowcase renders cleanly', (
       WidgetTester tester,
     ) async {
