@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
 
-/// Pure-black rotation cue showing the phone in its current orientation
-/// surrounded by two opposing arrows with subtle continuous movement.
+/// Minimalist monochrome rotation cue showing the phone in its current
+/// orientation surrounded by two opposing hairline arcs.
 class ScreenRotationOverlay extends StatefulWidget {
   final bool toLandscape;
   final bool pureBlackBackground;
@@ -33,7 +33,6 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
   @override
   void initState() {
     super.initState();
-    // Lock current orientation on mount so recompositions never restart it.
     _isCurrentlyPortrait = widget.toLandscape;
 
     _controller = AnimationController(
@@ -59,8 +58,6 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
       ),
     ]).animate(_controller);
 
-    // Subtle continuous rotation of the two opposing arrows:
-    // Clockwise for Portrait -> Landscape, Anticlockwise for Landscape -> Portrait.
     final sweepEnd = _isCurrentlyPortrait ? math.pi * 0.45 : -math.pi * 0.45;
     _arrowSweep = Tween<double>(
       begin: 0.0,
@@ -84,6 +81,9 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
 
   @override
   Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
     final phoneWidth = _isCurrentlyPortrait ? 44.0 : 76.0;
     final phoneHeight = _isCurrentlyPortrait ? 76.0 : 44.0;
 
@@ -93,7 +93,7 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
         builder: (context, _) {
           return Container(
             color: widget.pureBlackBackground
-                ? AppTheme.background
+                ? colors.bgCanvas
                 : Colors.black.withValues(alpha: 0.85),
             alignment: Alignment.center,
             child: Opacity(
@@ -111,11 +111,11 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
                           width: phoneWidth,
                           height: phoneHeight,
                           decoration: BoxDecoration(
-                            color: AppTheme.background,
+                            color: colors.bgCanvas,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: AppTheme.primaryText,
-                              width: 2.4,
+                              color: colors.inkPrimary,
+                              width: 1.5,
                             ),
                           ),
                           child: _isCurrentlyPortrait
@@ -125,14 +125,14 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
                                   children: [
                                     _bar(
                                       12,
-                                      2.5,
-                                      AppTheme.subtleText,
+                                      2,
+                                      colors.inkMuted,
                                       const EdgeInsets.only(top: 6),
                                     ),
                                     _bar(
                                       14,
-                                      2.5,
-                                      AppTheme.secondaryText,
+                                      2,
+                                      colors.inkSecondary,
                                       const EdgeInsets.only(bottom: 6),
                                     ),
                                   ],
@@ -142,15 +142,15 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     _bar(
-                                      2.5,
+                                      2,
                                       12,
-                                      AppTheme.subtleText,
+                                      colors.inkMuted,
                                       const EdgeInsets.only(left: 6),
                                     ),
                                     _bar(
-                                      2.5,
+                                      2,
                                       14,
-                                      AppTheme.secondaryText,
+                                      colors.inkSecondary,
                                       const EdgeInsets.only(right: 6),
                                     ),
                                   ],
@@ -162,21 +162,20 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
                             size: const Size(156, 156),
                             painter: _OpposingArrowsPainter(
                               clockwise: _isCurrentlyPortrait,
+                              color: colors.inkSecondary,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: spacing.md),
                   Text(
                     'Rotate your phone',
-                    style: TextStyle(
-                      color: AppTheme.secondaryText,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: AppTheme.fontFamily,
-                      letterSpacing: 0.6,
+                    style: typography.bodySecondary.copyWith(
+                      color: colors.inkSecondary,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ],
@@ -195,7 +194,7 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
       margin: margin,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(1),
       ),
     );
   }
@@ -203,23 +202,23 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
 
 class _OpposingArrowsPainter extends CustomPainter {
   final bool clockwise;
+  final Color color;
 
-  const _OpposingArrowsPainter({required this.clockwise});
+  const _OpposingArrowsPainter({required this.clockwise, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width * 0.42;
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.50)
+      ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
+      ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round;
 
     final sweep = clockwise ? math.pi * 0.42 : -math.pi * 0.42;
     final start1 = clockwise ? -math.pi * 0.62 : -math.pi * 0.20;
 
-    // Two opposite rounded arcs forming a symmetric rotation ring.
     _drawArcWithArrow(canvas, center, radius, start1, sweep, paint);
     _drawArcWithArrow(canvas, center, radius, start1 + math.pi, sweep, paint);
   }
@@ -264,5 +263,5 @@ class _OpposingArrowsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OpposingArrowsPainter oldDelegate) =>
-      oldDelegate.clockwise != clockwise;
+      oldDelegate.clockwise != clockwise || oldDelegate.color != color;
 }

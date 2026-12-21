@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
 
 /// A single step in the interactive onboarding spotlight tour.
 class OnboardingStep {
@@ -69,6 +69,12 @@ class _OnboardingTourState extends State<OnboardingTour> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+    final motion = NiyataMotion.of(context);
+
     final step = widget.steps[_currentIndex];
     final targetRect = _resolveTargetRect(step.targetKey);
     final spotlightRect = targetRect?.inflate(10.0);
@@ -107,20 +113,16 @@ class _OnboardingTourState extends State<OnboardingTour> {
           )
         : (screenSize.width - cardWidth) / 2;
 
+    final stepCounter =
+        '${(_currentIndex + 1).toString().padLeft(2, '0')} / ${widget.steps.length.toString().padLeft(2, '0')}';
+
     final card = Container(
       width: cardWidth,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+      padding: EdgeInsets.all(spacing.lg),
       decoration: BoxDecoration(
-        color: const Color(0xFF141414),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.65),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        color: colors.bgSurface2,
+        borderRadius: radii.dialog,
+        border: NiyataStrokes.strong(colors),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -128,51 +130,21 @@ class _OnboardingTourState extends State<OnboardingTour> {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '${_currentIndex + 1} / ${widget.steps.length}',
-                  style: TextStyle(
-                    color: AppTheme.secondaryText,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: AppTheme.fontFamily,
-                    letterSpacing: 1.0,
-                  ),
-                ),
+              NiyataBadge(
+                label: stepCounter,
+                tone: NiyataBadgeTone.subtle,
               ),
               const Spacer(),
-              TextButton(
+              NiyataButton(
+                label: 'Skip',
+                variant: NiyataButtonVariant.ghost,
                 onPressed: widget.onComplete,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.subtleText,
-                  minimumSize: const Size(
-                    AppTheme.minTouchTarget,
-                    AppTheme.minTouchTarget,
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                ),
-                child: Text(
-                  'Skip',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: AppTheme.fontFamily,
-                  ),
-                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: spacing.xs),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: NiyataMotion.durationFor(context, motion.transitionFast),
             child: Column(
               key: ValueKey(_currentIndex),
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,37 +156,32 @@ class _OnboardingTourState extends State<OnboardingTour> {
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(9),
+                          color: colors.bgSurface3,
+                          borderRadius: radii.small,
+                          border: NiyataStrokes.subtle(colors),
                         ),
                         child: Icon(
                           step.icon,
-                          color: AppTheme.primaryText,
-                          size: 18,
+                          color: colors.inkPrimary,
+                          size: 17,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: spacing.sm),
                     ],
                     Expanded(
                       child: Text(
                         step.title,
-                        style: TextStyle(
-                          color: AppTheme.primaryText,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: AppTheme.fontFamily,
-                          letterSpacing: 0.2,
-                        ),
+                        style: typography.cardTitle.copyWith(fontSize: 17),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(step.description, style: AppTheme.guideBodyStyle),
+                SizedBox(height: spacing.xs),
+                Text(step.description, style: typography.bodySecondary),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: spacing.lg),
           Row(
             children: [
               Row(
@@ -222,12 +189,15 @@ class _OnboardingTourState extends State<OnboardingTour> {
                 children: List.generate(widget.steps.length, (index) {
                   final active = index == _currentIndex;
                   return AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
+                    duration: NiyataMotion.durationFor(
+                      context,
+                      motion.transitionFast,
+                    ),
                     width: active ? 18 : 6,
                     height: 6,
                     margin: const EdgeInsets.only(right: 5),
                     decoration: BoxDecoration(
-                      color: active ? AppTheme.primaryText : Colors.white24,
+                      color: active ? colors.accentSolid : colors.bgSurface3,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   );
@@ -235,36 +205,17 @@ class _OnboardingTourState extends State<OnboardingTour> {
               ),
               const Spacer(),
               if (_currentIndex > 0)
-                TextButton(
+                NiyataButton(
+                  label: 'Back',
+                  variant: NiyataButtonVariant.ghost,
                   onPressed: _previous,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.secondaryText,
-                    minimumSize: const Size(
-                      AppTheme.minTouchTarget,
-                      AppTheme.minTouchTarget,
-                    ),
-                  ),
-                  child: const Text('Back'),
                 ),
-              const SizedBox(width: 6),
-              FilledButton(
+              SizedBox(width: spacing.xs),
+              NiyataButton(
+                label: isLast ? 'Done' : 'Next',
+                variant: NiyataButtonVariant.primary,
+                borderRadius: radii.pillRadius,
                 onPressed: _next,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.primaryText,
-                  foregroundColor: AppTheme.background,
-                  minimumSize: const Size(82, AppTheme.minTouchTarget),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-                child: Text(
-                  isLast ? 'Done' : 'Next',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontFamily: AppTheme.fontFamily,
-                  ),
-                ),
               ),
             ],
           ),
@@ -307,7 +258,7 @@ class _SpotlightPainter extends CustomPainter {
       ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
 
     final overlayPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.86)
+      ..color = Colors.black.withValues(alpha: 0.75)
       ..style = PaintingStyle.fill;
 
     if (spotlightRect == null) {
@@ -317,23 +268,17 @@ class _SpotlightPainter extends CustomPainter {
 
     final rrect = RRect.fromRectAndRadius(
       spotlightRect!,
-      const Radius.circular(16),
+      const Radius.circular(14),
     );
     final cutout = Path()..addRRect(rrect);
     final dimmed = Path.combine(PathOperation.difference, fullScreen, cutout);
 
     canvas.drawPath(dimmed, overlayPaint);
 
-    final glowPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.14)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.0;
-    canvas.drawRRect(rrect, glowPaint);
-
     final borderPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.72)
+      ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+      ..strokeWidth = 1.0;
     canvas.drawRRect(rrect, borderPaint);
   }
 

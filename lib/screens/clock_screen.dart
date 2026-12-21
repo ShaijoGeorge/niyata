@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
 import '../models/app_preferences.dart';
 import '../models/focus_preset.dart';
 import '../models/timer_state.dart';
@@ -457,54 +458,24 @@ class _ClockScreenState extends State<ClockScreen>
   Future<void> _confirmLongPressReset() async {
     final sessionName = _timerService.state.isBreak ? 'break' : 'focus';
     final minutes = _timerService.state.configuredDuration.inMinutes;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await NiyataDialog.show<bool>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppTheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppTheme.surfaceBorder),
-          ),
-          title: Text(
-            'Reset timer?',
-            style: TextStyle(
-              color: AppTheme.primaryText,
-              fontFamily: AppTheme.fontFamily,
-              fontWeight: FontWeight.w600,
-              fontSize: 17,
-            ),
-          ),
-          content: Text(
-            'This will reset the current $sessionName session to ${minutes}m.',
-            style: TextStyle(
-              color: AppTheme.secondaryText,
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 14,
-              height: 1.4,
-            ),
-          ),
+        return NiyataDialog(
+          icon: Icons.restart_alt_rounded,
+          title: 'Reset timer?',
+          message:
+              'This will reset the current $sessionName session to ${minutes}m.',
           actions: [
-            TextButton(
+            NiyataButton(
+              label: 'Cancel',
+              variant: NiyataButtonVariant.ghost,
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(
-                  color: AppTheme.secondaryText,
-                  fontFamily: AppTheme.fontFamily,
-                ),
-              ),
             ),
-            TextButton(
+            NiyataButton(
+              label: 'Reset',
+              variant: NiyataButtonVariant.destructive,
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(
-                'Reset',
-                style: TextStyle(
-                  color: AppTheme.primaryText,
-                  fontFamily: AppTheme.fontFamily,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
             ),
           ],
         );
