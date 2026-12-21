@@ -16,6 +16,8 @@ class FocusPresetValidationException implements Exception {
 /// Immutable saved Pomodoro focus and break duration configuration.
 @immutable
 class FocusPreset {
+  static const int maxNameLength = 40;
+
   final String id;
   final String name;
   final int focusMinutes;
@@ -117,6 +119,9 @@ class FocusPreset {
     final trimmed = rawName.trim();
     if (trimmed.isEmpty) {
       return 'Preset name cannot be empty.';
+    }
+    if (trimmed.length > maxNameLength) {
+      return 'Preset name must be $maxNameLength characters or fewer.';
     }
     final normalized = trimmed.toLowerCase();
     for (final preset in existing) {

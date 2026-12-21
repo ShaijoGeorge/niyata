@@ -208,4 +208,31 @@ void main() {
       );
     },
   );
+
+  test('enforces FocusPreset.maxNameLength on validation and creation', () {
+    final exactMax = 'A' * FocusPreset.maxNameLength;
+    expect(FocusPreset.validateName(exactMax), isNull);
+    final created = FocusPreset.create(
+      name: '  $exactMax  ',
+      focusMinutes: 25,
+      breakMinutes: 5,
+      now: fixedNow,
+    );
+    expect(created.name.length, FocusPreset.maxNameLength);
+
+    final tooLong = 'A' * (FocusPreset.maxNameLength + 1);
+    expect(
+      FocusPreset.validateName(tooLong),
+      'Preset name must be ${FocusPreset.maxNameLength} characters or fewer.',
+    );
+    expect(
+      () => FocusPreset.create(
+        name: tooLong,
+        focusMinutes: 25,
+        breakMinutes: 5,
+        now: fixedNow,
+      ),
+      throwsA(isA<FocusPresetValidationException>()),
+    );
+  });
 }
