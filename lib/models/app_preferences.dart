@@ -37,6 +37,9 @@ enum AppFont {
   const AppFont(this.fontFamily, this.displayName, {required this.isVariable});
 }
 
+/// Precision level for clock time readout.
+enum ClockPrecision { minutes, seconds, milliseconds }
+
 /// Supported visual layouts for the main clock display.
 enum ClockLayout {
   classic('Classic'),
@@ -143,6 +146,23 @@ class AppPreferences {
 
   Duration get focusDuration => Duration(minutes: focusDurationMinutes);
   Duration get breakDuration => Duration(minutes: breakDurationMinutes);
+
+  ClockPrecision get clockPrecision {
+    if (showMilliseconds) return ClockPrecision.milliseconds;
+    if (showSeconds) return ClockPrecision.seconds;
+    return ClockPrecision.minutes;
+  }
+
+  AppPreferences withClockPrecision(ClockPrecision precision) {
+    switch (precision) {
+      case ClockPrecision.minutes:
+        return copyWith(showSeconds: false, showMilliseconds: false);
+      case ClockPrecision.seconds:
+        return copyWith(showSeconds: true, showMilliseconds: false);
+      case ClockPrecision.milliseconds:
+        return copyWith(showSeconds: true, showMilliseconds: true);
+    }
+  }
 
   AppPreferences copyWith({
     ClockFormat? clockFormat,

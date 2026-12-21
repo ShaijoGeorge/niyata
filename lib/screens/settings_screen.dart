@@ -153,8 +153,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   String _displaySummary() {
-    final sec = _prefs.showSeconds ? 'SEC ON' : 'SEC OFF';
-    return _prefs.showDate ? '$sec · DATE' : sec;
+    final precision = _prefs.showMilliseconds
+        ? 'MS ON'
+        : (_prefs.showSeconds ? 'SEC ON' : 'SEC OFF');
+    return _prefs.showDate ? '$precision · DATE' : precision;
   }
 
   String _focusSummary() {
@@ -347,6 +349,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailingValue: shortClockFormatBadge(
                   _prefs.clockFormat,
                   showSeconds: _prefs.showSeconds,
+                  showMilliseconds: _prefs.showMilliseconds,
                 ),
                 showChevron: true,
                 onTap: _openClockFormatSheet,

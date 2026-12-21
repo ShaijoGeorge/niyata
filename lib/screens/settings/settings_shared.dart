@@ -25,12 +25,17 @@ String formatClockFormatLabel(ClockFormat format) {
   }
 }
 
-String shortClockFormatBadge(ClockFormat format, {bool? showSeconds}) {
+String shortClockFormatBadge(
+  ClockFormat format, {
+  bool? showSeconds,
+  bool showMilliseconds = false,
+}) {
   final base = switch (format) {
     ClockFormat.h12 => '12H',
     ClockFormat.h12AmPm => '12H AM·PM',
     ClockFormat.h24 => '24H',
   };
+  if (showMilliseconds) return '$base · MS';
   if (showSeconds == true) return '$base · SEC';
   return base;
 }
@@ -149,22 +154,43 @@ Future<void> showClockFormatSheet({
                   ],
                 ),
                 SizedBox(height: spacing.md),
+                NiyataSegmentedBar<ClockPrecision>(
+                  expand: true,
+                  selectedValue: current.clockPrecision,
+                  segments: const [
+                    NiyataSegment(value: ClockPrecision.minutes, label: 'MIN'),
+                    NiyataSegment(value: ClockPrecision.seconds, label: 'SEC'),
+                    NiyataSegment(
+                      value: ClockPrecision.milliseconds,
+                      label: 'MS',
+                    ),
+                  ],
+                  onChanged: (precision) {
+                    if (precision == ClockPrecision.milliseconds &&
+                        featureAccessService.requiresPlus(
+                          PlusFeature.millisecondsDisplay,
+                        )) {
+                      unawaited(
+                        showPlusFeaturePrompt(
+                          context: context,
+                          feature: PlusFeature.millisecondsDisplay,
+                          onViewPlus: () {
+                            Navigator.of(sheetContext).pop();
+                            openPlusOverviewScreen(
+                              context,
+                              featureAccessService: featureAccessService,
+                            );
+                          },
+                        ),
+                      );
+                      return;
+                    }
+                    apply(current.withClockPrecision(precision));
+                  },
+                ),
+                SizedBox(height: spacing.md),
                 NiyataGroup(
                   children: [
-                    NiyataListTile(
-                      title: 'Show Seconds',
-                      trailing: NiyataSwitch(
-                        value: current.showSeconds,
-                        onChanged: (value) => apply(
-                          current.copyWith(
-                            showSeconds: value,
-                            showMilliseconds: value
-                                ? current.showMilliseconds
-                                : false,
-                          ),
-                        ),
-                      ),
-                    ),
                     NiyataListTile(
                       title: 'Show Date',
                       trailing: NiyataSwitch(
