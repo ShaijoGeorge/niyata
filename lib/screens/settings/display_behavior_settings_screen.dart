@@ -117,7 +117,7 @@ class _DisplayBehaviorSettingsScreenState
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.access_time,
+                icon: NiyataIcons.clock,
                 title: 'Clock Format',
                 subtitle: formatClockFormatLabel(_prefs.clockFormat),
                 trailingValue: shortClockFormatBadge(
@@ -128,7 +128,7 @@ class _DisplayBehaviorSettingsScreenState
                 onTap: _openClockFormatSheet,
               ),
               NiyataListTile(
-                icon: Icons.timelapse,
+                icon: NiyataIcons.seconds,
                 title: 'Show Seconds',
                 subtitle: 'Display seconds on the clock',
                 trailing: NiyataSwitch(
@@ -142,7 +142,7 @@ class _DisplayBehaviorSettingsScreenState
                 ),
               ),
               NiyataListTile(
-                icon: Icons.speed,
+                icon: NiyataIcons.speed,
                 title: msLocked
                     ? 'Show Milliseconds (Plus)'
                     : 'Show Milliseconds',
@@ -163,7 +163,7 @@ class _DisplayBehaviorSettingsScreenState
                 ),
               ),
               NiyataListTile(
-                icon: Icons.calendar_today_outlined,
+                icon: NiyataIcons.calendar,
                 title: 'Show Date',
                 subtitle: 'Display date in clock mode',
                 trailing: NiyataSwitch(
@@ -173,7 +173,7 @@ class _DisplayBehaviorSettingsScreenState
                 ),
               ),
               NiyataListTile(
-                icon: Icons.visibility_outlined,
+                icon: NiyataIcons.eye,
                 title: wordmarkLocked
                     ? 'NIYATA wordmark (Plus)'
                     : 'NIYATA wordmark',
@@ -194,7 +194,7 @@ class _DisplayBehaviorSettingsScreenState
           if (_prefs.showDate) ...[
             SizedBox(height: spacing.sm),
             SettingsChipSelectorCard<DateDisplayFormat>(
-              icon: Icons.date_range_outlined,
+              icon: NiyataIcons.dateRange,
               title: 'Date Format',
               subtitle: DateFormatter.format(
                 DateTime.now(),
@@ -221,7 +221,7 @@ class _DisplayBehaviorSettingsScreenState
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.brightness_high_outlined,
+                icon: NiyataIcons.sun,
                 title: 'Keep Screen Awake',
                 subtitle: 'Prevent display sleep while active',
                 trailing: NiyataSwitch(

@@ -130,7 +130,7 @@ class _TutorialDialogState extends State<TutorialDialog>
           ),
         ),
         NiyataIconButton(
-          icon: Icons.close_rounded,
+          icon: NiyataIcons.close,
           tooltip: 'Close guide',
           variant: NiyataIconButtonVariant.outlined,
           onPressed: () => Navigator.of(context).pop(),
@@ -144,17 +144,17 @@ class _TutorialDialogState extends State<TutorialDialog>
       heading: 'GESTURES',
       items: [
         _GuideItemData(
-          icon: Icons.touch_app_outlined,
+          icon: NiyataIcons.tap,
           title: 'Single Tap',
           description: 'Show or hide on-screen controls',
         ),
         _GuideItemData(
-          icon: Icons.ads_click_rounded,
+          icon: NiyataIcons.doubleTap,
           title: 'Double Tap',
           description: 'Toggle time format (Clock) or start / pause (Focus)',
         ),
         _GuideItemData(
-          icon: Icons.restart_alt_rounded,
+          icon: NiyataIcons.reset,
           title: 'Long Press',
           description: 'Reset Focus timer with confirmation',
         ),
@@ -167,19 +167,19 @@ class _TutorialDialogState extends State<TutorialDialog>
       heading: 'BUTTONS',
       items: [
         _GuideItemData(
-          icon: Icons.info_outline_rounded,
+          icon: NiyataIcons.info,
           title: 'Guide & Settings',
           badge: 'TOP LEFT',
           description: 'Open this guide or customize fonts & timer',
         ),
         _GuideItemData(
-          icon: Icons.screen_rotation_alt_rounded,
+          icon: NiyataIcons.rotate,
           title: 'Orientation',
           badge: 'TOP RIGHT',
           description: 'Switch between portrait and landscape',
         ),
         _GuideItemData(
-          icon: Icons.swap_horiz_rounded,
+          icon: NiyataIcons.swap,
           title: 'Format & Mode',
           badge: 'BOTTOM RIGHT',
           description: 'Change 12H / 24H or switch Clock & Focus',
@@ -200,7 +200,7 @@ class _TutorialDialogState extends State<TutorialDialog>
         if (widget.onReplayTour != null) ...[
           NiyataButton(
             label: 'TAKE GUIDED TOUR',
-            icon: Icons.explore_outlined,
+            icon: NiyataIcons.compass,
             borderRadius: radii.pillRadius,
             onPressed: () {
               Navigator.of(context).pop();

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/colors.dart';
+import '../tokens/icons.dart';
 import '../tokens/radii.dart';
 import '../tokens/spacing.dart';
 import '../tokens/strokes.dart';
@@ -100,7 +101,7 @@ class NiyataListTile extends StatelessWidget {
               const NiyataBadge(
                 label: 'PLUS',
                 tone: NiyataBadgeTone.outlined,
-                icon: Icons.lock_outline,
+                icon: NiyataIcons.lock,
               ),
             ],
             if (trailingValue != null) ...[
@@ -116,7 +117,7 @@ class NiyataListTile extends StatelessWidget {
             if (showChevron) ...[
               SizedBox(width: spacing.xxs),
               Icon(
-                Icons.chevron_right,
+                NiyataIcons.chevronRight,
                 size: 18,
                 color: enabled ? colors.inkMuted : colors.inkMuted,
               ),

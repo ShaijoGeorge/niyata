@@ -50,8 +50,8 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
               actions: [
                 NiyataIconButton(
                   icon: _brightness == Brightness.dark
-                      ? Icons.light_mode_outlined
-                      : Icons.dark_mode_outlined,
+                      ? NiyataIcons.sun
+                      : NiyataIcons.moon,
                   tooltip: 'Toggle E-Ink Light Parity',
                   onPressed: () {
                     setState(() {
@@ -157,7 +157,7 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
                     ),
                     NiyataButton(
                       label: 'Sign Out',
-                      icon: Icons.logout,
+                      icon: NiyataIcons.signOut,
                       variant: NiyataButtonVariant.destructive,
                       onPressed: () {},
                     ),
@@ -169,7 +169,7 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
                 NiyataGroup(
                   children: [
                     NiyataListTile(
-                      icon: Icons.schedule,
+                      icon: NiyataIcons.clock,
                       title: 'Keep Screen Awake',
                       subtitle: 'Prevent display sleep while active',
                       trailing: NiyataSwitch(
@@ -178,14 +178,14 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
                       ),
                     ),
                     NiyataListTile(
-                      icon: Icons.timer_outlined,
+                      icon: NiyataIcons.timer,
                       title: 'Focus Duration',
                       trailingValue: '${_sliderValue.round()} MIN',
                       showChevron: true,
                       onTap: () => _openPreviewSheet(context),
                     ),
                     NiyataListTile(
-                      icon: Icons.text_fields,
+                      icon: NiyataIcons.textFont,
                       title: 'Custom Clock Font',
                       isLocked: true,
                       showChevron: true,
