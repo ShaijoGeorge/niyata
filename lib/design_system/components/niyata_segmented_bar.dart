@@ -13,11 +13,7 @@ class NiyataSegment<T> {
   final String label;
   final IconData? icon;
 
-  const NiyataSegment({
-    required this.value,
-    required this.label,
-    this.icon,
-  });
+  const NiyataSegment({required this.value, required this.label, this.icon});
 }
 
 /// Compact floating monochrome pill switcher with solid `#FFFFFF` active capsule.
@@ -47,6 +43,7 @@ class NiyataSegmentedBar<T> extends StatelessWidget {
     const double outerRadius = innerRadius + innerPadding;
 
     return Container(
+      height: 46.0,
       padding: const EdgeInsets.all(innerPadding),
       decoration: BoxDecoration(
         color: colors.bgSurface1,
@@ -72,8 +69,9 @@ class NiyataSegmentedBar<T> extends StatelessWidget {
             child: AnimatedContainer(
               duration: duration,
               curve: motion.transitionCurve,
-              constraints: const BoxConstraints(minHeight: 38),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              height: 38.0,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isSelected ? colors.accentSolid : Colors.transparent,
                 borderRadius: BorderRadius.circular(innerRadius),
@@ -92,9 +90,7 @@ class NiyataSegmentedBar<T> extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: typography.label.copyWith(
                       color: fg,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],

@@ -43,7 +43,8 @@ class NiyataIconButton extends StatelessWidget {
     switch (variant) {
       case NiyataIconButtonVariant.outlined:
         background = colors.bgSurface1;
-        foreground = iconColor ?? (enabled ? colors.inkPrimary : colors.inkMuted);
+        foreground =
+            iconColor ?? (enabled ? colors.inkPrimary : colors.inkMuted);
         border = NiyataStrokes.subtle(colors);
         break;
       case NiyataIconButtonVariant.ghost:

@@ -12,10 +12,7 @@ class NiyataTypography extends ThemeExtension<NiyataTypography> {
   final AppFont appFont;
   final NiyataColors colors;
 
-  const NiyataTypography({
-    this.appFont = AppFont.inter,
-    required this.colors,
-  });
+  const NiyataTypography({this.appFont = AppFont.inter, required this.colors});
 
   factory NiyataTypography.from({
     AppFont appFont = AppFont.inter,

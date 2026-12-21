@@ -79,7 +79,9 @@ class _NiyataOtpFieldState extends State<NiyataOtpField> {
               return Flexible(
                 child: Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: index == 0 || index == widget.length - 1 ? 0 : 3,
+                    horizontal: index == 0 || index == widget.length - 1
+                        ? 0
+                        : 3,
                   ),
                   child: Container(
                     width: 48,

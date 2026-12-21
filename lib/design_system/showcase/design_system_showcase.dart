@@ -13,7 +13,9 @@ class DesignSystemShowcase extends StatefulWidget {
 
 class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _otpController = TextEditingController(text: '42');
+  final TextEditingController _otpController = TextEditingController(
+    text: '42',
+  );
   Brightness _brightness = Brightness.dark;
   bool _switchValue = true;
   double _sliderValue = 25;
@@ -100,7 +102,9 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
                           Text(
                             '01 / EDITION',
                             style: typography.monoSmall.copyWith(
-                              color: colors.accentOnSolid.withValues(alpha: 0.7),
+                              color: colors.accentOnSolid.withValues(
+                                alpha: 0.7,
+                              ),
                             ),
                           ),
                         ],
@@ -140,10 +144,7 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
                   spacing: spacing.sm,
                   runSpacing: spacing.sm,
                   children: [
-                    NiyataButton(
-                      label: 'Primary',
-                      onPressed: () {},
-                    ),
+                    NiyataButton(label: 'Primary', onPressed: () {}),
                     NiyataButton(
                       label: 'Secondary',
                       variant: NiyataButtonVariant.secondary,
@@ -200,7 +201,10 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('SCALE CALIBRATION', style: typography.sectionLabel),
+                          Text(
+                            'SCALE CALIBRATION',
+                            style: typography.sectionLabel,
+                          ),
                           Text(
                             '${_sliderValue.round()} MIN',
                             style: typography.monoSmall.copyWith(

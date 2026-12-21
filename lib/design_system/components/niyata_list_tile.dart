@@ -112,10 +112,7 @@ class NiyataListTile extends StatelessWidget {
                 ),
               ),
             ],
-            if (trailing != null) ...[
-              SizedBox(width: spacing.xs),
-              trailing!,
-            ],
+            if (trailing != null) ...[SizedBox(width: spacing.xs), trailing!],
             if (showChevron) ...[
               SizedBox(width: spacing.xxs),
               Icon(

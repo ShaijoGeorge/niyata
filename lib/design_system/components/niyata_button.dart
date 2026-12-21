@@ -9,7 +9,7 @@ import 'niyata_pressable.dart';
 
 enum NiyataButtonVariant { primary, secondary, ghost, destructive }
 
-/// Precision monochrome button with tactile press feedback and loading state.
+/// Precision monochrome button with fixed dimensions across idle and loading states.
 class NiyataButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -42,13 +42,16 @@ class NiyataButton extends StatelessWidget {
 
     Color background;
     Color foreground;
-    BorderSide? borderSide;
+    BorderSide borderSide;
 
     switch (variant) {
       case NiyataButtonVariant.primary:
         background = enabled ? colors.accentSolid : colors.bgSurface3;
         foreground = enabled ? colors.accentOnSolid : colors.inkMuted;
-        borderSide = null;
+        borderSide = const BorderSide(
+          color: Colors.transparent,
+          width: NiyataStrokes.hairline,
+        );
         break;
       case NiyataButtonVariant.secondary:
         background = colors.bgSurface2;
@@ -60,7 +63,10 @@ class NiyataButton extends StatelessWidget {
       case NiyataButtonVariant.ghost:
         background = Colors.transparent;
         foreground = enabled ? colors.inkSecondary : colors.inkMuted;
-        borderSide = null;
+        borderSide = const BorderSide(
+          color: Colors.transparent,
+          width: NiyataStrokes.hairline,
+        );
         break;
       case NiyataButtonVariant.destructive:
         background = Colors.transparent;
@@ -78,48 +84,53 @@ class NiyataButton extends StatelessWidget {
       NiyataButtonVariant.ghost => NiyataHaptic.light,
     };
 
+    final labelRow = Row(
+      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 18, color: foreground),
+          SizedBox(width: spacing.xs),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.label.copyWith(
+              color: foreground,
+              fontWeight: variant == NiyataButtonVariant.primary
+                  ? FontWeight.w600
+                  : FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+
     final child = Container(
-      constraints: BoxConstraints(minHeight: spacing.minTouchTarget),
-      padding: EdgeInsets.symmetric(
-        horizontal: spacing.lg,
-        vertical: spacing.sm,
-      ),
+      height: spacing.minTouchTarget,
+      padding: EdgeInsets.symmetric(horizontal: spacing.lg),
       decoration: BoxDecoration(
         color: background,
         borderRadius: resolvedRadius,
-        border: borderSide != null ? Border.fromBorderSide(borderSide) : null,
+        border: Border.fromBorderSide(borderSide),
       ),
-      child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          if (isLoading) ...[
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.8,
-                color: foreground,
+          Opacity(opacity: isLoading ? 0.0 : 1.0, child: labelRow),
+          if (isLoading)
+            IgnorePointer(
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.8,
+                  color: foreground,
+                ),
               ),
             ),
-            SizedBox(width: spacing.xs),
-          ] else if (icon != null) ...[
-            Icon(icon, size: 18, color: foreground),
-            SizedBox(width: spacing.xs),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: typography.label.copyWith(
-                color: foreground,
-                fontWeight: variant == NiyataButtonVariant.primary
-                    ? FontWeight.w600
-                    : FontWeight.w500,
-              ),
-            ),
-          ),
         ],
       ),
     );

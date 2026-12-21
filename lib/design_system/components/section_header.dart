@@ -23,15 +23,11 @@ class SectionHeader extends StatelessWidget {
 
     return Padding(
       padding:
-          padding ??
-          EdgeInsets.only(bottom: spacing.sm, left: 2, right: 2),
+          padding ?? EdgeInsets.only(bottom: spacing.sm, left: 2, right: 2),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title.toUpperCase(),
-              style: typography.sectionLabel,
-            ),
+            child: Text(title.toUpperCase(), style: typography.sectionLabel),
           ),
           ?trailing,
         ],

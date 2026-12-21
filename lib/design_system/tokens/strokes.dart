@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'colors.dart';
 
-/// 1px hairline and 1.5px focused stroke helpers for NIYATA.
+/// Constant 1px hairline stroke helpers for NIYATA (zero width shift on focus).
 class NiyataStrokes {
   NiyataStrokes._();
 
   static const double hairline = 1.0;
-  static const double focused = 1.5;
+  static const double focused = 1.0;
 
   static BorderSide subtleSide(NiyataColors colors) =>
       BorderSide(color: colors.borderSubtle, width: hairline);

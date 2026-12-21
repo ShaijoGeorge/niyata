@@ -44,7 +44,10 @@ class NiyataBadge extends StatelessWidget {
       case NiyataBadgeTone.solid:
         background = colors.accentSolid;
         foreground = colors.accentOnSolid;
-        border = null;
+        border = Border.all(
+          color: Colors.transparent,
+          width: NiyataStrokes.hairline,
+        );
         break;
     }
 
@@ -62,10 +65,7 @@ class NiyataBadge extends StatelessWidget {
             Icon(icon, size: 11, color: foreground),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: typography.monoBadge.copyWith(color: foreground),
-          ),
+          Text(label, style: typography.monoBadge.copyWith(color: foreground)),
         ],
       ),
     );

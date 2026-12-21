@@ -50,9 +50,10 @@ class _StatusIndicatorState extends State<StatusIndicator>
         vsync: this,
         duration: NiyataMotion.standard.breathingDuration,
       );
-      _opacity = Tween<double>(begin: 0.35, end: 1.0).animate(
-        CurvedAnimation(parent: _controller!, curve: Curves.easeInOut),
-      );
+      _opacity = Tween<double>(
+        begin: 0.35,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: _controller!, curve: Curves.easeInOut));
       if (!_controller!.isAnimating) {
         _controller!.repeat(reverse: true);
       }
@@ -77,7 +78,9 @@ class _StatusIndicatorState extends State<StatusIndicator>
 
     final bg = widget.inverted ? colors.accentSolid : colors.bgSurface1;
     final fg = widget.inverted ? colors.accentOnSolid : colors.inkPrimary;
-    final dotColor = widget.inverted ? colors.accentOnSolid : colors.accentSolid;
+    final dotColor = widget.inverted
+        ? colors.accentOnSolid
+        : colors.accentSolid;
 
     Widget dot = Container(
       width: 6,

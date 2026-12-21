@@ -54,9 +54,6 @@ class NiyataSurfaces {
     NiyataColors colors, {
     BorderRadius? borderRadius,
   }) {
-    return BoxDecoration(
-      color: colors.accentSolid,
-      borderRadius: borderRadius,
-    );
+    return BoxDecoration(color: colors.accentSolid, borderRadius: borderRadius);
   }
 }

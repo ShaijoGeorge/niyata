@@ -7,8 +7,10 @@ import '../tokens/motion.dart';
 
 enum NiyataHaptic { none, selection, light, medium }
 
-/// Tactile press wrapper with damped scale (`0.97`) and opacity (`0.85`)
-/// feedback over `100ms` (`Curves.easeOutCubic`), plus optional haptics.
+/// Tactile press wrapper with fixed layout geometry (zero scaling/resizing).
+///
+/// Signals pressed state strictly via fast (`90ms`) opacity attenuation
+/// (`0.78`) and optional haptic feedback.
 class NiyataPressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -75,19 +77,16 @@ class _NiyataPressableState extends State<NiyataPressable> {
   @override
   Widget build(BuildContext context) {
     final motion = NiyataMotion.of(context);
-    final duration = NiyataMotion.durationFor(context, motion.pressDuration);
-    final reduceMotion = NiyataMotion.shouldReduceMotion(context);
+    final duration = NiyataMotion.durationFor(
+      context,
+      const Duration(milliseconds: 90),
+    );
 
     final content = AnimatedOpacity(
-      opacity: _pressed ? motion.pressOpacity : 1.0,
+      opacity: _pressed ? 0.78 : 1.0,
       duration: duration,
       curve: motion.pressCurve,
-      child: AnimatedScale(
-        scale: (_pressed && !reduceMotion) ? motion.pressScale : 1.0,
-        duration: duration,
-        curve: motion.pressCurve,
-        child: widget.child,
-      ),
+      child: widget.child,
     );
 
     return Semantics(

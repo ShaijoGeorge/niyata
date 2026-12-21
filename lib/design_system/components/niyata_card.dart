@@ -71,10 +71,6 @@ class NiyataCard extends StatelessWidget {
 
     if (onTap == null) return card;
 
-    return NiyataPressable(
-      onTap: onTap,
-      haptic: haptic,
-      child: card,
-    );
+    return NiyataPressable(onTap: onTap, haptic: haptic, child: card);
   }
 }
