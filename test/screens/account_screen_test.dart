@@ -6,6 +6,7 @@ import 'package:niyata/app/app_config.dart';
 import 'package:niyata/screens/account_screen.dart';
 import 'package:niyata/screens/email_otp_screen.dart';
 import 'package:niyata/services/auth_service.dart';
+import 'package:niyata/services/plus_entitlement_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeGoogleProvider implements GoogleIdentityProvider {
@@ -216,4 +217,76 @@ void main() {
       expect(find.text('LOCAL'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'AccountScreen refreshes Plus status live when entitlement changes',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 22);
+      final provider = _ToggleableEntitlementProvider(now);
+      final entitlement = PlusEntitlementService(
+        provider: provider,
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final google = _FakeGoogleProvider();
+      final supabase = _FakeSupabaseAuth()..user = user;
+      final authService = AuthService(
+        config: config,
+        googleProvider: google,
+        supabaseAuth: supabase,
+      );
+      addTearDown(() async {
+        entitlement.dispose();
+        authService.dispose();
+        await supabase.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AccountScreen(
+            authService: authService,
+            entitlementService: entitlement,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('FREE · LINKED'), findsOneWidget);
+      expect(find.text('FREE'), findsOneWidget);
+
+      provider.isPlus = true;
+      await entitlement.refresh(userId: user.id);
+      await tester.pumpAndSettle();
+
+      expect(find.text('PLUS · ACTIVE'), findsOneWidget);
+      expect(find.text('PLUS'), findsOneWidget);
+
+      provider.isPlus = false;
+      await entitlement.refresh(userId: user.id);
+      await tester.pumpAndSettle();
+
+      expect(find.text('FREE · LINKED'), findsOneWidget);
+      expect(find.text('FREE'), findsOneWidget);
+    },
+  );
+}
+
+class _ToggleableEntitlementProvider implements EntitlementProvider {
+  final DateTime now;
+  bool isPlus = false;
+
+  _ToggleableEntitlementProvider(this.now);
+
+  @override
+  Future<EntitlementSnapshot?> fetchEntitlement({
+    required String userId,
+  }) async {
+    return EntitlementSnapshot(
+      state: isPlus ? EntitlementStateKind.plus : EntitlementStateKind.free,
+      userId: userId,
+      status: isPlus ? EntitlementStatus.active : EntitlementStatus.free,
+      source: EntitlementSource.backend,
+      fetchedAt: now,
+    );
+  }
 }

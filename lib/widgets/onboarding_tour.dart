@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -371,11 +372,11 @@ class _OnboardingTourState extends State<OnboardingTour> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _handlePop();
         },
-        child: Material(
-          color: Colors.transparent,
-          child: Stack(
-            children: [
-              GestureDetector(
+        child: Stack(
+          children: [
+            _SpotlightCutoutPassThrough(
+              cutoutRect: spotlightRect,
+              child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _next,
                 child: CustomPaint(
@@ -383,22 +384,22 @@ class _OnboardingTourState extends State<OnboardingTour> {
                   painter: _SpotlightPainter(spotlightRect: spotlightRect),
                 ),
               ),
-              Align(
-                alignment: isLandscape
-                    ? Alignment.bottomCenter
-                    : Alignment.center,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    safePadding.left + 16.0,
-                    safePadding.top + 16.0,
-                    safePadding.right + 16.0,
-                    safePadding.bottom + 16.0,
-                  ),
-                  child: card,
+            ),
+            Align(
+              alignment: isLandscape
+                  ? Alignment.bottomCenter
+                  : Alignment.center,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  safePadding.left + 16.0,
+                  safePadding.top + 16.0,
+                  safePadding.right + 16.0,
+                  safePadding.bottom + 16.0,
                 ),
+                child: Material(type: MaterialType.transparency, child: card),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -490,5 +491,50 @@ class _SpotlightPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SpotlightPainter oldDelegate) {
     return oldDelegate.spotlightRect != spotlightRect;
+  }
+}
+
+/// Allows pointer hits inside [cutoutRect] (global coordinates) to pass through
+/// the dimmed overlay to the spotlighted control underneath.
+class _SpotlightCutoutPassThrough extends SingleChildRenderObjectWidget {
+  final Rect? cutoutRect;
+
+  const _SpotlightCutoutPassThrough({
+    required this.cutoutRect,
+    required super.child,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderSpotlightCutoutPassThrough(cutoutRect: cutoutRect);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderSpotlightCutoutPassThrough renderObject,
+  ) {
+    renderObject.cutoutRect = cutoutRect;
+  }
+}
+
+class _RenderSpotlightCutoutPassThrough extends RenderProxyBox {
+  Rect? _cutoutRect;
+
+  _RenderSpotlightCutoutPassThrough({Rect? cutoutRect})
+    : _cutoutRect = cutoutRect;
+
+  set cutoutRect(Rect? value) {
+    if (_cutoutRect == value) return;
+    _cutoutRect = value;
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final rect = _cutoutRect;
+    if (rect != null && rect.contains(localToGlobal(position))) {
+      return false;
+    }
+    return super.hitTest(result, position: position);
   }
 }

@@ -28,6 +28,7 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
 
   bool _codeSent = false;
   bool _isSubmitting = false;
+  bool _hasCompletedAuth = false;
   String? _errorMessage;
   String? _statusMessage;
   String _submittedEmail = '';
@@ -70,6 +71,7 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
   }
 
   Future<void> _sendCode({bool isResend = false}) async {
+    if (_isSubmitting || _hasCompletedAuth) return;
     final email = isResend ? _submittedEmail : _emailController.text.trim();
     setState(() {
       _isSubmitting = true;
@@ -99,6 +101,7 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
   }
 
   Future<void> _verifyCode() async {
+    if (_isSubmitting || _hasCompletedAuth) return;
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -112,6 +115,7 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
     if (!mounted) return;
 
     if (result.isSuccess && result.user != null) {
+      _hasCompletedAuth = true;
       setState(() {
         _isSubmitting = false;
       });

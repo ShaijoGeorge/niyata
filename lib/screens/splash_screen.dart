@@ -9,6 +9,7 @@ import '../models/app_preferences.dart';
 import '../services/auth_service.dart';
 import '../services/feature_access_service.dart';
 import '../services/preferences_service.dart';
+import 'clock_screen.dart';
 import 'rotation_screen.dart';
 import 'welcome_screen.dart';
 
@@ -69,15 +70,27 @@ class _SplashScreenState extends State<SplashScreen>
     final prefs = results[0]! as AppPreferences;
     AppTheme.appFontNotifier.value = prefs.appFont;
 
-    final destination = prefs.seenTutorial
-        ? RotationScreen(
+    if (prefs.seenTutorial && !prefs.isLandscape) {
+      unawaited(
+        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+      );
+    }
+
+    final Widget destination = !prefs.seenTutorial
+        ? WelcomeScreen(
             authService: widget.authService,
             featureAccessService: widget.featureAccessService,
           )
-        : WelcomeScreen(
-            authService: widget.authService,
-            featureAccessService: widget.featureAccessService,
-          );
+        : (prefs.isLandscape
+              ? RotationScreen(
+                  toLandscape: true,
+                  authService: widget.authService,
+                  featureAccessService: widget.featureAccessService,
+                )
+              : ClockScreen(
+                  authService: widget.authService,
+                  featureAccessService: widget.featureAccessService,
+                ));
 
     await Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
