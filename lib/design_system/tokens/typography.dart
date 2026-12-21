@@ -4,64 +4,80 @@ import '../../app/app_theme.dart';
 import '../../models/app_preferences.dart';
 import 'colors.dart';
 
-/// Named typography hierarchy for the NIYATA design system.
+/// Neo-grotesque UI + monospace numeric typography tokens for NIYATA.
 ///
-/// Consumes the existing [AppFont] selection and variable-weight helpers
-/// without altering clock display typography in [AppTheme].
+/// Applies `FontFeature.tabularFigures()` on all numeric metadata outside the clock.
 @immutable
-class NiyataTypography {
+class NiyataTypography extends ThemeExtension<NiyataTypography> {
   final AppFont appFont;
+  final NiyataColors colors;
 
-  const NiyataTypography({this.appFont = AppFont.inter});
+  const NiyataTypography({this.appFont = AppFont.inter, required this.colors});
+
+  factory NiyataTypography.from({
+    AppFont appFont = AppFont.inter,
+    NiyataColors? colors,
+  }) {
+    return NiyataTypography(
+      appFont: appFont,
+      colors: colors ?? NiyataColors.dark(),
+    );
+  }
+
+  static NiyataTypography of(BuildContext context) {
+    return Theme.of(context).extension<NiyataTypography>() ??
+        NiyataTypography.from();
+  }
 
   String get fontFamily => appFont.fontFamily;
+  String get monoFontFamily => 'IBMPlexMono';
 
   List<FontVariation>? _weights(double weight) {
     return AppTheme.weightVariations(appFont.isVariable, weight);
   }
 
   TextStyle get displayLarge => TextStyle(
-    color: NiyataColors.textPrimary,
+    color: colors.inkPrimary,
     fontSize: 32,
-    height: 1.15,
+    height: 1.12,
     fontWeight: FontWeight.w700,
     fontVariations: _weights(700),
     fontFamily: fontFamily,
-    letterSpacing: -0.6,
+    letterSpacing: -0.7,
   );
 
   TextStyle get screenTitle => TextStyle(
-    color: NiyataColors.textPrimary,
+    color: colors.inkPrimary,
     fontSize: 22,
-    height: 1.25,
-    fontWeight: FontWeight.w700,
-    fontVariations: _weights(700),
-    fontFamily: fontFamily,
-    letterSpacing: -0.3,
-  );
-
-  TextStyle get sectionHeading => TextStyle(
-    color: NiyataColors.textMuted,
-    fontSize: 11,
-    height: 1.3,
-    fontWeight: FontWeight.w700,
-    fontVariations: _weights(700),
-    fontFamily: fontFamily,
-    letterSpacing: 2.0,
-  );
-
-  TextStyle get cardTitle => TextStyle(
-    color: NiyataColors.textPrimary,
-    fontSize: 15,
-    height: 1.35,
+    height: 1.2,
     fontWeight: FontWeight.w600,
     fontVariations: _weights(600),
     fontFamily: fontFamily,
-    letterSpacing: -0.1,
+    letterSpacing: -0.5,
+  );
+
+  TextStyle get sectionLabel => TextStyle(
+    color: colors.inkSecondary,
+    fontSize: 11,
+    height: 1.25,
+    fontWeight: FontWeight.w500,
+    fontVariations: _weights(500),
+    fontFamily: fontFamily,
+    letterSpacing: 1.4,
+  );
+
+  TextStyle get cardTitle => TextStyle(
+    color: colors.inkPrimary,
+    fontSize: 15,
+    height: 1.3,
+    fontWeight: FontWeight.w600,
+    fontVariations: _weights(600),
+    fontFamily: fontFamily,
+    letterSpacing: -0.2,
   );
 
   TextStyle get body => TextStyle(
-    color: NiyataColors.textPrimary,
+    color: colors.inkPrimary,
     fontSize: 14,
     height: 1.45,
     fontWeight: FontWeight.w400,
@@ -70,7 +86,7 @@ class NiyataTypography {
   );
 
   TextStyle get bodySecondary => TextStyle(
-    color: NiyataColors.textSecondary,
+    color: colors.inkSecondary,
     fontSize: 13,
     height: 1.45,
     fontWeight: FontWeight.w400,
@@ -79,17 +95,17 @@ class NiyataTypography {
   );
 
   TextStyle get label => TextStyle(
-    color: NiyataColors.textPrimary,
+    color: colors.inkPrimary,
     fontSize: 13,
     height: 1.25,
-    fontWeight: FontWeight.w600,
-    fontVariations: _weights(600),
+    fontWeight: FontWeight.w500,
+    fontVariations: _weights(500),
     fontFamily: fontFamily,
-    letterSpacing: 0.2,
+    letterSpacing: 0.1,
   );
 
   TextStyle get caption => TextStyle(
-    color: NiyataColors.textMuted,
+    color: colors.inkMuted,
     fontSize: 12,
     height: 1.35,
     fontWeight: FontWeight.w400,
@@ -97,14 +113,52 @@ class NiyataTypography {
     fontFamily: fontFamily,
   );
 
-  TextStyle get status => TextStyle(
-    color: NiyataColors.textSecondary,
-    fontSize: 10.5,
-    height: 1.2,
+  TextStyle get monoLarge => TextStyle(
+    color: colors.inkPrimary,
+    fontSize: 28,
+    height: 1.15,
     fontWeight: FontWeight.w700,
-    fontVariations: _weights(700),
-    fontFamily: fontFamily,
+    fontFamily: monoFontFamily,
+    letterSpacing: -0.4,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  TextStyle get monoMedium => TextStyle(
+    color: colors.inkPrimary,
+    fontSize: 16,
+    height: 1.25,
+    fontWeight: FontWeight.w500,
+    fontFamily: monoFontFamily,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  TextStyle get monoSmall => TextStyle(
+    color: colors.inkSecondary,
+    fontSize: 12,
+    height: 1.25,
+    fontWeight: FontWeight.w500,
+    fontFamily: monoFontFamily,
+    letterSpacing: 0.4,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  TextStyle get monoBadge => TextStyle(
+    color: colors.inkPrimary,
+    fontSize: 10.5,
+    height: 1.15,
+    fontWeight: FontWeight.w700,
+    fontFamily: monoFontFamily,
     letterSpacing: 1.2,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  TextStyle get otpDigit => TextStyle(
+    color: colors.inkPrimary,
+    fontSize: 22,
+    height: 1.1,
+    fontWeight: FontWeight.w700,
+    fontFamily: monoFontFamily,
+    fontFeatures: const [FontFeature.tabularFigures()],
   );
 
   TextTheme toTextTheme() {
@@ -117,7 +171,27 @@ class NiyataTypography {
       bodyMedium: bodySecondary,
       bodySmall: caption,
       labelLarge: label,
-      labelSmall: status,
+      labelSmall: monoBadge,
+    );
+  }
+
+  @override
+  NiyataTypography copyWith({AppFont? appFont, NiyataColors? colors}) {
+    return NiyataTypography(
+      appFont: appFont ?? this.appFont,
+      colors: colors ?? this.colors,
+    );
+  }
+
+  @override
+  NiyataTypography lerp(
+    covariant ThemeExtension<NiyataTypography>? other,
+    double t,
+  ) {
+    if (other is! NiyataTypography) return this;
+    return NiyataTypography(
+      appFont: t < 0.5 ? appFont : other.appFont,
+      colors: colors.lerp(other.colors, t),
     );
   }
 }

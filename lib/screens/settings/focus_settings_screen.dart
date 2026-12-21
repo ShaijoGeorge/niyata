@@ -1,0 +1,460 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../design_system/design_system.dart';
+import '../../models/app_preferences.dart';
+import '../../models/focus_preset.dart';
+import '../../services/auth_service.dart';
+import '../../services/feature_access_service.dart';
+import '../../services/preferences_service.dart';
+import 'settings_shared.dart';
+
+/// Sub-screen for Focus Presets, Focus/Break Durations, and Feedback & Alerts.
+class FocusSettingsScreen extends StatefulWidget {
+  final AppPreferences initialPreferences;
+  final ValueChanged<AppPreferences> onPreferencesChanged;
+  final ValueChanged<FocusPreset>? onPresetSelected;
+  final FeatureAccessService featureAccessService;
+  final PreferencesService preferencesService;
+  final AuthService? authService;
+
+  const FocusSettingsScreen({
+    super.key,
+    required this.initialPreferences,
+    required this.onPreferencesChanged,
+    this.onPresetSelected,
+    required this.featureAccessService,
+    required this.preferencesService,
+    this.authService,
+  });
+
+  @override
+  State<FocusSettingsScreen> createState() => _FocusSettingsScreenState();
+}
+
+class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
+  late AppPreferences _prefs;
+  List<FocusPreset> _presets = const [];
+  String? _selectedPresetId;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs = widget.initialPreferences;
+    widget.featureAccessService.addListener(_onAccessChanged);
+    _loadPresets();
+  }
+
+  @override
+  void dispose() {
+    widget.featureAccessService.removeListener(_onAccessChanged);
+    super.dispose();
+  }
+
+  void _onAccessChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadPresets() async {
+    final presets = await widget.preferencesService.loadFocusPresets();
+    final selectedId = await widget.preferencesService
+        .loadSelectedFocusPresetId();
+    if (!mounted) return;
+
+    final hasSelected =
+        selectedId != null && presets.any((p) => p.id == selectedId);
+    if (selectedId != null && !hasSelected) {
+      unawaited(widget.preferencesService.saveSelectedFocusPresetId(null));
+    }
+
+    setState(() {
+      _presets = presets;
+      _selectedPresetId = hasSelected ? selectedId : null;
+    });
+  }
+
+  void _update(AppPreferences next) {
+    String? nextSelectedId = _selectedPresetId;
+    if (nextSelectedId != null) {
+      final selected = _presets
+          .where((p) => p.id == nextSelectedId)
+          .firstOrNull;
+      if (selected == null ||
+          selected.focusMinutes != next.focusDurationMinutes ||
+          selected.breakMinutes != next.breakDurationMinutes) {
+        nextSelectedId = null;
+        unawaited(widget.preferencesService.saveSelectedFocusPresetId(null));
+      }
+    }
+    setState(() {
+      _prefs = next;
+      _selectedPresetId = nextSelectedId;
+    });
+    widget.onPreferencesChanged(next);
+  }
+
+  void _showLock(PlusFeature feature) {
+    showSettingsPlusLockPrompt(
+      context,
+      feature: feature,
+      authService: widget.authService,
+      featureAccessService: widget.featureAccessService,
+    );
+  }
+
+  Future<void> _selectPreset(FocusPreset preset) async {
+    if (!widget.featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
+      _showLock(PlusFeature.savedFocusPresets);
+      return;
+    }
+    setState(() => _selectedPresetId = preset.id);
+    await widget.preferencesService.saveSelectedFocusPresetId(preset.id);
+    _update(
+      _prefs.copyWith(
+        focusDurationMinutes: preset.focusMinutes,
+        breakDurationMinutes: preset.breakMinutes,
+      ),
+    );
+    widget.onPresetSelected?.call(preset);
+  }
+
+  Future<void> _showPresetEditorDialog({FocusPreset? editing}) async {
+    if (!widget.featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
+      _showLock(PlusFeature.savedFocusPresets);
+      return;
+    }
+    final saved = await NiyataDialog.show<FocusPreset>(
+      context: context,
+      builder: (_) => PresetEditorDialog(
+        editing: editing,
+        existingPresets: _presets,
+        initialFocusMinutes: _prefs.focusDurationMinutes,
+        initialBreakMinutes: _prefs.breakDurationMinutes,
+      ),
+    );
+    if (saved == null || !mounted) return;
+
+    await widget.preferencesService.saveFocusPreset(saved);
+    final updated = List<FocusPreset>.from(_presets);
+    final idx = updated.indexWhere((p) => p.id == saved.id);
+    if (idx >= 0) {
+      updated[idx] = saved;
+    } else {
+      updated.add(saved);
+    }
+    if (!mounted) return;
+
+    setState(() => _presets = updated);
+
+    if (_selectedPresetId == saved.id) {
+      await _selectPreset(saved);
+    }
+  }
+
+  Future<void> _confirmDeletePreset(FocusPreset preset) async {
+    if (!widget.featureAccessService.canAccess(PlusFeature.savedFocusPresets)) {
+      _showLock(PlusFeature.savedFocusPresets);
+      return;
+    }
+    final confirmed = await NiyataDialog.show<bool>(
+      context: context,
+      builder: (ctx) => NiyataDialog(
+        icon: Icons.delete_outline,
+        title: 'Delete preset?',
+        message:
+            'Remove "${preset.name}" (${preset.focusMinutes}m / ${preset.breakMinutes}m)?',
+        actions: [
+          NiyataButton(
+            label: 'Cancel',
+            variant: NiyataButtonVariant.ghost,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          NiyataButton(
+            label: 'Delete',
+            variant: NiyataButtonVariant.destructive,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await widget.preferencesService.deleteFocusPreset(preset.id);
+    if (!mounted) return;
+
+    setState(() {
+      _presets = _presets.where((p) => p.id != preset.id).toList();
+      if (_selectedPresetId == preset.id) {
+        _selectedPresetId = null;
+      }
+    });
+  }
+
+  Widget _buildFocusPresetsCard(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+    final presetAccess = widget.featureAccessService.evaluate(
+      PlusFeature.savedFocusPresets,
+    );
+    final isLocked = !presetAccess.isAllowed;
+    final subtitle = switch (presetAccess.status) {
+      FeatureAccessStatus.allowed => 'Save and switch focus & break durations',
+      FeatureAccessStatus.loading => 'Checking Plus access...',
+      FeatureAccessStatus.unavailable => 'Plus verification unavailable',
+      FeatureAccessStatus.requiresPlus =>
+        'Upgrade to Plus to save and switch presets',
+    };
+
+    return NiyataCard(
+      tone: NiyataCardTone.surface1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.bookmarks_outlined,
+                color: colors.inkSecondary,
+                size: 18,
+              ),
+              SizedBox(width: spacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isLocked ? 'Focus Presets (Plus)' : 'Focus Presets',
+                      style: typography.cardTitle,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: typography.caption),
+                  ],
+                ),
+              ),
+              if (!isLocked)
+                NiyataButton(
+                  label: 'New',
+                  icon: Icons.add,
+                  variant: NiyataButtonVariant.secondary,
+                  onPressed: () => _showPresetEditorDialog(),
+                )
+              else
+                NiyataButton(
+                  label: 'Unlock',
+                  variant: NiyataButtonVariant.ghost,
+                  onPressed: () => _showLock(PlusFeature.savedFocusPresets),
+                ),
+            ],
+          ),
+          SizedBox(height: spacing.md),
+          if (_presets.isEmpty)
+            Text(
+              'No saved presets yet. Tap New to save a focus and break pair.',
+              style: typography.caption,
+            )
+          else
+            Column(
+              children: _presets.map((preset) {
+                final isSelected = preset.id == _selectedPresetId;
+                return Padding(
+                  padding: EdgeInsets.only(top: spacing.xs),
+                  child: NiyataPressable(
+                    haptic: NiyataHaptic.selection,
+                    onTap: () => _selectPreset(preset),
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(
+                        spacing.sm,
+                        spacing.xs,
+                        spacing.xxs,
+                        spacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.bgCanvas,
+                        borderRadius: radii.medium,
+                        border: Border.fromBorderSide(
+                          isSelected
+                              ? NiyataStrokes.focusSide(colors)
+                              : NiyataStrokes.subtleSide(colors),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isSelected
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked,
+                            size: 18,
+                            color: isSelected
+                                ? colors.accentSolid
+                                : colors.inkMuted,
+                          ),
+                          SizedBox(width: spacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(preset.name, style: typography.cardTitle),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${preset.focusMinutes}m focus · ${preset.breakMinutes}m break',
+                                  style: typography.monoSmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          NiyataIconButton(
+                            icon: Icons.edit_outlined,
+                            iconSize: 16,
+                            variant: NiyataIconButtonVariant.ghost,
+                            tooltip: 'Edit preset',
+                            onPressed: () =>
+                                _showPresetEditorDialog(editing: preset),
+                          ),
+                          NiyataIconButton(
+                            icon: Icons.delete_outline,
+                            iconSize: 16,
+                            variant: NiyataIconButtonVariant.ghost,
+                            tooltip: 'Delete preset',
+                            onPressed: () => _confirmDeletePreset(preset),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final spacing = NiyataSpacing.of(context);
+
+    return Scaffold(
+      backgroundColor: colors.bgCanvas,
+      appBar: AppBar(title: const Text('Focus & Timer')),
+      body: ListView(
+        padding: EdgeInsets.all(spacing.lg),
+        children: [
+          const SectionHeader(title: 'Presets & Durations'),
+          _buildFocusPresetsCard(context),
+          SizedBox(height: spacing.sm),
+          NiyataGroup(
+            children: [
+              NiyataListTile(
+                icon: Icons.timer_outlined,
+                title: 'Focus Duration',
+                subtitle: 'Applies to next focus session (5–120 min)',
+                trailing: SettingsStepper(
+                  label: '${_prefs.focusDurationMinutes} min',
+                  canDecrement:
+                      _prefs.focusDurationMinutes >
+                      AppPreferences.minFocusMinutes,
+                  canIncrement:
+                      _prefs.focusDurationMinutes <
+                      AppPreferences.maxFocusMinutes,
+                  onDecrement: () => _update(
+                    _prefs.copyWith(
+                      focusDurationMinutes:
+                          _prefs.focusDurationMinutes -
+                          AppPreferences.focusStepMinutes,
+                    ),
+                  ),
+                  onIncrement: () => _update(
+                    _prefs.copyWith(
+                      focusDurationMinutes:
+                          _prefs.focusDurationMinutes +
+                          AppPreferences.focusStepMinutes,
+                    ),
+                  ),
+                ),
+              ),
+              NiyataListTile(
+                icon: Icons.free_breakfast_outlined,
+                title: 'Break Duration',
+                subtitle: 'Applies to next break session (1–30 min)',
+                trailing: SettingsStepper(
+                  label: '${_prefs.breakDurationMinutes} min',
+                  canDecrement:
+                      _prefs.breakDurationMinutes >
+                      AppPreferences.minBreakMinutes,
+                  canIncrement:
+                      _prefs.breakDurationMinutes <
+                      AppPreferences.maxBreakMinutes,
+                  onDecrement: () => _update(
+                    _prefs.copyWith(
+                      breakDurationMinutes:
+                          _prefs.breakDurationMinutes -
+                          AppPreferences.breakStepMinutes,
+                    ),
+                  ),
+                  onIncrement: () => _update(
+                    _prefs.copyWith(
+                      breakDurationMinutes:
+                          _prefs.breakDurationMinutes +
+                          AppPreferences.breakStepMinutes,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.xl),
+          const SectionHeader(title: 'Feedback & Alerts'),
+          NiyataGroup(
+            children: [
+              NiyataListTile(
+                icon: Icons.volume_up_outlined,
+                title: 'Completion Sound',
+                subtitle: 'Play chime when timer finishes',
+                trailing: NiyataSwitch(
+                  value: _prefs.soundEnabled,
+                  onChanged: (value) =>
+                      _update(_prefs.copyWith(soundEnabled: value)),
+                ),
+              ),
+              NiyataListTile(
+                icon: Icons.vibration,
+                title: 'Completion Vibration',
+                subtitle: 'Haptic feedback when timer finishes',
+                trailing: NiyataSwitch(
+                  value: _prefs.vibrationEnabled,
+                  onChanged: (value) =>
+                      _update(_prefs.copyWith(vibrationEnabled: value)),
+                ),
+              ),
+              NiyataListTile(
+                icon: Icons.notifications_active_outlined,
+                title: 'Timer Alerts',
+                subtitle: 'Notify when focus or break completes in background',
+                trailing: NiyataSwitch(
+                  value: _prefs.notificationsEnabled,
+                  onChanged: (value) =>
+                      _update(_prefs.copyWith(notificationsEnabled: value)),
+                ),
+              ),
+              NiyataListTile(
+                icon: Icons.timer_10_select_outlined,
+                title: 'Ongoing Countdown',
+                subtitle: 'Show live timer countdown in notification shade',
+                trailing: NiyataSwitch(
+                  value: _prefs.ongoingNotificationEnabled,
+                  onChanged: (value) => _update(
+                    _prefs.copyWith(ongoingNotificationEnabled: value),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

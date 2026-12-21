@@ -2,54 +2,42 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens/colors.dart';
 import '../tokens/spacing.dart';
+import '../tokens/typography.dart';
 
-/// Monochrome loading indicator with optional descriptive label.
-class NiyataLoadingState extends StatelessWidget {
+/// Monochrome loading indicator with optional tabular status caption.
+class LoadingState extends StatelessWidget {
   final String? message;
   final double size;
 
-  const NiyataLoadingState({super.key, this.message, this.size = 24});
+  const LoadingState({super.key, this.message, this.size = 24.0});
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
 
-    return Semantics(
-      liveRegion: true,
-      label: message ?? 'Loading',
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(NiyataSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: size,
-                height: size,
-                child: const CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    NiyataColors.textPrimary,
-                  ),
-                  backgroundColor: NiyataColors.borderSubtle,
-                ),
-              ),
-              if (message != null) ...[
-                const SizedBox(height: NiyataSpacing.sm),
-                Text(
-                  message!,
-                  textAlign: TextAlign.center,
-                  style:
-                      textTheme.bodyMedium ??
-                      const TextStyle(
-                        color: NiyataColors.textSecondary,
-                        fontSize: 13,
-                      ),
-                ),
-              ],
-            ],
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: size,
+            height: size,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.0,
+              color: colors.accentSolid,
+              backgroundColor: colors.bgSurface3,
+            ),
           ),
-        ),
+          if (message != null) ...[
+            SizedBox(height: spacing.sm),
+            Text(
+              message!,
+              style: typography.monoSmall.copyWith(color: colors.inkSecondary),
+            ),
+          ],
+        ],
       ),
     );
   }

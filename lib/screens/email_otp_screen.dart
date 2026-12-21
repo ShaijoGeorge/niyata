@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
 import '../services/auth_service.dart';
 
 /// Passwordless email OTP sign-in screen (email entry and code verification).
@@ -140,38 +139,26 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
     });
   }
 
-  InputDecoration _inputDecoration({required String label, String? hint}) {
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      labelStyle: const TextStyle(color: AppTheme.subtleText),
-      hintStyle: const TextStyle(color: AppTheme.mutedText),
-      filled: true,
-      fillColor: AppTheme.surface,
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.surfaceBorder),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.primaryText),
-      ),
-    );
+  String _formatCooldown(int seconds) {
+    final mins = (seconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (seconds % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.primaryText,
-        title: const Text('Continue with Email'),
-      ),
+      backgroundColor: colors.bgCanvas,
+      appBar: AppBar(title: const Text('Continue with Email')),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(spacing.xl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
@@ -179,135 +166,108 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _codeSent ? 'Enter verification code' : 'Sign in via email',
-                    style: const TextStyle(
-                      color: AppTheme.primaryText,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    _codeSent ? 'VERIFICATION' : 'PASSWORDLESS SIGN IN',
+                    style: typography.sectionLabel,
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: spacing.xs),
+                  Text(
+                    _codeSent ? 'Enter verification code' : 'Sign in via email',
+                    style: typography.screenTitle,
+                  ),
+                  SizedBox(height: spacing.xs),
                   Text(
                     _codeSent
-                        ? 'We sent a one-time code to $_submittedEmail.'
+                        ? 'We sent a 6-digit one-time code to $_submittedEmail.'
                         : 'We will email you a one-time verification code. No password required.',
-                    style: const TextStyle(
-                      color: AppTheme.secondaryText,
-                      fontSize: 14,
-                      height: 1.4,
-                    ),
+                    style: typography.bodySecondary,
                   ),
-                  const SizedBox(height: 24),
-                  if (!_codeSent) ...[
-                    TextField(
+                  SizedBox(height: spacing.xl),
+                  if (!_codeSent)
+                    NiyataTextField(
                       controller: _emailController,
                       enabled: !_isSubmitting,
+                      label: 'Email address',
+                      hintText: 'you@example.com',
                       keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _sendCode(),
-                      style: const TextStyle(color: AppTheme.primaryText),
-                      decoration: _inputDecoration(
-                        label: 'Email address',
-                        hint: 'you@example.com',
-                      ),
-                    ),
-                  ] else ...[
-                    TextField(
+                    )
+                  else
+                    NiyataOtpField(
                       controller: _codeController,
                       enabled: !_isSubmitting,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      maxLength: 8,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      onSubmitted: (_) => _verifyCode(),
-                      style: const TextStyle(
-                        color: AppTheme.primaryText,
-                        fontSize: 20,
-                        letterSpacing: 4,
-                      ),
-                      decoration: _inputDecoration(
-                        label: 'Verification code',
-                        hint: '123456',
-                      ).copyWith(counterText: ''),
+                      onCompleted: (_) => _verifyCode(),
                     ),
-                  ],
                   if (_errorMessage != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _errorMessage!,
-                      style: const TextStyle(
-                        color: Colors.redAccent,
-                        fontSize: 13,
+                    SizedBox(height: spacing.md),
+                    NiyataCard(
+                      tone: NiyataCardTone.surface1,
+                      strongBorder: true,
+                      padding: EdgeInsets.all(spacing.sm),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 16,
+                            color: colors.inkPrimary,
+                          ),
+                          SizedBox(width: spacing.xs),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: typography.bodySecondary.copyWith(
+                                color: colors.inkPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                   if (_statusMessage != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _statusMessage!,
-                      style: const TextStyle(
-                        color: AppTheme.secondaryText,
-                        fontSize: 13,
-                      ),
-                    ),
+                    SizedBox(height: spacing.md),
+                    Text(_statusMessage!, style: typography.bodySecondary),
                   ],
-                  const SizedBox(height: 20),
-                  FilledButton(
+                  SizedBox(height: spacing.lg),
+                  NiyataButton(
+                    label: _codeSent ? 'Verify code' : 'Send code',
+                    isLoading: _isSubmitting,
+                    expand: true,
+                    borderRadius: radii.pillRadius,
                     onPressed: _isSubmitting
                         ? null
                         : (_codeSent ? _verifyCode : _sendCode),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.primaryText,
-                      foregroundColor: AppTheme.background,
-                      minimumSize: const Size(double.infinity, 52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(26),
-                      ),
-                    ),
-                    child: _isSubmitting
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppTheme.background,
-                            ),
-                          )
-                        : Text(
-                            _codeSent ? 'Verify code' : 'Send code',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
                   ),
                   if (_codeSent) ...[
-                    const SizedBox(height: 12),
+                    SizedBox(height: spacing.md),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        TextButton(
+                        NiyataButton(
+                          label: 'Change email',
+                          variant: NiyataButtonVariant.ghost,
                           onPressed: _isSubmitting ? null : _changeEmail,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppTheme.subtleText,
-                          ),
-                          child: const Text('Change email'),
                         ),
-                        TextButton(
-                          onPressed:
-                              (_isSubmitting || _resendSecondsRemaining > 0)
-                              ? null
-                              : () => _sendCode(isResend: true),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppTheme.primaryText,
+                        if (_resendSecondsRemaining > 0)
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: spacing.md,
+                            ),
+                            child: Text(
+                              'RESEND ${_formatCooldown(_resendSecondsRemaining)}',
+                              style: typography.monoSmall.copyWith(
+                                color: colors.inkMuted,
+                              ),
+                            ),
+                          )
+                        else
+                          NiyataButton(
+                            label: 'Resend code',
+                            variant: NiyataButtonVariant.ghost,
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => _sendCode(isResend: true),
                           ),
-                          child: Text(
-                            _resendSecondsRemaining > 0
-                                ? 'Resend in ${_resendSecondsRemaining}s'
-                                : 'Resend code',
-                          ),
-                        ),
                       ],
                     ),
                   ],

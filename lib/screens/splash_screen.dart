@@ -1,14 +1,19 @@
 import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
+import '../models/app_preferences.dart';
 import '../services/auth_service.dart';
 import '../services/feature_access_service.dart';
 import '../services/preferences_service.dart';
 import 'rotation_screen.dart';
 import 'welcome_screen.dart';
 
+/// Monochrome AMOLED splash screen with calibrated entrance motion and
+/// synchronized initialization + minimum display duration.
 class SplashScreen extends StatefulWidget {
   final AuthService? authService;
   final FeatureAccessService? featureAccessService;
@@ -19,8 +24,12 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  Timer? _navigationTimer;
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entranceController;
+  late final Animation<double> _fade;
+  late final Animation<double> _scale;
+  late final Animation<double> _hairlineReveal;
 
   @override
   void initState() {
@@ -28,136 +37,150 @@ class _SplashScreenState extends State<SplashScreen> {
     unawaited(
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
     );
-    final prefsFuture = PreferencesService().loadPreferences();
-    _navigationTimer = Timer(const Duration(milliseconds: 1500), () async {
-      final prefs = await prefsFuture;
-      AppTheme.appFontNotifier.value = prefs.appFont;
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => prefs.seenTutorial
-              ? RotationScreen(
-                  authService: widget.authService,
-                  featureAccessService: widget.featureAccessService,
-                )
-              : WelcomeScreen(
-                  authService: widget.authService,
-                  featureAccessService: widget.featureAccessService,
-                ),
-        ),
-      );
-    });
+
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    );
+    final curved = CurvedAnimation(
+      parent: _entranceController,
+      curve: Curves.easeOutQuart,
+    );
+    _fade = curved;
+    _scale = Tween<double>(begin: 0.96, end: 1.0).animate(curved);
+    _hairlineReveal = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.25, 1.0, curve: Curves.easeOutQuart),
+      ),
+    );
+
+    _entranceController.forward();
+    unawaited(_initializeAndNavigate());
+  }
+
+  Future<void> _initializeAndNavigate() async {
+    final results = await Future.wait<Object?>([
+      PreferencesService().loadPreferences(),
+      Future<void>.delayed(const Duration(milliseconds: 1000)),
+    ]);
+    if (!mounted) return;
+
+    final prefs = results[0]! as AppPreferences;
+    AppTheme.appFontNotifier.value = prefs.appFont;
+
+    final destination = prefs.seenTutorial
+        ? RotationScreen(
+            authService: widget.authService,
+            featureAccessService: widget.featureAccessService,
+          )
+        : WelcomeScreen(
+            authService: widget.authService,
+            featureAccessService: widget.featureAccessService,
+          );
+
+    await Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 260),
+        pageBuilder: (_, _, _) => destination,
+        transitionsBuilder: (_, animation, _, child) {
+          final fade = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutQuart,
+          );
+          return FadeTransition(opacity: fade, child: child);
+        },
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
+    _entranceController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      body: Stack(
-        children: [
-          // Ambient radial halo behind logo
-          Center(
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    Colors.white.withValues(alpha: 0.08),
-                    Colors.white.withValues(alpha: 0.02),
-                    Colors.transparent,
-                  ],
-                ),
+      backgroundColor: colors.bgCanvas,
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: spacing.xxl,
+            vertical: spacing.xl,
+          ),
+          child: FadeTransition(
+            opacity: _fade,
+            child: ScaleTransition(
+              scale: _scale,
+              child: Column(
+                children: [
+                  const Spacer(flex: 3),
+                  Container(
+                    width: 112,
+                    height: 112,
+                    padding: EdgeInsets.all(spacing.lg),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: colors.bgSurface1,
+                      border: NiyataStrokes.subtle(colors),
+                    ),
+                    child: Image.asset(
+                      'assets/icon/splash_icon.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  SizedBox(height: spacing.xl),
+                  Text(
+                    'Niyata',
+                    style: typography.displayLarge.copyWith(
+                      letterSpacing: -0.6,
+                    ),
+                  ),
+                  SizedBox(height: spacing.xs),
+                  SizeTransition(
+                    sizeFactor: _hairlineReveal,
+                    axis: Axis.horizontal,
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 36,
+                      height: 1,
+                      color: colors.borderStrong,
+                    ),
+                  ),
+                  SizedBox(height: spacing.xs),
+                  Text(
+                    'STEADY, DISCIPLINED FOCUS',
+                    style: typography.sectionLabel.copyWith(
+                      color: colors.inkSecondary,
+                      letterSpacing: 2.0,
+                    ),
+                  ),
+                  const Spacer(flex: 4),
+                  Text(
+                    'Crafted by Shaijo George',
+                    style: typography.caption.copyWith(
+                      color: colors.inkSecondary,
+                    ),
+                  ),
+                  SizedBox(height: spacing.xxs),
+                  Text(
+                    'v2.0.0',
+                    style: typography.monoSmall.copyWith(
+                      fontSize: 11,
+                      color: colors.inkMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-
-          // 1. Centered Logo + Identity
-          Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.04),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.10),
-                    ),
-                  ),
-                  child: Image.asset(
-                    'assets/icon/splash_icon.png',
-                    width: 120,
-                    height: 120,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Niyata',
-                  style: TextStyle(
-                    color: AppTheme.primaryText,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: AppTheme.fontFamily,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'STEADY, DISCIPLINED FOCUS',
-                  style: TextStyle(
-                    color: Colors.white60,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: AppTheme.fontFamily,
-                    letterSpacing: 2.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // 2. Bottom Info (Credits + Version)
-          Positioned(
-            bottom: MediaQuery.paddingOf(context).bottom + 24,
-            left: 0,
-            right: 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Crafted by Shaijo George',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.55),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: AppTheme.fontFamily,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'v2.0.0',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w400,
-                    fontFamily: AppTheme.fontFamily,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

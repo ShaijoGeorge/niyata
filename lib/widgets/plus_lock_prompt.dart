@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
 import '../services/feature_access_service.dart';
 
 /// Display metadata for the implemented NIYATA Plus features.
@@ -94,7 +94,7 @@ class PlusFeatureInfo {
   }
 }
 
-/// Shows a reusable dialog explaining a locked NIYATA Plus feature.
+/// Shows a tight `NiyataSheet` explaining a locked NIYATA Plus feature.
 Future<void> showPlusFeaturePrompt({
   required BuildContext context,
   required PlusFeature feature,
@@ -102,72 +102,90 @@ Future<void> showPlusFeaturePrompt({
 }) {
   final info = PlusFeatureInfo.forFeature(feature);
 
-  return showDialog<void>(
+  return NiyataSheet.show<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppTheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppTheme.surfaceBorder),
-      ),
-      title: Row(
-        children: [
-          Icon(info.icon, color: AppTheme.primaryText, size: 22),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+    builder: (sheetContext) {
+      final colors = NiyataColors.of(sheetContext);
+      final typography = NiyataTypography.of(sheetContext);
+      final spacing = NiyataSpacing.of(sheetContext);
+      final radii = NiyataRadii.of(sheetContext);
+
+      return NiyataSheet(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                const Text(
-                  'NIYATA PLUS',
-                  style: TextStyle(
-                    color: AppTheme.mutedText,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.6,
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colors.bgSurface1,
+                    border: NiyataStrokes.strong(colors),
+                  ),
+                  child: Icon(
+                    Icons.lock_outline,
+                    size: 20,
+                    color: colors.inkPrimary,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  info.title,
-                  style: const TextStyle(
-                    color: AppTheme.primaryText,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                SizedBox(width: spacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const NiyataBadge(
+                        label: 'NIYATA PLUS',
+                        tone: NiyataBadgeTone.solid,
+                      ),
+                      SizedBox(height: spacing.xs),
+                      Text(info.title, style: typography.cardTitle),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-      content: Text(
-        '${info.lockMessage}\n\nThis feature is part of NIYATA Plus. Standard clock and focus timer controls remain free.',
-        style: const TextStyle(
-          color: AppTheme.secondaryText,
-          fontSize: 14,
-          height: 1.45,
+            SizedBox(height: spacing.md),
+            NiyataCard(
+              tone: NiyataCardTone.surface1,
+              padding: EdgeInsets.all(spacing.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(info.icon, size: 18, color: colors.inkSecondary),
+                  SizedBox(width: spacing.sm),
+                  Expanded(
+                    child: Text(
+                      '${info.lockMessage}\n\nThis feature is part of NIYATA Plus. Standard clock and focus timer controls remain free.',
+                      style: typography.bodySecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: spacing.lg),
+            NiyataButton(
+              label: 'View NIYATA Plus',
+              variant: NiyataButtonVariant.primary,
+              expand: true,
+              borderRadius: radii.pillRadius,
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                onViewPlus();
+              },
+            ),
+            SizedBox(height: spacing.xs),
+            NiyataButton(
+              label: 'Not now',
+              variant: NiyataButtonVariant.ghost,
+              expand: true,
+              onPressed: () => Navigator.of(sheetContext).pop(),
+            ),
+          ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          style: TextButton.styleFrom(foregroundColor: AppTheme.subtleText),
-          child: const Text('Not now'),
-        ),
-        FilledButton(
-          onPressed: () {
-            Navigator.of(dialogContext).pop();
-            onViewPlus();
-          },
-          style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.primaryText,
-            foregroundColor: AppTheme.background,
-          ),
-          child: const Text('View NIYATA Plus'),
-        ),
-      ],
-    ),
+      );
+    },
   );
 }

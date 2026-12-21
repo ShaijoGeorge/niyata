@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
 import '../models/timer_state.dart';
 
-/// Corner overlay controls for guide, settings, orientation, mode toggle, and date.
+/// Ultra-recessed ghost corner overlay controls for guide, settings,
+/// orientation, mode toggle, and date.
 class ClockControls extends StatelessWidget {
   final bool visible;
   final AppMode currentMode;
@@ -40,6 +42,15 @@ class ClockControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final motion = NiyataMotion.of(context);
+    final duration = NiyataMotion.durationFor(
+      context,
+      motion.transitionStandard,
+    );
+    final idleColor = Colors.white.withValues(alpha: 0.45);
+
     return IgnorePointer(
       ignoring: !visible,
       child: ExcludeSemantics(
@@ -53,7 +64,8 @@ class ClockControls extends StatelessWidget {
                 right: 20,
                 child: AnimatedOpacity(
                   opacity: visible ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 250),
+                  duration: duration,
+                  curve: motion.transitionCurve,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -67,7 +79,7 @@ class ClockControls extends StatelessWidget {
                             key: formatKey,
                             onPressed: visible ? onToggleFormat : null,
                             style: TextButton.styleFrom(
-                              foregroundColor: AppTheme.mutedText,
+                              foregroundColor: idleColor,
                               minimumSize: const Size(
                                 AppTheme.minTouchTarget,
                                 AppTheme.minTouchTarget,
@@ -75,11 +87,9 @@ class ClockControls extends StatelessWidget {
                             ),
                             child: Text(
                               formatLabel!,
-                              style: TextStyle(
+                              style: typography.monoBadge.copyWith(
+                                color: idleColor,
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: AppTheme.fontFamily,
-                                letterSpacing: 1.2,
                               ),
                             ),
                           ),
@@ -96,7 +106,7 @@ class ClockControls extends StatelessWidget {
                             currentMode == AppMode.clock
                                 ? Icons.timer_outlined
                                 : Icons.access_time,
-                            color: AppTheme.mutedText,
+                            color: idleColor,
                             size: AppTheme.controlIconSize,
                           ),
                           tooltip: currentMode == AppMode.clock
@@ -115,16 +125,17 @@ class ClockControls extends StatelessWidget {
                 right: 20,
                 child: AnimatedOpacity(
                   opacity: visible ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 250),
+                  duration: duration,
+                  curve: motion.transitionCurve,
                   child: Semantics(
                     button: true,
                     label: 'Rotate screen orientation',
                     child: IconButton(
                       key: orientationKey,
                       onPressed: visible ? onToggleOrientation : null,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.screen_rotation_alt,
-                        color: AppTheme.mutedText,
+                        color: idleColor,
                         size: AppTheme.controlIconSize,
                       ),
                       tooltip: 'Rotate Screen',
@@ -139,7 +150,8 @@ class ClockControls extends StatelessWidget {
                 left: 20,
                 child: AnimatedOpacity(
                   opacity: visible ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 250),
+                  duration: duration,
+                  curve: motion.transitionCurve,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -149,9 +161,9 @@ class ClockControls extends StatelessWidget {
                         child: IconButton(
                           key: guideKey,
                           onPressed: visible ? onShowGuide : null,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.info_outline,
-                            color: AppTheme.mutedText,
+                            color: idleColor,
                             size: AppTheme.controlIconSize,
                           ),
                           tooltip: 'How to use',
@@ -164,9 +176,9 @@ class ClockControls extends StatelessWidget {
                           child: IconButton(
                             key: settingsKey,
                             onPressed: visible ? onOpenSettings : null,
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.settings_outlined,
-                              color: AppTheme.mutedText,
+                              color: idleColor,
                               size: AppTheme.controlIconSize,
                             ),
                             tooltip: 'Settings',
@@ -183,13 +195,16 @@ class ClockControls extends StatelessWidget {
                   left: 28,
                   child: AnimatedOpacity(
                     opacity: visible ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 250),
+                    duration: duration,
+                    curve: motion.transitionCurve,
                     child: Semantics(
                       readOnly: true,
                       label: 'Current date $formattedDate',
                       child: Text(
                         formattedDate!,
-                        style: AppTheme.dateTextStyle,
+                        style: AppTheme.dateTextStyle.copyWith(
+                          color: colors.inkMuted,
+                        ),
                       ),
                     ),
                   ),

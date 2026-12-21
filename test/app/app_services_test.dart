@@ -164,6 +164,8 @@ void main() {
       await tester.pump();
 
       await tester.scrollUntilVisible(find.text('Account'), 200);
+      await tester.ensureVisible(find.text('Account'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       expect(find.byType(AccountScreen), findsOneWidget);
@@ -223,6 +225,8 @@ void main() {
       expect(identical(settings.authService, authService), isTrue);
 
       await tester.scrollUntilVisible(find.text('Account'), 200);
+      await tester.ensureVisible(find.text('Account'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       final account = tester.widget<AccountScreen>(find.byType(AccountScreen));

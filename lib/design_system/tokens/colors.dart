@@ -1,47 +1,138 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Centralized monochrome and restrained feedback color tokens for NIYATA.
-class NiyataColors {
-  NiyataColors._();
+/// Strictly achromatic surface, border, and ink tokens for NIYATA.
+///
+/// Uses calibrated luminance steps and crisp 1px hairlines instead of
+/// drop shadows or blurs. Never uses raw `#FFFFFF` for large body text
+/// in dark mode to prevent OLED halation.
+@immutable
+class NiyataColors extends ThemeExtension<NiyataColors> {
+  final Brightness brightness;
+  final Color bgCanvas;
+  final Color bgSurface1;
+  final Color bgSurface2;
+  final Color bgSurface3;
+  final Color borderSubtle;
+  final Color borderStrong;
+  final Color inkPrimary;
+  final Color inkSecondary;
+  final Color inkMuted;
+  final Color accentSolid;
+  final Color accentOnSolid;
+  final Color scrim;
 
-  // Ambient backgrounds
-  static const Color pureBlack = Color(0xFF000000);
-  static const Color background = Color(0xFF08090B);
-  static const Color elevatedBackground = Color(0xFF0E1013);
+  const NiyataColors({
+    required this.brightness,
+    required this.bgCanvas,
+    required this.bgSurface1,
+    required this.bgSurface2,
+    required this.bgSurface3,
+    required this.borderSubtle,
+    required this.borderStrong,
+    required this.inkPrimary,
+    required this.inkSecondary,
+    required this.inkMuted,
+    required this.accentSolid,
+    required this.accentOnSolid,
+    required this.scrim,
+  });
 
-  // Solid & translucent surfaces
-  static const Color surface = Color(0xFF121418);
-  static const Color elevatedSurface = Color(0xFF181B20);
-  static const Color disabledSurface = Color(0x0AFFFFFF); // 4% white
+  /// Primary AMOLED dark instrument palette.
+  factory NiyataColors.dark() => const NiyataColors(
+    brightness: Brightness.dark,
+    bgCanvas: Color(0xFF000000),
+    bgSurface1: Color(0xFF0D0D0D),
+    bgSurface2: Color(0xFF161616),
+    bgSurface3: Color(0xFF222222),
+    borderSubtle: Color(0x14FFFFFF), // #FFFFFF @ 8%
+    borderStrong: Color(0x2EFFFFFF), // #FFFFFF @ 18%
+    inkPrimary: Color(0xFFF2F2F2),
+    inkSecondary: Color(0xFF9A9A9A),
+    inkMuted: Color(0xFF5A5A5A),
+    accentSolid: Color(0xFFFFFFFF),
+    accentOnSolid: Color(0xFF000000),
+    scrim: Color(0xB8000000), // #000000 @ 72%
+  );
 
-  static const Color glassFillSubtle = Color(0x0FFFFFFF); // 6% white
-  static const Color glassFillElevated = Color(0x1AFFFFFF); // 10% white
-  static const Color glassFillPressed = Color(0x24FFFFFF); // 14% white
-  static const Color glassHighlight = Color(0x1FFFFFFF); // 12% white
+  /// Optional E-Ink light mode palette with full token parity.
+  factory NiyataColors.light() => const NiyataColors(
+    brightness: Brightness.light,
+    bgCanvas: Color(0xFFF7F7F5),
+    bgSurface1: Color(0xFFFFFFFF),
+    bgSurface2: Color(0xFFEFEFED),
+    bgSurface3: Color(0xFFE4E4E0),
+    borderSubtle: Color(0x14000000), // #000000 @ 8%
+    borderStrong: Color(0x33000000), // #000000 @ 20%
+    inkPrimary: Color(0xFF0D0D0D),
+    inkSecondary: Color(0xFF5C5C5C),
+    inkMuted: Color(0xFF9A9A9A),
+    accentSolid: Color(0xFF000000),
+    accentOnSolid: Color(0xFFFFFFFF),
+    scrim: Color(0xB8000000),
+  );
 
-  // Typography hierarchy
-  static const Color textPrimary = Color(0xFFF4F4F5);
-  static const Color textSecondary = Color(0xFFA1A1AA);
-  static const Color textMuted = Color(0xFF71717A);
-  static const Color textDisabled = Color(0xFF52525B);
-  static const Color textOnLight = Color(0xFF08090B);
+  static NiyataColors of(BuildContext context) {
+    return Theme.of(context).extension<NiyataColors>() ?? NiyataColors.dark();
+  }
 
-  // Borders
-  static const Color borderSubtle = Color(0x1AFFFFFF); // 10% white
-  static const Color borderElevated = Color(0x29FFFFFF); // 16% white
-  static const Color borderHighlight = Color(0x33FFFFFF); // 20% white
-  static const Color borderFocus = Color(0x73FFFFFF); // 45% white
+  /// Surface for flat text fields.
+  Color get inputFill =>
+      brightness == Brightness.dark ? const Color(0xFF0E0E0E) : bgSurface2;
 
-  // Restrained status & semantic colors
-  static const Color success = Color(0xFF4ADE80);
-  static const Color successSurface = Color(0x1A4ADE80);
-  static const Color warning = Color(0xFFFBBF24);
-  static const Color warningSurface = Color(0x1AFBBF24);
-  static const Color error = Color(0xFFF87171);
-  static const Color errorSurface = Color(0x1AF87171);
-  static const Color info = Color(0xFF94A3B8);
-  static const Color infoSurface = Color(0x1A94A3B8);
+  @override
+  NiyataColors copyWith({
+    Brightness? brightness,
+    Color? bgCanvas,
+    Color? bgSurface1,
+    Color? bgSurface2,
+    Color? bgSurface3,
+    Color? borderSubtle,
+    Color? borderStrong,
+    Color? inkPrimary,
+    Color? inkSecondary,
+    Color? inkMuted,
+    Color? accentSolid,
+    Color? accentOnSolid,
+    Color? scrim,
+  }) {
+    return NiyataColors(
+      brightness: brightness ?? this.brightness,
+      bgCanvas: bgCanvas ?? this.bgCanvas,
+      bgSurface1: bgSurface1 ?? this.bgSurface1,
+      bgSurface2: bgSurface2 ?? this.bgSurface2,
+      bgSurface3: bgSurface3 ?? this.bgSurface3,
+      borderSubtle: borderSubtle ?? this.borderSubtle,
+      borderStrong: borderStrong ?? this.borderStrong,
+      inkPrimary: inkPrimary ?? this.inkPrimary,
+      inkSecondary: inkSecondary ?? this.inkSecondary,
+      inkMuted: inkMuted ?? this.inkMuted,
+      accentSolid: accentSolid ?? this.accentSolid,
+      accentOnSolid: accentOnSolid ?? this.accentOnSolid,
+      scrim: scrim ?? this.scrim,
+    );
+  }
 
-  // Modal scrim
-  static const Color scrim = Color(0xAD000000); // 68% black
+  @override
+  NiyataColors lerp(covariant ThemeExtension<NiyataColors>? other, double t) {
+    if (other is! NiyataColors) return this;
+    return NiyataColors(
+      brightness: t < 0.5 ? brightness : other.brightness,
+      bgCanvas: Color.lerp(bgCanvas, other.bgCanvas, t) ?? bgCanvas,
+      bgSurface1: Color.lerp(bgSurface1, other.bgSurface1, t) ?? bgSurface1,
+      bgSurface2: Color.lerp(bgSurface2, other.bgSurface2, t) ?? bgSurface2,
+      bgSurface3: Color.lerp(bgSurface3, other.bgSurface3, t) ?? bgSurface3,
+      borderSubtle:
+          Color.lerp(borderSubtle, other.borderSubtle, t) ?? borderSubtle,
+      borderStrong:
+          Color.lerp(borderStrong, other.borderStrong, t) ?? borderStrong,
+      inkPrimary: Color.lerp(inkPrimary, other.inkPrimary, t) ?? inkPrimary,
+      inkSecondary:
+          Color.lerp(inkSecondary, other.inkSecondary, t) ?? inkSecondary,
+      inkMuted: Color.lerp(inkMuted, other.inkMuted, t) ?? inkMuted,
+      accentSolid: Color.lerp(accentSolid, other.accentSolid, t) ?? accentSolid,
+      accentOnSolid:
+          Color.lerp(accentOnSolid, other.accentOnSolid, t) ?? accentOnSolid,
+      scrim: Color.lerp(scrim, other.scrim, t) ?? scrim,
+    );
+  }
 }

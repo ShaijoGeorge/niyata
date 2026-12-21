@@ -9,38 +9,48 @@ import 'package:niyata/models/app_preferences.dart';
 void main() {
   group('Tokens and NiyataDesignTheme', () {
     test('spacing follows 4-point scale and touch target meets 48dp', () {
-      expect(NiyataSpacing.xxs, 4.0);
-      expect(NiyataSpacing.xs, 8.0);
-      expect(NiyataSpacing.sm, 12.0);
-      expect(NiyataSpacing.md, 16.0);
-      expect(NiyataSpacing.lg, 20.0);
-      expect(NiyataSpacing.xl, 24.0);
-      expect(NiyataSpacing.xxl, 32.0);
-      expect(NiyataSpacing.xxxl, 40.0);
-      expect(NiyataSpacing.huge, 48.0);
-      expect(NiyataSpacing.minTouchTarget, greaterThanOrEqualTo(48.0));
+      const s = NiyataSpacing.standard;
+      expect(s.xxs, 4.0);
+      expect(s.xs, 8.0);
+      expect(s.sm, 12.0);
+      expect(s.md, 16.0);
+      expect(s.lg, 20.0);
+      expect(s.xl, 24.0);
+      expect(s.xxl, 32.0);
+      expect(s.minTouchTarget, greaterThanOrEqualTo(48.0));
+      expect(NiyataRadii.concentric(20, 8), 12.0);
     });
 
-    test(
-      'theme builds dark defaults with requested AppFont and stays isolated from AppTheme',
-      () {
-        final originalBackground = AppTheme.background;
-        final theme = NiyataDesignTheme.buildThemeData(
-          appFont: AppFont.spaceGrotesk,
-        );
+    test('theme registers all ThemeExtensions and disables ripples', () {
+      final theme = NiyataDesignTheme.buildThemeData(
+        appFont: AppFont.spaceGrotesk,
+      );
 
-        expect(theme.brightness, Brightness.dark);
-        expect(theme.scaffoldBackgroundColor, NiyataColors.background);
-        expect(theme.textTheme.displayLarge?.fontFamily, 'SpaceGrotesk');
-        expect(theme.textTheme.bodyLarge?.fontFamily, 'SpaceGrotesk');
-        expect(AppTheme.background, originalBackground);
-        expect(AppTheme.appFontNotifier.value, AppFont.inter);
-      },
-    );
+      expect(theme.brightness, Brightness.dark);
+      expect(theme.scaffoldBackgroundColor, const Color(0xFF000000));
+      expect(theme.splashFactory, NoSplash.splashFactory);
+      expect(theme.highlightColor, Colors.transparent);
+      expect(theme.extension<NiyataColors>(), isNotNull);
+      expect(theme.extension<NiyataTypography>()?.fontFamily, 'SpaceGrotesk');
+      expect(theme.extension<NiyataSpacing>(), isNotNull);
+      expect(theme.extension<NiyataRadii>(), isNotNull);
+      expect(theme.extension<NiyataMotion>(), isNotNull);
+      expect(AppTheme.appFontNotifier.value, AppFont.inter);
+    });
+
+    test('light theme provides E-Ink token parity', () {
+      final light = NiyataDesignTheme.buildThemeData(
+        brightness: Brightness.light,
+      );
+      final colors = light.extension<NiyataColors>()!;
+      expect(colors.bgCanvas, const Color(0xFFF7F7F5));
+      expect(colors.inkPrimary, const Color(0xFF0D0D0D));
+      expect(colors.accentSolid, const Color(0xFF000000));
+    });
   });
 
-  group('GlassSurface and GlassCard', () {
-    testWidgets('renders with and without BackdropFilter and custom radius', (
+  group('Core Niyata Components', () {
+    testWidgets('NiyataCard and NiyataGroup render without BackdropFilter', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -49,15 +59,12 @@ void main() {
           home: const Scaffold(
             body: Column(
               children: [
-                GlassSurface(
-                  enableBlur: false,
-                  borderRadius: NiyataRadii.small,
-                  child: Text('No Blur'),
-                ),
-                GlassCard(
-                  variant: GlassCardVariant.elevated,
-                  enableBlur: true,
-                  child: Text('With Blur'),
+                NiyataCard(child: Text('Surface Card')),
+                NiyataGroup(
+                  children: [
+                    NiyataListTile(title: 'Row 1', trailingValue: '25 MIN'),
+                    NiyataListTile(title: 'Row 2', showChevron: true),
+                  ],
                 ),
               ],
             ),
@@ -65,15 +72,14 @@ void main() {
         ),
       );
 
-      expect(find.text('No Blur'), findsOneWidget);
-      expect(find.text('With Blur'), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.text('Surface Card'), findsOneWidget);
+      expect(find.text('Row 1'), findsOneWidget);
+      expect(find.text('25 MIN'), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsNothing);
       expect(tester.takeException(), isNull);
     });
-  });
 
-  group('Buttons', () {
-    testWidgets('GlassButton handles normal, disabled, and loading states', (
+    testWidgets('NiyataButton handles normal, disabled, and loading states', (
       WidgetTester tester,
     ) async {
       int taps = 0;
@@ -83,13 +89,9 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                GlassButton(label: 'Primary', onPressed: () => taps++),
-                GlassButton(
-                  label: 'Disabled',
-                  variant: GlassButtonVariant.secondary,
-                  onPressed: null,
-                ),
-                GlassButton(
+                NiyataButton(label: 'Primary', onPressed: () => taps++),
+                const NiyataButton(label: 'Disabled', onPressed: null),
+                NiyataButton(
                   label: 'Loading',
                   isLoading: true,
                   onPressed: () => taps++,
@@ -101,72 +103,42 @@ void main() {
       );
 
       await tester.tap(find.text('Primary'));
-      await tester.pump();
-      expect(taps, 1);
-
       await tester.tap(find.text('Disabled'));
       await tester.tap(find.text('Loading'));
       await tester.pump();
+
       expect(taps, 1);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('GlassIconButton triggers callback and enforces 48dp size', (
+    testWidgets('NiyataSwitch, NiyataSegmentedBar, and NiyataOtpField work', (
       WidgetTester tester,
     ) async {
-      int taps = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: NiyataDesignTheme.buildThemeData(),
-          home: Scaffold(
-            body: GlassIconButton(
-              icon: Icons.tune,
-              tooltip: 'Tune',
-              onPressed: () => taps++,
-            ),
-          ),
-        ),
-      );
-
-      final size = tester.getSize(find.byType(GlassIconButton));
-      expect(size.width, greaterThanOrEqualTo(48.0));
-      expect(size.height, greaterThanOrEqualTo(48.0));
-
-      await tester.tap(find.byIcon(Icons.tune));
-      expect(taps, 1);
-    });
-  });
-
-  group('GlassNavigationBar', () {
-    testWidgets('updates selection and exposes accessibility semantics', (
-      WidgetTester tester,
-    ) async {
+      bool toggled = false;
       int selected = 0;
+      final otpController = TextEditingController();
+
       await tester.pumpWidget(
         MaterialApp(
           theme: NiyataDesignTheme.buildThemeData(),
           home: StatefulBuilder(
             builder: (context, setState) {
               return Scaffold(
-                bottomNavigationBar: GlassNavigationBar(
-                  selectedIndex: selected,
-                  onSelected: (i) => setState(() => selected = i),
-                  items: const [
-                    GlassNavItem(
-                      icon: Icons.access_time,
-                      label: 'Clock',
-                      semanticLabel: 'Clock destination',
+                body: Column(
+                  children: [
+                    NiyataSwitch(
+                      value: toggled,
+                      onChanged: (v) => setState(() => toggled = v),
                     ),
-                    GlassNavItem(
-                      icon: Icons.timer,
-                      label: 'Focus',
-                      semanticLabel: 'Focus destination',
+                    NiyataSegmentedBar<int>(
+                      selectedValue: selected,
+                      segments: const [
+                        NiyataSegment(value: 0, label: 'A'),
+                        NiyataSegment(value: 1, label: 'B'),
+                      ],
+                      onChanged: (v) => setState(() => selected = v),
                     ),
-                    GlassNavItem(
-                      icon: Icons.person,
-                      label: 'Account',
-                      semanticLabel: 'Account destination',
-                    ),
+                    NiyataOtpField(controller: otpController),
                   ],
                 ),
               );
@@ -175,153 +147,23 @@ void main() {
         ),
       );
 
-      expect(find.bySemanticsLabel('Clock destination'), findsOneWidget);
-      await tester.tap(find.text('Focus'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.byType(NiyataSwitch));
+      await tester.tap(find.text('B'));
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pump();
+
+      expect(toggled, isTrue);
       expect(selected, 1);
+      expect(otpController.text, '123456');
+      otpController.dispose();
     });
-  });
 
-  group('Controls', () {
-    testWidgets(
-      'GlassSwitch, GlassSlider, and GlassTextField respond to input',
-      (WidgetTester tester) async {
-        bool switched = false;
-        double sliderVal = 0.2;
-        String? errorText;
-
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: NiyataDesignTheme.buildThemeData(),
-            home: StatefulBuilder(
-              builder: (context, setState) {
-                return Scaffold(
-                  body: Column(
-                    children: [
-                      GlassSwitch(
-                        value: switched,
-                        onChanged: (v) => setState(() => switched = v),
-                      ),
-                      GlassSlider(
-                        value: sliderVal,
-                        onChanged: (v) => setState(() => sliderVal = v),
-                      ),
-                      GlassTextField(
-                        labelText: 'Name',
-                        errorText: errorText,
-                        onChanged: (v) => setState(
-                          () => errorText = v.isEmpty ? 'Required' : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        );
-
-        await tester.tap(find.byType(Switch));
-        await tester.pump();
-        expect(switched, isTrue);
-
-        await tester.drag(find.byType(Slider), const Offset(100, 0));
-        await tester.pump();
-        expect(sliderVal, greaterThan(0.2));
-
-        await tester.enterText(find.byType(TextField), 'Focus');
-        await tester.pump();
-        expect(find.text('Required'), findsNothing);
-
-        await tester.enterText(find.byType(TextField), '');
-        await tester.pump();
-        expect(find.text('Required'), findsOneWidget);
-      },
-    );
-  });
-
-  group('Dialogs and Bottom Sheets', () {
-    testWidgets(
-      'showGlassDialog and showGlassBottomSheet present and dismiss',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: NiyataDesignTheme.buildThemeData(),
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Column(
-                  children: [
-                    GlassButton(
-                      label: 'Dialog',
-                      onPressed: () => showGlassDialog<void>(
-                        context: context,
-                        builder: (ctx) => GlassDialog(
-                          title: 'Confirm Action',
-                          description: 'Proceed with test?',
-                          actions: [
-                            GlassButton(
-                              label: 'Close Dialog',
-                              onPressed: () => Navigator.of(ctx).pop(),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    GlassButton(
-                      label: 'Sheet',
-                      onPressed: () => showGlassBottomSheet<void>(
-                        context: context,
-                        builder: (ctx) => GlassBottomSheet(
-                          title: 'Options Sheet',
-                          child: GlassButton(
-                            label: 'Close Sheet',
-                            onPressed: () => Navigator.of(ctx).pop(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-
-        await tester.tap(find.text('Dialog'));
-        await tester.pumpAndSettle();
-        expect(find.text('Confirm Action'), findsOneWidget);
-        await tester.tap(find.text('Close Dialog'));
-        await tester.pumpAndSettle();
-        expect(find.text('Confirm Action'), findsNothing);
-
-        await tester.tap(find.text('Sheet'));
-        await tester.pumpAndSettle();
-        expect(find.text('Options Sheet'), findsOneWidget);
-        await tester.tap(find.text('Close Sheet'));
-        await tester.pumpAndSettle();
-        expect(find.text('Options Sheet'), findsNothing);
-      },
-    );
-  });
-
-  group('Design System Showcase', () {
-    testWidgets('NiyataDesignSystemApp renders and supports navigation', (
+    testWidgets('DesignSystemShowcase renders cleanly', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(const NiyataDesignSystemApp());
-      await tester.pumpAndSettle();
-
-      expect(find.text('NIYATA Design System'), findsOneWidget);
-      expect(find.text('Quiet Luxury, Digital Precision'), findsOneWidget);
-
-      await tester.tap(find.text('Focus'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Active Destination: Focus'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Active Destination: Focus'), findsOneWidget);
+      await tester.pumpWidget(const MaterialApp(home: DesignSystemShowcase()));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('NIYATA INSTRUMENT'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
