@@ -191,9 +191,9 @@ class _AccountScreenState extends State<AccountScreen> {
         icon: NiyataIcons.delete,
         title: 'Account deletion',
         message:
-        'Deleting your account removes your profile and unlinks active installations for $email. '
-        'Verified transaction records are retained separately to protect purchase ownership and recovery.\n\n'
-        'In-app self-service deletion is not yet available. Email ${LegalConstants.supportEmail} with your account email ($email) to request removal (never share passwords or card details).',
+            'Deleting your account removes your profile and unlinks active installations for $email. '
+            'Verified transaction records are retained separately to protect purchase ownership and recovery.\n\n'
+            'In-app self-service deletion is not yet available. Email ${LegalConstants.supportEmail} with your account email ($email) to request removal (never share passwords or card details).',
         actions: [
           NiyataButton(
             label: 'Close',
