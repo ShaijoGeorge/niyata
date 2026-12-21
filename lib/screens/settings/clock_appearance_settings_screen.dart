@@ -204,7 +204,7 @@ class _ClockAppearanceSettingsScreenState
     final confirmed = await NiyataDialog.show<bool>(
       context: context,
       builder: (ctx) => NiyataDialog(
-        icon: Icons.delete_outline,
+        icon: NiyataIcons.delete,
         title: 'Delete profile?',
         message:
             'Remove "${profile.name}"? Your current clock appearance will not change.',
@@ -246,7 +246,7 @@ class _ClockAppearanceSettingsScreenState
           child: NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.check_circle_outline,
+                icon: NiyataIcons.checkCircle,
                 title: 'Apply profile',
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -254,7 +254,7 @@ class _ClockAppearanceSettingsScreenState
                 },
               ),
               NiyataListTile(
-                icon: Icons.sync,
+                icon: NiyataIcons.sync,
                 title: 'Update with current look',
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -262,7 +262,7 @@ class _ClockAppearanceSettingsScreenState
                 },
               ),
               NiyataListTile(
-                icon: Icons.edit_outlined,
+                icon: NiyataIcons.edit,
                 title: 'Rename profile',
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -270,7 +270,7 @@ class _ClockAppearanceSettingsScreenState
                 },
               ),
               NiyataListTile(
-                icon: Icons.delete_outline,
+                icon: NiyataIcons.delete,
                 title: 'Delete profile',
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -318,7 +318,7 @@ class _ClockAppearanceSettingsScreenState
         children: [
           Row(
             children: [
-              Icon(Icons.format_size, color: colors.inkSecondary, size: 18),
+              Icon(NiyataIcons.fontSize, color: colors.inkSecondary, size: 18),
               SizedBox(width: spacing.sm),
               Expanded(
                 child: Column(
@@ -410,7 +410,7 @@ class _ClockAppearanceSettingsScreenState
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.lock_outline, size: 13, color: colors.inkPrimary),
+                  Icon(NiyataIcons.lock, size: 13, color: colors.inkPrimary),
                   const SizedBox(width: 5),
                   Text(
                     'Unlock',
@@ -436,7 +436,7 @@ class _ClockAppearanceSettingsScreenState
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add, size: 14, color: colors.accentOnSolid),
+                  Icon(NiyataIcons.add, size: 14, color: colors.accentOnSolid),
                   const SizedBox(width: 4),
                   Text(
                     'Save',
@@ -563,7 +563,7 @@ class _ClockAppearanceSettingsScreenState
                               ),
                             ),
                             NiyataIconButton(
-                              icon: Icons.more_horiz,
+                              icon: NiyataIcons.more,
                               iconSize: 18,
                               variant: NiyataIconButtonVariant.ghost,
                               tooltip: 'Profile actions',
@@ -653,7 +653,7 @@ class _ClockAppearanceSettingsScreenState
           SizedBox(height: spacing.xl),
           const SectionHeader(title: 'Typography & Layout'),
           SettingsChipSelectorCard<ClockFont>(
-            icon: Icons.text_fields,
+            icon: NiyataIcons.textFont,
             title: 'Clock Font',
             subtitle: 'Typography for clock & Pomodoro digits',
             options: ClockFont.values,
@@ -679,7 +679,7 @@ class _ClockAppearanceSettingsScreenState
           ),
           SizedBox(height: spacing.sm),
           SettingsChipSelectorCard<AppFont>(
-            icon: Icons.font_download_outlined,
+            icon: NiyataIcons.palette,
             title: 'App Font',
             subtitle: 'Typography for settings, dialogs & onboarding',
             options: AppFont.values,
@@ -694,7 +694,7 @@ class _ClockAppearanceSettingsScreenState
           ),
           SizedBox(height: spacing.sm),
           SettingsChipSelectorCard<ClockLayout>(
-            icon: Icons.dashboard_outlined,
+            icon: NiyataIcons.layout,
             title: 'Clock Layout',
             subtitle: 'Visual arrangement of clock digits',
             options: ClockLayout.values,

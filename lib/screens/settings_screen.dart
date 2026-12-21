@@ -283,7 +283,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   border: Border.all(color: heroInk, width: 1.0),
                 ),
                 child: user == null
-                    ? const Icon(Icons.person_outline, size: 18, color: heroInk)
+                    ? const Icon(NiyataIcons.user, size: 18, color: heroInk)
                     : Text(
                         initials,
                         style: typography.monoSmall.copyWith(
@@ -314,7 +314,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               SizedBox(width: spacing.xs),
-              const Icon(Icons.chevron_right, size: 18, color: heroInk),
+              const Icon(NiyataIcons.chevronRight, size: 18, color: heroInk),
             ],
           ),
         ],
@@ -341,7 +341,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.access_time,
+                icon: NiyataIcons.clock,
                 title: 'Clock Format',
                 subtitle: formatClockFormatLabel(_prefs.clockFormat),
                 trailingValue: shortClockFormatBadge(
@@ -352,7 +352,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: _openClockFormatSheet,
               ),
               NiyataListTile(
-                icon: Icons.brightness_high_outlined,
+                icon: NiyataIcons.sun,
                 title: 'Keep Screen Awake',
                 subtitle: 'Prevent display sleep while active',
                 trailing: NiyataSwitch(
@@ -369,7 +369,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.text_fields,
+                icon: NiyataIcons.textFont,
                 title: 'Clock Appearance',
                 subtitle: 'Fonts, layout, scale, and profiles',
                 trailingValue: _appearanceSummary(),
@@ -385,7 +385,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               NiyataListTile(
-                icon: Icons.tune,
+                icon: NiyataIcons.tune,
                 title: 'Display & Behavior',
                 subtitle: 'Seconds, milliseconds, date, and wordmark',
                 trailingValue: _displaySummary(),
@@ -400,7 +400,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               NiyataListTile(
-                icon: Icons.timer_outlined,
+                icon: NiyataIcons.timer,
                 title: 'Focus & Timer',
                 subtitle: 'Durations, presets, audio, and alerts',
                 trailingValue: _focusSummary(),
@@ -417,7 +417,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               NiyataListTile(
-                icon: Icons.shield_outlined,
+                icon: NiyataIcons.shield,
                 title: 'Privacy & Account',
                 subtitle: 'Privacy, Plus, and account',
                 trailingValue: _analyticsOptedOut
@@ -443,7 +443,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.workspace_premium_outlined,
+                icon: NiyataIcons.premium,
                 title: 'NIYATA Plus',
                 subtitle: 'Optional features and entitlement status',
                 showChevron: true,
@@ -454,7 +454,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               NiyataListTile(
-                icon: Icons.account_circle_outlined,
+                icon: NiyataIcons.userCircle,
                 title: 'Account',
                 subtitle: 'Optional sign-in and Plus recovery',
                 showChevron: true,

@@ -61,7 +61,7 @@ class _AboutPrivacySettingsScreenState
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.analytics_outlined,
+                icon: NiyataIcons.analytics,
                 title: 'Help improve Niyata',
                 subtitle:
                     'Share basic feature usage to improve the app. Never includes personal info.',
@@ -77,7 +77,7 @@ class _AboutPrivacySettingsScreenState
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.workspace_premium_outlined,
+                icon: NiyataIcons.premium,
                 title: 'NIYATA Plus',
                 subtitle: 'Optional features and entitlement status',
                 showChevron: true,
@@ -88,7 +88,7 @@ class _AboutPrivacySettingsScreenState
                 ),
               ),
               NiyataListTile(
-                icon: Icons.account_circle_outlined,
+                icon: NiyataIcons.userCircle,
                 title: 'Account',
                 subtitle: 'Optional sign-in and Plus recovery',
                 showChevron: true,

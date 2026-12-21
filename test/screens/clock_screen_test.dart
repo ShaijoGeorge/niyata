@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/app/app.dart';
 import 'package:niyata/app/app_theme.dart';
+import 'package:niyata/design_system/design_system.dart';
 import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/models/clock_appearance_profile.dart';
 import 'package:niyata/models/timer_state.dart';
@@ -69,18 +70,18 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
     await tester.pump();
 
-    expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
+    expect(find.byIcon(NiyataIcons.timerLight), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.tap(find.byIcon(NiyataIcons.timerLight));
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('25:00'), findsOneWidget);
-    expect(find.byIcon(Icons.access_time), findsOneWidget);
+    expect(find.byIcon(NiyataIcons.clockLight), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.access_time));
+    await tester.tap(find.byIcon(NiyataIcons.clockLight));
     await tester.pump(const Duration(milliseconds: 350));
 
-    expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
+    expect(find.byIcon(NiyataIcons.timerLight), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -128,7 +129,7 @@ void main() {
     expect(find.text('AM·PM'), findsOneWidget);
 
     // Switch to Pomodoro and use visible Start/Pause & Reset buttons
-    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.tap(find.byIcon(NiyataIcons.timerLight));
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('FOCUS'), findsOneWidget);
@@ -151,7 +152,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
     await tester.pump();
 
-    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.tap(find.byIcon(NiyataIcons.infoLight));
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(TutorialDialog), findsOneWidget);
@@ -171,7 +172,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
     await tester.pump();
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.tap(find.byIcon(NiyataIcons.settingsLight));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 350));
 
@@ -227,10 +228,10 @@ void main() {
       await tester.pump();
 
       for (final icon in [
-        Icons.info_outline,
-        Icons.settings_outlined,
-        Icons.screen_rotation_alt,
-        Icons.timer_outlined,
+        NiyataIcons.infoLight,
+        NiyataIcons.settingsLight,
+        NiyataIcons.rotateLight,
+        NiyataIcons.timerLight,
       ]) {
         final size = tester.getSize(
           find.ancestor(
@@ -264,7 +265,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.tap(find.byIcon(NiyataIcons.timerLight));
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
@@ -341,7 +342,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.screen_rotation_alt));
+      await tester.tap(find.byIcon(NiyataIcons.rotateLight));
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.byType(ScreenRotationOverlay), findsOneWidget);
@@ -361,7 +362,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
     await tester.pump();
 
-    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.tap(find.byIcon(NiyataIcons.infoLight));
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(TutorialDialog), findsOneWidget);
@@ -417,7 +418,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       // Switching to Pomodoro mode stops precision ticker cleanly.
-      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.timerLight));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('25:00'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -496,7 +497,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       // Switch to Focus mode: paused remaining time (18:00) is preserved.
-      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.timerLight));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('18:00'), findsOneWidget);
 
@@ -550,7 +551,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       // Free duration (25:00) is retained; stored 50m preset is not applied.
-      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.timerLight));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('25:00'), findsOneWidget);
 
@@ -605,7 +606,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       // Switch to Focus mode and start the 50-minute preset session.
-      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.timerLight));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('50:00'), findsOneWidget);
 
@@ -625,7 +626,7 @@ void main() {
       expect(find.text('25:00'), findsNothing);
 
       // Open Settings: Focus Presets are locked while saved data remains.
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.settingsLight));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Focus & Timer'), 200);
       await tester.ensureVisible(find.text('Focus & Timer'));
@@ -790,7 +791,7 @@ void main() {
       await entitlement.refresh(userId: 'user-plus');
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.settingsLight));
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.byType(SettingsScreen), findsOneWidget);
@@ -810,7 +811,7 @@ void main() {
 
       // ClockScreen reflects Editorial profile (wordmark hidden) & timer remains 25:00.
       expect(find.text('NIYATA'), findsNothing);
-      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.timerLight));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('25:00'), findsOneWidget);
 
@@ -896,7 +897,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     // Switch to Pomodoro and start timer
-    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.tap(find.byIcon(NiyataIcons.timerLight));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.byIcon(Icons.play_arrow_rounded));
     await tester.pump(const Duration(seconds: 2));
@@ -950,7 +951,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Switch to Pomodoro mode to view finished state.
-      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.timerLight));
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('00:00'), findsOneWidget);

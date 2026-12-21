@@ -160,7 +160,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
     final confirmed = await NiyataDialog.show<bool>(
       context: context,
       builder: (ctx) => NiyataDialog(
-        icon: Icons.delete_outline,
+        icon: NiyataIcons.delete,
         title: 'Delete preset?',
         message:
             'Remove "${preset.name}" (${preset.focusMinutes}m / ${preset.breakMinutes}m)?',
@@ -215,11 +215,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.bookmarks_outlined,
-                color: colors.inkSecondary,
-                size: 18,
-              ),
+              Icon(NiyataIcons.bookmark, color: colors.inkSecondary, size: 18),
               SizedBox(width: spacing.sm),
               Expanded(
                 child: Column(
@@ -237,7 +233,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
               if (!isLocked)
                 NiyataButton(
                   label: 'New',
-                  icon: Icons.add,
+                  icon: NiyataIcons.add,
                   variant: NiyataButtonVariant.secondary,
                   onPressed: () => _showPresetEditorDialog(),
                 )
@@ -284,8 +280,8 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
                         children: [
                           Icon(
                             isSelected
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
+                                ? NiyataIcons.checkCircleFill
+                                : NiyataIcons.circle,
                             size: 18,
                             color: isSelected
                                 ? colors.accentSolid
@@ -306,7 +302,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
                             ),
                           ),
                           NiyataIconButton(
-                            icon: Icons.edit_outlined,
+                            icon: NiyataIcons.edit,
                             iconSize: 16,
                             variant: NiyataIconButtonVariant.ghost,
                             tooltip: 'Edit preset',
@@ -314,7 +310,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
                                 _showPresetEditorDialog(editing: preset),
                           ),
                           NiyataIconButton(
-                            icon: Icons.delete_outline,
+                            icon: NiyataIcons.delete,
                             iconSize: 16,
                             variant: NiyataIconButtonVariant.ghost,
                             tooltip: 'Delete preset',
@@ -350,7 +346,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.timer_outlined,
+                icon: NiyataIcons.timer,
                 title: 'Focus Duration',
                 subtitle: 'Applies to next focus session (5–120 min)',
                 trailing: SettingsStepper(
@@ -378,7 +374,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
                 ),
               ),
               NiyataListTile(
-                icon: Icons.free_breakfast_outlined,
+                icon: NiyataIcons.breakCup,
                 title: 'Break Duration',
                 subtitle: 'Applies to next break session (1–30 min)',
                 trailing: SettingsStepper(
@@ -412,7 +408,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
           NiyataGroup(
             children: [
               NiyataListTile(
-                icon: Icons.volume_up_outlined,
+                icon: NiyataIcons.sound,
                 title: 'Completion Sound',
                 subtitle: 'Play chime when timer finishes',
                 trailing: NiyataSwitch(
@@ -422,7 +418,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
                 ),
               ),
               NiyataListTile(
-                icon: Icons.vibration,
+                icon: NiyataIcons.vibration,
                 title: 'Completion Vibration',
                 subtitle: 'Haptic feedback when timer finishes',
                 trailing: NiyataSwitch(
@@ -432,7 +428,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
                 ),
               ),
               NiyataListTile(
-                icon: Icons.notifications_active_outlined,
+                icon: NiyataIcons.notification,
                 title: 'Timer Alerts',
                 subtitle: 'Notify when focus or break completes in background',
                 trailing: NiyataSwitch(
@@ -442,7 +438,7 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
                 ),
               ),
               NiyataListTile(
-                icon: Icons.timer_10_select_outlined,
+                icon: NiyataIcons.ongoingNotification,
                 title: 'Ongoing Countdown',
                 subtitle: 'Show live timer countdown in notification shade',
                 trailing: NiyataSwitch(

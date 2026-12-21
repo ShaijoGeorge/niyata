@@ -28,7 +28,7 @@ class PlusFeatureInfo {
           'Choose from Roboto Mono, IBM Plex Mono, Space Grotesk, JetBrains Mono, and Digital-7.',
       lockMessage:
           'Use additional clock digit fonts beyond the default Inter font.',
-      icon: Icons.text_fields,
+      icon: NiyataIcons.textFont,
     ),
     PlusFeatureInfo(
       feature: PlusFeature.customClockScale,
@@ -36,7 +36,7 @@ class PlusFeatureInfo {
       description: 'Adjust clock digit scale between 60% and 150%.',
       lockMessage:
           'Customize the clock size beyond the default responsive scale.',
-      icon: Icons.format_size,
+      icon: NiyataIcons.fontSize,
     ),
     PlusFeatureInfo(
       feature: PlusFeature.additionalClockLayouts,
@@ -44,7 +44,7 @@ class PlusFeatureInfo {
       description:
           'Switch between Classic, Editorial, Compact, and Stacked layouts.',
       lockMessage: 'Unlock Editorial, Compact, and Stacked clock layouts.',
-      icon: Icons.dashboard_outlined,
+      icon: NiyataIcons.layout,
     ),
     PlusFeatureInfo(
       feature: PlusFeature.millisecondsDisplay,
@@ -52,14 +52,14 @@ class PlusFeatureInfo {
       description: 'Show centiseconds alongside hours, minutes, and seconds.',
       lockMessage:
           'Display milliseconds alongside seconds on the clock screen.',
-      icon: Icons.speed,
+      icon: NiyataIcons.speed,
     ),
     PlusFeatureInfo(
       feature: PlusFeature.additionalDateFormats,
       title: 'Additional Date Formats',
       description: 'Additional clock date presentation options.',
       lockMessage: 'Choose from additional date presentation formats.',
-      icon: Icons.calendar_today_outlined,
+      icon: NiyataIcons.calendar,
     ),
     PlusFeatureInfo(
       feature: PlusFeature.hideWordmark,
@@ -67,14 +67,14 @@ class PlusFeatureInfo {
       description: 'Option to hide the clock wordmark.',
       lockMessage:
           'Choose a cleaner clock display without the NIYATA wordmark.',
-      icon: Icons.visibility_off_outlined,
+      icon: NiyataIcons.eyeOff,
     ),
     PlusFeatureInfo(
       feature: PlusFeature.savedClockProfiles,
       title: 'Saved Clock Appearance Profiles',
       description: 'Save and apply named clock appearance configurations.',
       lockMessage: 'Save different clock appearances and switch between them.',
-      icon: Icons.style_outlined,
+      icon: NiyataIcons.palette,
     ),
     PlusFeatureInfo(
       feature: PlusFeature.savedFocusPresets,
@@ -82,7 +82,7 @@ class PlusFeatureInfo {
       description: 'Save and switch between focus and break configurations.',
       lockMessage:
           'Save and switch between your favourite focus configurations.',
-      icon: Icons.bookmarks_outlined,
+      icon: NiyataIcons.bookmark,
     ),
   ];
 
@@ -126,7 +126,7 @@ Future<void> showPlusFeaturePrompt({
                     border: NiyataStrokes.strong(colors),
                   ),
                   child: Icon(
-                    Icons.lock_outline,
+                    NiyataIcons.lock,
                     size: 20,
                     color: colors.inkPrimary,
                   ),

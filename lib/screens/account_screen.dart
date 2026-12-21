@@ -93,7 +93,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final shouldSignOut = await NiyataDialog.show<bool>(
       context: context,
       builder: (dialogContext) => NiyataDialog(
-        icon: Icons.logout,
+        icon: NiyataIcons.signOut,
         title: 'Sign out?',
         message:
             'You can keep using Niyata clock and timer features without an account.',
@@ -125,7 +125,7 @@ class _AccountScreenState extends State<AccountScreen> {
     await NiyataDialog.show<void>(
       context: context,
       builder: (dialogContext) => NiyataDialog(
-        icon: Icons.delete_outline,
+        icon: NiyataIcons.delete,
         title: 'Account deletion',
         message:
             'Account deletion removes your profile and unlinks active installations associated with $email.\n\n'
@@ -222,11 +222,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   border: Border.all(color: _heroInk, width: 1.0),
                 ),
                 child: user == null
-                    ? const Icon(
-                        Icons.person_outline,
-                        size: 22,
-                        color: _heroInk,
-                      )
+                    ? const Icon(NiyataIcons.user, size: 22, color: _heroInk)
                     : Text(
                         _initialsFor(user),
                         style: typography.monoMedium.copyWith(
@@ -290,7 +286,7 @@ class _AccountScreenState extends State<AccountScreen> {
           padding: EdgeInsets.all(spacing.sm),
           child: Row(
             children: [
-              Icon(Icons.error_outline, size: 16, color: colors.inkPrimary),
+              Icon(NiyataIcons.error, size: 16, color: colors.inkPrimary),
               SizedBox(width: spacing.xs),
               Expanded(
                 child: Text(
@@ -314,11 +310,7 @@ class _AccountScreenState extends State<AccountScreen> {
           padding: EdgeInsets.all(spacing.sm),
           child: Row(
             children: [
-              Icon(
-                Icons.check_circle_outline,
-                size: 16,
-                color: colors.inkPrimary,
-              ),
+              Icon(NiyataIcons.checkCircle, size: 16, color: colors.inkPrimary),
               SizedBox(width: spacing.xs),
               Expanded(
                 child: Text(_infoMessage!, style: typography.bodySecondary),
@@ -380,7 +372,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ] else if (showCheck) ...[
             SizedBox(width: spacing.xs),
-            Icon(Icons.check, size: 16, color: colors.accentSolid),
+            Icon(NiyataIcons.check, size: 16, color: colors.accentSolid),
           ],
         ],
       ),
@@ -406,21 +398,21 @@ class _AccountScreenState extends State<AccountScreen> {
           children: [
             _buildSpecRow(
               context,
-              icon: Icons.cloud_outlined,
+              icon: NiyataIcons.cloud,
               title: 'Cloud Sync',
               subtitle: 'Appearance profiles and focus presets ready',
               showCheck: true,
             ),
             _buildSpecRow(
               context,
-              icon: Icons.workspace_premium_outlined,
+              icon: NiyataIcons.premium,
               title: 'Niyata Plus Recovery',
               subtitle: 'Verify and restore purchases across devices',
               showCheck: true,
             ),
             _buildSpecRow(
               context,
-              icon: Icons.shield_outlined,
+              icon: NiyataIcons.shield,
               title: 'Instant Identity Backup',
               subtitle: 'Passwordless email OTP or Google sign-in',
               showCheck: true,
@@ -446,7 +438,7 @@ class _AccountScreenState extends State<AccountScreen> {
         NiyataGroup(
           children: [
             NiyataListTile(
-              icon: Icons.workspace_premium_outlined,
+              icon: NiyataIcons.premium,
               title: 'Plan & Entitlement',
               subtitle: isPlus
                   ? 'Plus features unlocked on this account'
@@ -454,13 +446,13 @@ class _AccountScreenState extends State<AccountScreen> {
               trailingValue: isPlus ? 'PLUS' : 'FREE',
             ),
             const NiyataListTile(
-              icon: Icons.verified_user_outlined,
+              icon: NiyataIcons.shieldCheck,
               title: 'Cloud Sync',
               subtitle: 'Used for identity and Plus access recovery',
               trailingValue: 'ACTIVE',
             ),
             const NiyataListTile(
-              icon: Icons.restore,
+              icon: NiyataIcons.restore,
               title: 'Restore Purchases',
               subtitle: 'Entitlement verification linked to account',
               trailingValue: 'LINKED',
@@ -472,7 +464,7 @@ class _AccountScreenState extends State<AccountScreen> {
         NiyataGroup(
           children: [
             NiyataListTile(
-              icon: Icons.delete_outline,
+              icon: NiyataIcons.delete,
               title: 'Request account deletion',
               subtitle: 'Remove profile and unlink installations',
               showChevron: true,
@@ -521,7 +513,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   SizedBox(height: spacing.xs),
                   NiyataButton(
                     label: 'Continue with Email',
-                    icon: Icons.mail_outline,
+                    icon: NiyataIcons.email,
                     variant: NiyataButtonVariant.secondary,
                     expand: true,
                     borderRadius: radii.pillRadius,
@@ -540,7 +532,7 @@ class _AccountScreenState extends State<AccountScreen> {
               )
             : NiyataButton(
                 label: 'Sign out',
-                icon: Icons.logout,
+                icon: NiyataIcons.signOut,
                 variant: NiyataButtonVariant.destructive,
                 expand: true,
                 borderRadius: radii.pillRadius,

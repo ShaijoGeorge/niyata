@@ -139,7 +139,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
       final proceedToSignIn = await NiyataDialog.show<bool>(
         context: context,
         builder: (ctx) => NiyataDialog(
-          icon: Icons.account_circle_outlined,
+          icon: NiyataIcons.userCircle,
           title: 'Sign in required',
           message:
               'Sign in to associate ${plan.title} with your Niyata account so your purchase can be verified and restored.',
@@ -705,14 +705,18 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
             width: 48,
             child: Center(
               child: inFree
-                  ? Icon(Icons.check, size: 16, color: colors.inkPrimary)
+                  ? Icon(NiyataIcons.check, size: 16, color: colors.inkPrimary)
                   : Text('—', style: typography.monoSmall),
             ),
           ),
           SizedBox(
             width: 48,
             child: Center(
-              child: Icon(Icons.check, size: 16, color: colors.accentSolid),
+              child: Icon(
+                NiyataIcons.check,
+                size: 16,
+                color: colors.accentSolid,
+              ),
             ),
           ),
         ],
@@ -789,7 +793,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
         NiyataGroup(
           children: [
             NiyataListTile(
-              icon: Icons.account_circle_outlined,
+              icon: NiyataIcons.userCircle,
               title: user != null
                   ? (user.email ?? user.displayName ?? 'Signed in')
                   : 'Not signed in',
@@ -798,7 +802,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
                   : 'Signing in does not automatically grant Plus access. Purchases are not enabled yet.',
             ),
             NiyataListTile(
-              icon: Icons.manage_accounts_outlined,
+              icon: NiyataIcons.userGear,
               title: user != null ? 'Manage account' : 'Account & sign in',
               showChevron: true,
               onTap: _openAccount,

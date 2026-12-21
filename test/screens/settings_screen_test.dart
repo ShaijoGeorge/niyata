@@ -103,7 +103,7 @@ void main() {
             of: find.text('Focus Duration'),
             matching: find.byType(NiyataListTile),
           ),
-          matching: find.byIcon(Icons.add),
+          matching: find.byIcon(NiyataIcons.add),
         ),
       );
       await tester.pump();
@@ -121,7 +121,7 @@ void main() {
             of: find.text('Break Duration'),
             matching: find.byType(NiyataListTile),
           ),
-          matching: find.byIcon(Icons.remove),
+          matching: find.byIcon(NiyataIcons.remove),
         ),
       );
       await tester.pump();
@@ -534,23 +534,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(selectedPreset?.name, 'Deep Work');
       expect(selectedPreset?.focusMinutes, 50);
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(find.byIcon(NiyataIcons.checkCircleFill), findsOneWidget);
       await tester.scrollUntilVisible(find.text('50 min'), 150);
       await tester.pump();
       expect(find.text('50 min'), findsOneWidget);
       expect(find.text('10 min'), findsOneWidget);
 
       // Edit selected preset: updates displayed durations immediately.
-      await tester.scrollUntilVisible(find.byIcon(Icons.edit_outlined), -150);
+      await tester.scrollUntilVisible(find.byIcon(NiyataIcons.edit), -150);
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.edit));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Deep Focus');
       await tester.tap(
         find
             .descendant(
               of: find.byType(NiyataDialog),
-              matching: find.byIcon(Icons.add),
+              matching: find.byIcon(NiyataIcons.add),
             )
             .first,
       );
@@ -562,7 +562,7 @@ void main() {
       expect(find.text('55 min'), findsOneWidget);
 
       // Delete preset with confirmation.
-      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.tap(find.byIcon(NiyataIcons.delete));
       await tester.pumpAndSettle();
       expect(find.text('Delete preset?'), findsOneWidget);
       await tester.tap(find.text('Delete'));
@@ -633,7 +633,7 @@ void main() {
       expect(find.text('Deep Work'), findsOneWidget);
 
       // Tapping delete while locked shows the Plus prompt without deleting the preset.
-      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.tap(find.byIcon(NiyataIcons.delete));
       await tester.pumpAndSettle();
       expect(find.text('Delete preset?'), findsNothing);
       expect(find.text('NIYATA PLUS'), findsOneWidget);
@@ -649,7 +649,7 @@ void main() {
             of: find.text('Focus Duration'),
             matching: find.byType(NiyataListTile),
           ),
-          matching: find.byIcon(Icons.add),
+          matching: find.byIcon(NiyataIcons.add),
         ),
       );
       await tester.pump();

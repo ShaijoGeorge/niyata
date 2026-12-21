@@ -251,7 +251,7 @@ class SettingsStepper extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         NiyataIconButton(
-          icon: Icons.remove,
+          icon: NiyataIcons.remove,
           iconSize: 16,
           variant: NiyataIconButtonVariant.outlined,
           haptic: NiyataHaptic.selection,
@@ -266,7 +266,7 @@ class SettingsStepper extends StatelessWidget {
           ),
         ),
         NiyataIconButton(
-          icon: Icons.add,
+          icon: NiyataIcons.add,
           iconSize: 16,
           variant: NiyataIconButtonVariant.outlined,
           haptic: NiyataHaptic.selection,

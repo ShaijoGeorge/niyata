@@ -108,8 +108,8 @@ class ClockControls extends StatelessWidget {
                           onPressed: visible ? onToggleMode : null,
                           icon: Icon(
                             currentMode == AppMode.clock
-                                ? Icons.timer_outlined
-                                : Icons.access_time,
+                                ? NiyataIcons.timerLight
+                                : NiyataIcons.clockLight,
                             color: idleColor,
                             size: AppTheme.controlIconSize,
                           ),
@@ -138,7 +138,7 @@ class ClockControls extends StatelessWidget {
                       key: orientationKey,
                       onPressed: visible ? onToggleOrientation : null,
                       icon: Icon(
-                        Icons.screen_rotation_alt,
+                        NiyataIcons.rotateLight,
                         color: idleColor,
                         size: AppTheme.controlIconSize,
                       ),
@@ -166,7 +166,7 @@ class ClockControls extends StatelessWidget {
                           key: guideKey,
                           onPressed: visible ? onShowGuide : null,
                           icon: Icon(
-                            Icons.info_outline,
+                            NiyataIcons.infoLight,
                             color: idleColor,
                             size: AppTheme.controlIconSize,
                           ),
@@ -181,7 +181,7 @@ class ClockControls extends StatelessWidget {
                             key: settingsKey,
                             onPressed: visible ? onOpenSettings : null,
                             icon: Icon(
-                              Icons.settings_outlined,
+                              NiyataIcons.settingsLight,
                               color: idleColor,
                               size: AppTheme.controlIconSize,
                             ),

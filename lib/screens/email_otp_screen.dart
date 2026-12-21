@@ -207,7 +207,7 @@ class _EmailOtpScreenState extends State<EmailOtpScreen> {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.error_outline,
+                            NiyataIcons.error,
                             size: 16,
                             color: colors.inkPrimary,
                           ),

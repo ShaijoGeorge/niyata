@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:niyata/app/app.dart';
 import 'package:niyata/app/app_config.dart';
+import 'package:niyata/design_system/design_system.dart';
 import 'package:niyata/screens/account_screen.dart';
 import 'package:niyata/screens/clock_screen.dart';
 import 'package:niyata/screens/email_otp_screen.dart';
@@ -211,12 +212,12 @@ void main() {
       expect(find.byType(ClockScreen), findsOneWidget);
 
       // Controls auto-hide after 3s during pumpAndSettle; tap ClockScreen to show them.
-      if (find.byIcon(Icons.settings_outlined).evaluate().isEmpty) {
+      if (find.byIcon(NiyataIcons.settingsLight).evaluate().isEmpty) {
         await tester.tap(find.byType(ClockScreen));
         await tester.pump(const Duration(milliseconds: 350));
       }
 
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byIcon(NiyataIcons.settingsLight));
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
       final settings = tester.widget<SettingsScreen>(

@@ -274,35 +274,35 @@ class _ClockScreenState extends State<ClockScreen>
     return [
       OnboardingStep(
         targetKey: _formatKey,
-        icon: Icons.schedule,
+        icon: NiyataIcons.clock,
         title: 'Clock Format',
         description:
             'Tap here (or double-tap the clock) to cycle between 12H, 24H, and AM·PM formats.',
       ),
       OnboardingStep(
         targetKey: _modeKey,
-        icon: Icons.timer_outlined,
+        icon: NiyataIcons.timer,
         title: 'Focus & Break Timer',
         description:
             'Switch between the full-screen Clock and Pomodoro Focus Timer. Tap bottom controls or double-tap to start and pause.',
       ),
       OnboardingStep(
         targetKey: _orientationKey,
-        icon: Icons.screen_rotation_alt,
+        icon: NiyataIcons.rotate,
         title: 'Rotate Screen',
         description:
             'Toggle between portrait and landscape orientation right from inside the app.',
       ),
       OnboardingStep(
         targetKey: _settingsKey,
-        icon: Icons.settings_outlined,
+        icon: NiyataIcons.settings,
         title: 'Settings',
         description:
             'Customize focus and break durations, seconds, date display, Keep Screen Awake, and completion alerts.',
       ),
       OnboardingStep(
         targetKey: _guideKey,
-        icon: Icons.info_outline,
+        icon: NiyataIcons.info,
         title: 'Quick Guide',
         description:
             'Tap here anytime to view gesture shortcuts or replay this guided tour.',
@@ -494,7 +494,7 @@ class _ClockScreenState extends State<ClockScreen>
       context: context,
       builder: (dialogContext) {
         return NiyataDialog(
-          icon: Icons.restart_alt_rounded,
+          icon: NiyataIcons.reset,
           title: 'Reset timer?',
           message:
               'This will reset the current $sessionName session to ${minutes}m.',
