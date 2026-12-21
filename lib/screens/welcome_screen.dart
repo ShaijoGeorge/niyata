@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design_system/design_system.dart';
 import '../services/auth_service.dart';
 import '../services/feature_access_service.dart';
 import '../services/preferences_service.dart';
+import 'clock_screen.dart';
 import 'rotation_screen.dart';
 
 /// Minimal instrument welcome screen shown once on first launch.
@@ -17,18 +21,37 @@ class WelcomeScreen extends StatelessWidget {
     BuildContext context, {
     required bool startTour,
   }) async {
+    final prefsService = PreferencesService();
     if (!startTour) {
-      await PreferencesService().markTutorialSeen();
+      await prefsService.markTutorialSeen();
     }
+    final prefs = await prefsService.loadPreferences();
     if (!context.mounted) return;
+
+    final shouldShowLandscapeRotation = startTour || prefs.isLandscape;
+    if (!shouldShowLandscapeRotation) {
+      unawaited(
+        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+      );
+    }
+
+    final Widget destination = shouldShowLandscapeRotation
+        ? RotationScreen(
+            startTourOnLaunch: startTour,
+            toLandscape: true,
+            authService: authService,
+            featureAccessService: featureAccessService,
+          )
+        : ClockScreen(
+            startTourOnLaunch: false,
+            authService: authService,
+            featureAccessService: featureAccessService,
+          );
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: NiyataMotion.standard.transitionModal,
-        pageBuilder: (_, _, _) => RotationScreen(
-          startTourOnLaunch: startTour,
-          authService: authService,
-          featureAccessService: featureAccessService,
-        ),
+        pageBuilder: (_, _, _) => destination,
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
       ),
