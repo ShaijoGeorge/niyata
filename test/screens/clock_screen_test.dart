@@ -393,7 +393,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(DigitalClock),
-          matching: find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}\.\d{2}$')),
+          matching: find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}\.\d{3}$')),
         ),
         findsOneWidget,
       );
@@ -405,7 +405,7 @@ void main() {
         find.descendant(
           of: find.byType(DigitalClock),
           matching: find.textContaining(
-            RegExp(r'^\d{1,2}:\d{2}:\d{2}\.\d{2}\s(AM|PM)$'),
+            RegExp(r'^\d{1,2}:\d{2}:\d{2}\.\d{3}\s(AM|PM)$'),
           ),
         ),
         findsOneWidget,

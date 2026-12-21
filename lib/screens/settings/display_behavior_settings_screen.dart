@@ -123,6 +123,7 @@ class _DisplayBehaviorSettingsScreenState
                 trailingValue: shortClockFormatBadge(
                   _prefs.clockFormat,
                   showSeconds: _prefs.showSeconds,
+                  showMilliseconds: _prefs.showMilliseconds,
                 ),
                 showChevron: true,
                 onTap: _openClockFormatSheet,

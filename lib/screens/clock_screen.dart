@@ -28,7 +28,15 @@ import 'settings_screen.dart';
 class ClockScreen extends StatefulWidget {
   /// Standardised preview timestamp (1:59 PM / 13:59) so 12h vs 24h formats
   /// are immediately distinguishable across every preview in the app.
-  static final DateTime defaultPreviewTime = DateTime(2026, 1, 1, 13, 59, 0);
+  static final DateTime defaultPreviewTime = DateTime(
+    2026,
+    1,
+    1,
+    13,
+    59,
+    42,
+    385,
+  );
 
   final bool startTourOnLaunch;
   final AuthService? authService;
@@ -133,7 +141,7 @@ class _ClockScreenState extends State<ClockScreen>
     _precisionTicker = createTicker((_) {
       if (!mounted) return;
       final now = DateTime.now();
-      if ((now.millisecond ~/ 10) != (_currentTime.millisecond ~/ 10) ||
+      if (now.millisecond != _currentTime.millisecond ||
           now.second != _currentTime.second) {
         setState(() {
           _currentTime = now;
@@ -615,7 +623,7 @@ class _ClockScreenState extends State<ClockScreen>
     final showMilliseconds = _effectiveShowMilliseconds;
     final showSeconds = _prefs.showSeconds || showMilliseconds;
     final msSuffix = showMilliseconds
-        ? '.${(_currentTime.millisecond ~/ 10).toString().padLeft(2, '0')}'
+        ? '.${_currentTime.millisecond.toString().padLeft(3, '0')}'
         : '';
 
     switch (_prefs.clockFormat) {
@@ -645,7 +653,7 @@ class _ClockScreenState extends State<ClockScreen>
     final showMilliseconds = _effectiveShowMilliseconds;
     final showSeconds = _prefs.showSeconds || showMilliseconds;
     final msSuffix = showMilliseconds
-        ? '.${(_currentTime.millisecond ~/ 10).toString().padLeft(2, '0')}'
+        ? '.${_currentTime.millisecond.toString().padLeft(3, '0')}'
         : '';
     final secondsText = showSeconds
         ? '${DateFormat('ss').format(_currentTime)}$msSuffix'
