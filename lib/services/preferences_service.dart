@@ -276,40 +276,57 @@ class PreferencesService {
 
   Future<String?> getInstallationId() async {
     await _writeQueue;
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_installationIdKey);
+    try {
+      final prefs = await _prefsProvider();
+      return prefs.getString(_installationIdKey);
+    } catch (e) {
+      debugPrint('Failed to load installation id: $e');
+      return null;
+    }
   }
 
   Future<void> setInstallationId(String id) {
     return _enqueueWrite(() async {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _prefsProvider();
       await prefs.setString(_installationIdKey, id);
     });
   }
 
   Future<bool> isAnalyticsOptedOut() async {
     await _writeQueue;
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_analyticsOptOutKey) ?? false;
+    try {
+      final prefs = await _prefsProvider();
+      return prefs.getBool(_analyticsOptOutKey) ?? false;
+    } catch (e) {
+      debugPrint('Failed to read analytics opt-out: $e');
+      return false;
+    }
   }
 
-  Future<void> setAnalyticsOptedOut(bool optedOut) {
+  /// Persists the analytics opt-out preference.
+  /// Returns `true` if persisted successfully, `false` otherwise.
+  Future<bool> setAnalyticsOptedOut(bool optedOut) {
     return _enqueueWrite(() async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_analyticsOptOutKey, optedOut);
+      try {
+        final prefs = await _prefsProvider();
+        return await prefs.setBool(_analyticsOptOutKey, optedOut);
+      } catch (e) {
+        debugPrint('Failed to save analytics opt-out: $e');
+        return false;
+      }
     });
   }
 
   Future<DateTime?> getLastAnalyticsPingAt() async {
     await _writeQueue;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _prefsProvider();
     final ms = prefs.getInt(_lastAnalyticsPingMsKey);
     return ms != null ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
   }
 
   Future<void> setLastAnalyticsPingAt(DateTime timestamp) {
     return _enqueueWrite(() async {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _prefsProvider();
       await prefs.setInt(
         _lastAnalyticsPingMsKey,
         timestamp.millisecondsSinceEpoch,

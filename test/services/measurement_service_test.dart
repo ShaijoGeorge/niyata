@@ -138,10 +138,46 @@ void main() {
       expect(transport.pings, hasLength(1));
 
       // Re-enabling clears throttle so the next ping runs immediately.
-      await service.setOptedOut(false);
+      expect(await service.setOptedOut(false), isTrue);
       expect(await service.isOptedOut(), isFalse);
       expect(await service.pingIfDue(), isTrue);
       expect(transport.pings, hasLength(2));
+    },
+  );
+
+  test(
+    'failed opt-out write returns false and confirmed opt-out blocks future restarts',
+    () async {
+      final failingPrefs = PreferencesService(
+        prefsProvider: () async => throw Exception('Disk full'),
+      );
+      final transport = _FakeMeasurementTransport();
+      final failingService = MeasurementService(
+        preferencesService: failingPrefs,
+        transport: transport,
+      );
+
+      expect(await failingService.setOptedOut(true), isFalse);
+      expect(transport.optOuts, isEmpty);
+
+      // Confirmed opt-out persists across a fresh MeasurementService instance.
+      final prefs = PreferencesService();
+      final firstRun = MeasurementService(
+        preferencesService: prefs,
+        transport: transport,
+        now: () => DateTime.utc(2026, 12, 19, 10, 0),
+        idGenerator: () => 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      );
+      expect(await firstRun.setOptedOut(true), isTrue);
+
+      final restartedRun = MeasurementService(
+        preferencesService: PreferencesService(),
+        transport: transport,
+        now: () => DateTime.utc(2026, 12, 21, 10, 0),
+      );
+      expect(await restartedRun.isOptedOut(), isTrue);
+      expect(await restartedRun.pingIfDue(), isFalse);
+      expect(transport.pings, isEmpty);
     },
   );
 }
