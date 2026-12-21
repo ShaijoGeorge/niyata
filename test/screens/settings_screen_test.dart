@@ -11,6 +11,8 @@ import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/models/clock_appearance_profile.dart';
 import 'package:niyata/models/focus_preset.dart';
 import 'package:niyata/models/timer_state.dart';
+import 'package:niyata/screens/settings/clock_appearance_settings_screen.dart';
+import 'package:niyata/screens/settings/focus_settings_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/services/feature_access_service.dart';
 import 'package:niyata/services/plus_entitlement_service.dart';
@@ -995,6 +997,91 @@ void main() {
       gate.dispose();
     },
   );
+
+  testWidgets('FocusSettingsScreen surfaces preset save failures', (
+    WidgetTester tester,
+  ) async {
+    final now = DateTime.utc(2026, 12, 22);
+    final entitlement = PlusEntitlementService(
+      provider: _StaticPlusProvider(now),
+      cache: MemoryEntitlementCacheStore(),
+      now: () => now,
+    );
+    await entitlement.refresh(userId: 'u1');
+    final gate = FeatureAccessService(entitlementService: entitlement);
+    final failingPrefs = PreferencesService(
+      prefsProvider: () async => throw Exception('Disk full'),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FocusSettingsScreen(
+          initialPreferences: const AppPreferences(),
+          onPreferencesChanged: (_) {},
+          featureAccessService: gate,
+          preferencesService: failingPrefs,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Failed Preset');
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save preset'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Failed Preset'), findsNothing);
+
+    gate.dispose();
+    entitlement.dispose();
+  });
+
+  testWidgets('ClockAppearanceSettingsScreen surfaces profile save failures', (
+    WidgetTester tester,
+  ) async {
+    final now = DateTime.utc(2026, 12, 22);
+    final entitlement = PlusEntitlementService(
+      provider: _StaticPlusProvider(now),
+      cache: MemoryEntitlementCacheStore(),
+      now: () => now,
+    );
+    await entitlement.refresh(userId: 'u1');
+    final gate = FeatureAccessService(entitlementService: entitlement);
+    final failingPrefs = PreferencesService(
+      prefsProvider: () async => throw Exception('Disk full'),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ClockAppearanceSettingsScreen(
+          initialPreferences: const AppPreferences(),
+          onPreferencesChanged: (_) {},
+          featureAccessService: gate,
+          preferencesService: failingPrefs,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Save'), 200);
+    await tester.ensureVisible(find.text('Save').first);
+    await tester.tap(find.text('Save').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Failed Profile');
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save profile'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Failed Profile'), findsNothing);
+
+    gate.dispose();
+    entitlement.dispose();
+  });
 }
 
 class _RevocablePlusProvider implements EntitlementProvider {

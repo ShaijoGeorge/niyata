@@ -178,4 +178,42 @@ void main() {
       expect(find.byType(EmailOtpScreen), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'AccountScreen clearly marks profiles and presets as device-local',
+    (WidgetTester tester) async {
+      final google = _FakeGoogleProvider();
+      final supabase = _FakeSupabaseAuth();
+      final authService = AuthService(
+        config: config,
+        googleProvider: google,
+        supabaseAuth: supabase,
+      );
+      addTearDown(() async {
+        authService.dispose();
+        await supabase.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: AccountScreen(authService: authService)),
+      );
+
+      expect(find.text('Cloud Sync'), findsNothing);
+      expect(find.text('Device-Local Configurations'), findsOneWidget);
+      expect(find.text('LOCAL'), findsOneWidget);
+      expect(find.textContaining('No ads or tracking'), findsNothing);
+      expect(
+        find.textContaining('Anonymous usage metrics can be turned off'),
+        findsOneWidget,
+      );
+
+      supabase.user = user;
+      authService.restoreSession();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cloud Sync'), findsNothing);
+      expect(find.text('Saved Profiles & Presets'), findsOneWidget);
+      expect(find.text('LOCAL'), findsOneWidget);
+    },
+  );
 }

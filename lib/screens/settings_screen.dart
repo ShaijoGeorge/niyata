@@ -214,7 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         : 'Sign in to Niyata';
     final subtitle = user != null
         ? (user.email ?? 'Account linked')
-        : 'Sync profiles, presets & Plus';
+        : 'Link account & recover Plus';
 
     String initials = 'N';
     if (user != null) {
