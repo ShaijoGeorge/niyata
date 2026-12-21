@@ -495,7 +495,18 @@ class _ClockScreenState extends State<ClockScreen>
         state.remaining != state.configuredDuration;
   }
 
-  Future<void> _confirmLongPressReset() async {
+  Future<void> _requestTimerReset() async {
+    _startHideTimer();
+    final state = _timerService.state;
+    if (!_canResetTimer(state)) return;
+    if (state.isFinished) {
+      _timerService.reset();
+      return;
+    }
+    await _confirmResetTimer();
+  }
+
+  Future<void> _confirmResetTimer() async {
     final sessionName = _timerService.state.isBreak ? 'break' : 'focus';
     final minutes = _timerService.state.configuredDuration.inMinutes;
     final confirmed = await NiyataDialog.show<bool>(
@@ -756,7 +767,7 @@ class _ClockScreenState extends State<ClockScreen>
                 if (_currentMode == AppMode.pomodoro &&
                     _canResetTimer(_timerService.state)) {
                   unawaited(HapticFeedback.mediumImpact());
-                  unawaited(_confirmLongPressReset());
+                  unawaited(_requestTimerReset());
                 }
               },
               child: Stack(
@@ -788,10 +799,7 @@ class _ClockScreenState extends State<ClockScreen>
                                 _startHideTimer();
                                 _timerService.toggleStartPause();
                               },
-                              onReset: () {
-                                _startHideTimer();
-                                _timerService.reset();
-                              },
+                              onReset: () => unawaited(_requestTimerReset()),
                               onStartBreak: _timerService.startBreak,
                               onStartFocus: _timerService.startFocus,
                               onSwitchSession: (type) {

@@ -358,7 +358,10 @@ class _StackedClockLayout extends StatelessWidget {
   }) {
     // Use an invisible wide-digit template so the box width never shifts
     // between ticks across proportional fonts and Digital-7.
-    final template = secondsText.contains('.') ? '00.00' : '00';
+    final dotIndex = secondsText.indexOf('.');
+    final template = dotIndex >= 0
+        ? '88.${'8' * (secondsText.length - dotIndex - 1).clamp(3, 6)}'
+        : '88';
     return Stack(
       alignment: alignment,
       children: [
