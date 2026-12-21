@@ -11,10 +11,12 @@ import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/models/clock_appearance_profile.dart';
 import 'package:niyata/models/focus_preset.dart';
 import 'package:niyata/models/timer_state.dart';
+import 'package:niyata/screens/settings/about_privacy_settings_screen.dart';
 import 'package:niyata/screens/settings/clock_appearance_settings_screen.dart';
 import 'package:niyata/screens/settings/focus_settings_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/services/feature_access_service.dart';
+import 'package:niyata/services/measurement_service.dart';
 import 'package:niyata/services/plus_entitlement_service.dart';
 import 'package:niyata/services/preferences_service.dart';
 import 'package:niyata/design_system/design_system.dart';
@@ -1133,6 +1135,57 @@ void main() {
 
       expect(find.text(longName), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      gate.dispose();
+      entitlement.dispose();
+    },
+  );
+
+  testWidgets(
+    'AboutPrivacySettingsScreen reverts analytics switch and surfaces error on save failure',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 22);
+      final entitlement = PlusEntitlementService(
+        provider: _StaticPlusProvider(now),
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final gate = FeatureAccessService(entitlementService: entitlement);
+      final failingPrefs = PreferencesService(
+        prefsProvider: () async => throw Exception('Disk full'),
+      );
+      final measurement = MeasurementService(preferencesService: failingPrefs);
+
+      var callbackCalled = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AboutPrivacySettingsScreen(
+            measurementService: measurement,
+            featureAccessService: gate,
+            initialAnalyticsOptedOut: false,
+            onAnalyticsOptOutChanged: (_) => callbackCalled = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<NiyataSwitch>(find.byType(NiyataSwitch)).value,
+        isTrue,
+      );
+
+      await tester.tap(find.byType(NiyataSwitch));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not update preference'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      expect(callbackCalled, isFalse);
+      expect(
+        tester.widget<NiyataSwitch>(find.byType(NiyataSwitch)).value,
+        isTrue,
+      );
 
       gate.dispose();
       entitlement.dispose();
