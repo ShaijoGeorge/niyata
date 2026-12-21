@@ -45,7 +45,10 @@ class ClockControls extends StatelessWidget {
     final colors = NiyataColors.of(context);
     final typography = NiyataTypography.of(context);
     final motion = NiyataMotion.of(context);
-    final duration = NiyataMotion.durationFor(context, motion.transitionStandard);
+    final duration = NiyataMotion.durationFor(
+      context,
+      motion.transitionStandard,
+    );
     final idleColor = Colors.white.withValues(alpha: 0.45);
 
     return IgnorePointer(

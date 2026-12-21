@@ -77,9 +77,7 @@ class _TutorialDialogState extends State<TutorialDialog>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _buildHeader(context, isLandscape: isLandscape),
-                        SizedBox(
-                          height: isLandscape ? spacing.sm : spacing.lg,
-                        ),
+                        SizedBox(height: isLandscape ? spacing.sm : spacing.lg),
                         if (isLandscape)
                           IntrinsicHeight(
                             child: Row(
@@ -96,9 +94,7 @@ class _TutorialDialogState extends State<TutorialDialog>
                           SizedBox(height: spacing.sm),
                           _buildButtonsCard(context),
                         ],
-                        SizedBox(
-                          height: isLandscape ? spacing.md : spacing.lg,
-                        ),
+                        SizedBox(height: isLandscape ? spacing.md : spacing.lg),
                         _buildFooter(context, typography, spacing),
                       ],
                     ),

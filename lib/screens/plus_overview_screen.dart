@@ -342,10 +342,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
 
     return Container(
       padding: EdgeInsets.all(spacing.lg),
-      decoration: BoxDecoration(
-        color: heroBg,
-        borderRadius: radii.dialog,
-      ),
+      decoration: BoxDecoration(color: heroBg, borderRadius: radii.dialog),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -485,12 +482,11 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
                 return NiyataCard(
                   tone: NiyataCardTone.surface1,
                   strongBorder: isSelected,
-                  onTap: () => setState(() => _selectedPlanCode = plan.planCode),
+                  onTap: () =>
+                      setState(() => _selectedPlanCode = plan.planCode),
                   child: Container(
                     decoration: isSelected
-                        ? BoxDecoration(
-                            borderRadius: radii.small,
-                          )
+                        ? BoxDecoration(borderRadius: radii.small)
                         : null,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -515,7 +511,9 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
                             ),
                             Text(
                               plan.priceLabel,
-                              style: typography.monoLarge.copyWith(fontSize: 22),
+                              style: typography.monoLarge.copyWith(
+                                fontSize: 22,
+                              ),
                             ),
                             const SizedBox(width: 4),
                             Text(plan.periodLabel, style: typography.monoSmall),
@@ -617,7 +615,10 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
       children: [
         const SectionHeader(
           title: 'Specification Matrix',
-          trailing: NiyataBadge(label: 'FREE VS PLUS', tone: NiyataBadgeTone.subtle),
+          trailing: NiyataBadge(
+            label: 'FREE VS PLUS',
+            tone: NiyataBadgeTone.subtle,
+          ),
         ),
         NiyataGroup(
           children: [
