@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
 import '../services/auth_service.dart';
 import 'email_otp_screen.dart';
 
@@ -9,8 +9,9 @@ import 'email_otp_screen.dart';
 /// Ordinary clock and focus timer usage never requires signing in.
 class AccountScreen extends StatefulWidget {
   final AuthService? authService;
+  final bool? isPlusActive;
 
-  const AccountScreen({super.key, this.authService});
+  const AccountScreen({super.key, this.authService, this.isPlusActive});
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -83,30 +84,23 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _confirmSignOut() async {
-    final shouldSignOut = await showDialog<bool>(
+    final shouldSignOut = await NiyataDialog.show<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.surface,
-        title: const Text(
-          'Sign out?',
-          style: TextStyle(color: AppTheme.primaryText),
-        ),
-        content: const Text(
-          'You can keep using Niyata clock and timer features without an account.',
-          style: TextStyle(color: AppTheme.secondaryText, height: 1.4),
-        ),
+      builder: (dialogContext) => NiyataDialog(
+        icon: Icons.logout,
+        title: 'Sign out?',
+        message:
+            'You can keep using Niyata clock and timer features without an account.',
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+          NiyataButton(
+            label: 'Cancel',
+            variant: NiyataButtonVariant.ghost,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.primaryText,
-              foregroundColor: AppTheme.background,
-            ),
-            child: const Text('Sign out'),
+          NiyataButton(
+            label: 'Sign out',
+            variant: NiyataButtonVariant.primary,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
           ),
         ],
       ),
@@ -122,224 +116,225 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _showDeleteAccountInfo() async {
     final email = _authService.currentUser?.email ?? 'your account email';
-    await showDialog<void>(
+    await NiyataDialog.show<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.surface,
-        title: const Text(
-          'Account deletion',
-          style: TextStyle(color: AppTheme.primaryText),
-        ),
-        content: Text(
-          'Account deletion removes your profile and unlinks active installations associated with $email.\n\n'
-          'To protect purchase ownership and recovery, verified transaction records are handled separately and are not silently discarded.\n\n'
-          'Self-service deletion is not yet enabled on the server. Contact support with your account email to request removal.',
-          style: const TextStyle(color: AppTheme.secondaryText, height: 1.4),
-        ),
+      builder: (dialogContext) => NiyataDialog(
+        icon: Icons.delete_outline,
+        title: 'Account deletion',
+        message:
+            'Account deletion removes your profile and unlinks active installations associated with $email.\n\n'
+            'To protect purchase ownership and recovery, verified transaction records are handled separately and are not silently discarded.\n\n'
+            'Self-service deletion is not yet enabled on the server. Contact support with your account email to request removal.',
         actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.primaryText,
-              foregroundColor: AppTheme.background,
-            ),
-            child: const Text('Close'),
+          NiyataButton(
+            label: 'Close',
+            variant: NiyataButtonVariant.primary,
+            onPressed: () => Navigator.of(dialogContext).pop(),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSignedOutView() {
+  String _initialsFor(NiyataUser user) {
+    final source = (user.displayName?.trim().isNotEmpty ?? false)
+        ? user.displayName!.trim()
+        : (user.email ?? user.id).trim();
+    if (source.isEmpty) return 'N';
+    final parts = source.split(RegExp(r'[\s@._-]+')).where((p) => p.isNotEmpty);
+    final list = parts.toList();
+    if (list.length >= 2) {
+      return '${list[0][0]}${list[1][0]}'.toUpperCase();
+    }
+    return source[0].toUpperCase();
+  }
+
+  Widget _buildSignedOutView(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
     final isLoading = _authService.isLoading;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
-          Icons.account_circle_outlined,
-          size: 56,
-          color: AppTheme.secondaryText,
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.bgSurface1,
+              border: NiyataStrokes.strong(colors),
+            ),
+            child: Icon(
+              Icons.person_outline,
+              size: 28,
+              color: colors.inkPrimary,
+            ),
+          ),
         ),
-        const SizedBox(height: 16),
-        const Text(
+        SizedBox(height: spacing.lg),
+        Text(
           'Optional Niyata Account',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppTheme.primaryText,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-          ),
+          style: typography.screenTitle,
         ),
-        const SizedBox(height: 8),
-        const Text(
+        SizedBox(height: spacing.xs),
+        Text(
           'Sign in only if you want to manage or restore account-linked Plus access. The clock and focus timer always work without signing in.',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppTheme.secondaryText,
-            fontSize: 14,
-            height: 1.45,
-          ),
+          style: typography.bodySecondary,
         ),
-        const SizedBox(height: 28),
-        FilledButton.icon(
+        SizedBox(height: spacing.xl),
+        NiyataButton(
+          label: 'Continue with Google',
+          icon: Icons.login,
+          isLoading: isLoading,
+          expand: true,
+          borderRadius: radii.pillRadius,
           onPressed: isLoading ? null : _continueWithGoogle,
-          icon: isLoading
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppTheme.background,
-                  ),
-                )
-              : const Icon(Icons.login, size: 20),
-          label: const Text(
-            'Continue with Google',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-          ),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.primaryText,
-            foregroundColor: AppTheme.background,
-            minimumSize: const Size(double.infinity, 52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(26),
-            ),
-          ),
         ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
+        SizedBox(height: spacing.sm),
+        NiyataButton(
+          label: 'Continue with Email',
+          icon: Icons.mail_outline,
+          variant: NiyataButtonVariant.secondary,
+          expand: true,
+          borderRadius: radii.pillRadius,
           onPressed: isLoading ? null : _continueWithEmail,
-          icon: const Icon(Icons.mail_outline, size: 20),
-          label: const Text(
-            'Continue with Email',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppTheme.primaryText,
-            side: const BorderSide(color: AppTheme.surfaceBorder),
-            minimumSize: const Size(double.infinity, 52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(26),
-            ),
-          ),
         ),
         if (_errorMessage != null) ...[
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+          SizedBox(height: spacing.md),
+          NiyataCard(
+            strongBorder: true,
+            padding: EdgeInsets.all(spacing.sm),
+            child: Text(
+              _errorMessage!,
+              textAlign: TextAlign.center,
+              style: typography.bodySecondary.copyWith(
+                color: colors.inkPrimary,
+              ),
+            ),
           ),
         ],
         if (_infoMessage != null) ...[
-          const SizedBox(height: 16),
+          SizedBox(height: spacing.md),
           Text(
             _infoMessage!,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTheme.secondaryText, fontSize: 13),
+            style: typography.bodySecondary,
           ),
         ],
       ],
     );
   }
 
-  Widget _buildSignedInView(NiyataUser user) {
+  Widget _buildSignedInView(BuildContext context, NiyataUser user) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
     final isLoading = _authService.isLoading;
     final displayName = user.displayName?.trim();
     final hasName = displayName != null && displayName.isNotEmpty;
+    final isPlus = widget.isPlusActive ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppTheme.surfaceBorder),
-          ),
+        NiyataCard(
+          tone: NiyataCardTone.surface1,
           child: Row(
             children: [
-              const Icon(
-                Icons.verified_user_outlined,
-                color: AppTheme.primaryText,
-                size: 28,
+              Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.bgSurface2,
+                  border: Border.all(
+                    color: colors.accentSolid,
+                    width: NiyataStrokes.hairline,
+                  ),
+                ),
+                child: Text(
+                  _initialsFor(user),
+                  style: typography.monoMedium.copyWith(
+                    color: colors.inkPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(width: spacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       hasName ? displayName : 'Signed in',
-                      style: const TextStyle(
-                        color: AppTheme.primaryText,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: typography.cardTitle,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       user.email ?? user.id,
-                      style: const TextStyle(
-                        color: AppTheme.subtleText,
-                        fontSize: 13,
-                      ),
+                      style: typography.bodySecondary,
                     ),
                   ],
                 ),
               ),
+              NiyataBadge(
+                label: isPlus ? 'NIYATA PLUS' : 'FREE',
+                tone: isPlus ? NiyataBadgeTone.solid : NiyataBadgeTone.outlined,
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        const Text(
-          'Your account is used only for identity and future Plus access recovery. Signing in does not automatically unlock Plus.',
-          style: TextStyle(
-            color: AppTheme.mutedText,
-            fontSize: 12,
-            height: 1.45,
-          ),
+        SizedBox(height: spacing.lg),
+        const SectionHeader(title: 'Identity & Recovery'),
+        NiyataGroup(
+          children: [
+            NiyataListTile(
+              icon: Icons.verified_user_outlined,
+              title: 'Account Sync',
+              subtitle: 'Used for identity and Plus access recovery',
+              trailingValue: 'ACTIVE',
+            ),
+            NiyataListTile(
+              icon: Icons.delete_outline,
+              title: 'Request account deletion',
+              showChevron: true,
+              onTap: isLoading ? null : _showDeleteAccountInfo,
+            ),
+          ],
         ),
         if (_infoMessage != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _infoMessage!,
-            style: const TextStyle(color: AppTheme.secondaryText, fontSize: 13),
-          ),
+          SizedBox(height: spacing.md),
+          Text(_infoMessage!, style: typography.bodySecondary),
         ],
         if (_errorMessage != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: Colors.redAccent, fontSize: 13),
-          ),
-        ],
-        const SizedBox(height: 24),
-        OutlinedButton.icon(
-          onPressed: isLoading ? null : _confirmSignOut,
-          icon: const Icon(Icons.logout, size: 20),
-          label: const Text(
-            'Sign out',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppTheme.primaryText,
-            side: const BorderSide(color: AppTheme.surfaceBorder),
-            minimumSize: const Size(double.infinity, 52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(26),
+          SizedBox(height: spacing.md),
+          NiyataCard(
+            strongBorder: true,
+            padding: EdgeInsets.all(spacing.sm),
+            child: Text(
+              _errorMessage!,
+              style: typography.bodySecondary.copyWith(
+                color: colors.inkPrimary,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        TextButton(
-          onPressed: isLoading ? null : _showDeleteAccountInfo,
-          style: TextButton.styleFrom(foregroundColor: AppTheme.subtleText),
-          child: const Text('Request account deletion'),
+        ],
+        SizedBox(height: spacing.xl),
+        NiyataButton(
+          label: 'Sign out',
+          icon: Icons.logout,
+          variant: NiyataButtonVariant.destructive,
+          expand: true,
+          onPressed: isLoading ? null : _confirmSignOut,
         ),
       ],
     );
@@ -347,24 +342,22 @@ class _AccountScreenState extends State<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final spacing = NiyataSpacing.of(context);
     final user = _authService.currentUser;
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.primaryText,
-        title: const Text('Account'),
-      ),
+      backgroundColor: colors.bgCanvas,
+      appBar: AppBar(title: const Text('Account')),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(spacing.xl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: user == null
-                  ? _buildSignedOutView()
-                  : _buildSignedInView(user),
+                  ? _buildSignedOutView(context)
+                  : _buildSignedInView(context, user),
             ),
           ),
         ),

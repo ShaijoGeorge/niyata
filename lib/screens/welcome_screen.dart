@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app/app_theme.dart';
+import '../design_system/design_system.dart';
 import '../services/auth_service.dart';
 import '../services/feature_access_service.dart';
 import '../services/preferences_service.dart';
 import 'rotation_screen.dart';
 
-/// Minimal, welcoming screen shown once on first launch.
+/// Minimal instrument welcome screen shown once on first launch.
 class WelcomeScreen extends StatelessWidget {
   final AuthService? authService;
   final FeatureAccessService? featureAccessService;
@@ -23,7 +23,7 @@ class WelcomeScreen extends StatelessWidget {
     if (!context.mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 400),
+        transitionDuration: NiyataMotion.standard.transitionModal,
         pageBuilder: (_, _, _) => RotationScreen(
           startTourOnLaunch: startTour,
           authService: authService,
@@ -37,103 +37,65 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: colors.bgCanvas,
       body: SafeArea(
         child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: spacing.xxl,
+                vertical: spacing.xl,
+              ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 children: [
+                  const Spacer(flex: 3),
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    width: 96,
+                    height: 96,
+                    padding: EdgeInsets.all(spacing.md),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.04),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.white.withValues(alpha: 0.05),
-                          blurRadius: 36,
-                          spreadRadius: 4,
-                        ),
-                      ],
+                      color: colors.bgSurface1,
+                      border: NiyataStrokes.subtle(colors),
                     ),
                     child: Image.asset(
                       'assets/icon/splash_icon.png',
-                      width: 72,
-                      height: 72,
+                      fit: BoxFit.contain,
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  SizedBox(height: spacing.xl),
                   Text(
                     'Welcome to Niyata',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppTheme.primaryText,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: AppTheme.fontFamily,
-                      letterSpacing: 0.4,
-                    ),
+                    style: typography.displayLarge,
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: spacing.sm),
                   Text(
                     'A quiet space for time and focus.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppTheme.secondaryText,
-                      fontSize: 15,
-                      height: 1.4,
-                      fontFamily: AppTheme.fontFamily,
-                    ),
+                    style: typography.bodySecondary.copyWith(fontSize: 15),
                   ),
-                  const SizedBox(height: 44),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => _continue(context, startTour: true),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.primaryText,
-                        foregroundColor: AppTheme.background,
-                        minimumSize: const Size(double.infinity, 52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(26),
-                        ),
-                      ),
-                      child: Text(
-                        'Take a Quick Tour',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: AppTheme.fontFamily,
-                        ),
-                      ),
-                    ),
+                  const Spacer(flex: 4),
+                  NiyataButton(
+                    label: 'Take a Quick Tour',
+                    variant: NiyataButtonVariant.primary,
+                    expand: true,
+                    borderRadius: radii.pillRadius,
+                    onPressed: () => _continue(context, startTour: true),
                   ),
-                  const SizedBox(height: 10),
-                  TextButton(
+                  SizedBox(height: spacing.sm),
+                  NiyataButton(
+                    label: 'Skip',
+                    variant: NiyataButtonVariant.ghost,
+                    expand: true,
                     onPressed: () => _continue(context, startTour: false),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.subtleText,
-                      minimumSize: const Size(
-                        AppTheme.minTouchTarget,
-                        AppTheme.minTouchTarget,
-                      ),
-                    ),
-                    child: Text(
-                      'Skip',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: AppTheme.fontFamily,
-                      ),
-                    ),
                   ),
                 ],
               ),
