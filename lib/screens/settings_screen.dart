@@ -423,9 +423,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: NiyataIcons.shield,
                 title: 'Privacy & Account',
                 subtitle: 'Privacy, Plus, and account',
-                trailingValue: _analyticsOptedOut
-                    ? 'SHARING OFF'
-                    : 'SHARING ON',
                 showChevron: true,
                 onTap: () => _pushSubScreen(
                   AboutPrivacySettingsScreen(
