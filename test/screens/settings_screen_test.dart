@@ -15,7 +15,7 @@ import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/services/feature_access_service.dart';
 import 'package:niyata/services/plus_entitlement_service.dart';
 import 'package:niyata/services/preferences_service.dart';
-import 'package:niyata/widgets/settings_tile.dart';
+import 'package:niyata/design_system/design_system.dart';
 
 void main() {
   tearDown(() {
@@ -77,7 +77,15 @@ void main() {
       expect(find.text('Focus Duration'), findsOneWidget);
       expect(find.text('25 min'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.add_circle_outline).first);
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Focus Duration'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byIcon(Icons.add),
+        ),
+      );
       await tester.pump();
       expect(latestPrefs?.focusDurationMinutes, 30);
       expect(find.text('30 min'), findsOneWidget);
@@ -87,7 +95,15 @@ void main() {
       expect(find.text('Break Duration'), findsOneWidget);
       expect(find.text('5 min'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.remove_circle_outline).last);
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Break Duration'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byIcon(Icons.remove),
+        ),
+      );
       await tester.pump();
       expect(latestPrefs?.breakDurationMinutes, 4);
       expect(find.text('4 min'), findsOneWidget);
@@ -122,9 +138,9 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.text('Show Milliseconds'),
-          matching: find.byType(SettingsTile),
+          matching: find.byType(NiyataListTile),
         ),
-        matching: find.byType(Switch),
+        matching: find.byType(NiyataSwitch),
       ),
     );
     await tester.pump();
@@ -137,9 +153,9 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.text('Show Seconds'),
-          matching: find.byType(SettingsTile),
+          matching: find.byType(NiyataListTile),
         ),
-        matching: find.byType(Switch),
+        matching: find.byType(NiyataSwitch),
       ),
     );
     await tester.pump();
@@ -153,9 +169,9 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.text('Completion Sound'),
-          matching: find.byType(SettingsTile),
+          matching: find.byType(NiyataListTile),
         ),
-        matching: find.byType(Switch),
+        matching: find.byType(NiyataSwitch),
       ),
     );
     await tester.pump();
@@ -167,9 +183,9 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.text('Completion Vibration'),
-          matching: find.byType(SettingsTile),
+          matching: find.byType(NiyataListTile),
         ),
-        matching: find.byType(Switch),
+        matching: find.byType(NiyataSwitch),
       ),
     );
     await tester.pump();
@@ -181,9 +197,9 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.text('Timer Alerts'),
-          matching: find.byType(SettingsTile),
+          matching: find.byType(NiyataListTile),
         ),
-        matching: find.byType(Switch),
+        matching: find.byType(NiyataSwitch),
       ),
     );
     await tester.pump();
@@ -195,9 +211,9 @@ void main() {
       find.descendant(
         of: find.ancestor(
           of: find.text('Ongoing Countdown'),
-          matching: find.byType(SettingsTile),
+          matching: find.byType(NiyataListTile),
         ),
-        matching: find.byType(Switch),
+        matching: find.byType(NiyataSwitch),
       ),
     );
     await tester.pump();
@@ -257,9 +273,9 @@ void main() {
         find.descendant(
           of: find.ancestor(
             of: find.text('Show Date'),
-            matching: find.byType(SettingsTile),
+            matching: find.byType(NiyataListTile),
           ),
-          matching: find.byType(Switch),
+          matching: find.byType(NiyataSwitch),
         ),
       );
       await tester.pump();
@@ -329,9 +345,9 @@ void main() {
         find.descendant(
           of: find.ancestor(
             of: find.text('Show Date'),
-            matching: find.byType(SettingsTile),
+            matching: find.byType(NiyataListTile),
           ),
-          matching: find.byType(Switch),
+          matching: find.byType(NiyataSwitch),
         ),
       );
       await tester.pump();
@@ -477,18 +493,22 @@ void main() {
       expect(selectedPreset?.name, 'Deep Work');
       expect(selectedPreset?.focusMinutes, 50);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('50 min'), 150);
+      await tester.pump();
       expect(find.text('50 min'), findsOneWidget);
       expect(find.text('10 min'), findsOneWidget);
 
       // Edit selected preset: updates displayed durations immediately.
+      await tester.scrollUntilVisible(find.byIcon(Icons.edit_outlined), -150);
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Deep Focus');
       await tester.tap(
         find
             .descendant(
-              of: find.byType(AlertDialog),
-              matching: find.byIcon(Icons.add_circle_outline),
+              of: find.byType(NiyataDialog),
+              matching: find.byIcon(Icons.add),
             )
             .first,
       );
@@ -580,7 +600,15 @@ void main() {
       // Free Focus Duration stepper still works while presets are locked.
       await tester.scrollUntilVisible(find.text('Focus Duration'), 200);
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.add_circle_outline).first);
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Focus Duration'),
+            matching: find.byType(NiyataListTile),
+          ),
+          matching: find.byIcon(Icons.add),
+        ),
+      );
       await tester.pump();
       expect(latestPrefs?.focusDurationMinutes, 30);
 
@@ -637,13 +665,13 @@ void main() {
       await tester.pump();
       final wordmarkTile = find.ancestor(
         of: find.text('NIYATA wordmark'),
-        matching: find.byType(SettingsTile),
+        matching: find.byType(NiyataListTile),
       );
       final switchFinder = find.descendant(
         of: wordmarkTile,
-        matching: find.byType(Switch),
+        matching: find.byType(NiyataSwitch),
       );
-      expect(tester.widget<Switch>(switchFinder).value, isTrue);
+      expect(tester.widget<NiyataSwitch>(switchFinder).value, isTrue);
 
       await tester.tap(switchFinder);
       await tester.pumpAndSettle();
@@ -675,13 +703,13 @@ void main() {
       await tester.pump();
       final lockedTile = find.ancestor(
         of: find.text('NIYATA wordmark (Plus)'),
-        matching: find.byType(SettingsTile),
+        matching: find.byType(NiyataListTile),
       );
       final lockedSwitch = find.descendant(
         of: lockedTile,
-        matching: find.byType(Switch),
+        matching: find.byType(NiyataSwitch),
       );
-      expect(tester.widget<Switch>(lockedSwitch).value, isTrue);
+      expect(tester.widget<NiyataSwitch>(lockedSwitch).value, isTrue);
     },
   );
 
@@ -731,7 +759,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final dialog = find.byType(AlertDialog);
+      final dialog = find.byType(NiyataDialog);
       await tester.tap(
         find.descendant(of: dialog, matching: find.text('Save')),
       );
@@ -745,7 +773,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Editorial'), findsOneWidget);
-      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+      expect(find.text('ACTIVE'), findsOneWidget);
 
       // Rename profile preserves its appearance snapshot.
       await tester.tap(find.byTooltip('Rename profile'));
@@ -753,7 +781,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Studio');
       await tester.tap(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(NiyataDialog),
           matching: find.text('Save'),
         ),
       );
@@ -765,18 +793,17 @@ void main() {
       await tester.pump();
       final secondsTile = find.ancestor(
         of: find.text('Show Seconds'),
-        matching: find.byType(SettingsTile),
+        matching: find.byType(NiyataListTile),
       );
       await tester.tap(
-        find.descendant(of: secondsTile, matching: find.byType(Switch)),
+        find.descendant(of: secondsTile, matching: find.byType(NiyataSwitch)),
       );
       await tester.pumpAndSettle();
       expect(currentPrefs.showSeconds, isTrue);
 
       await tester.scrollUntilVisible(find.text('Studio'), 200);
       await tester.pump();
-      expect(find.byIcon(Icons.radio_button_checked), findsNothing);
-      expect(find.byIcon(Icons.radio_button_off), findsOneWidget);
+      expect(find.text('ACTIVE'), findsNothing);
 
       // Apply saved profile restores its appearance coherently without touching focusMinutes.
       await tester.tap(find.text('Studio'));
@@ -786,7 +813,7 @@ void main() {
       expect(currentPrefs.showSeconds, isFalse);
       expect(currentPrefs.showWordmark, isFalse);
       expect(currentPrefs.focusDurationMinutes, 45);
-      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+      expect(find.text('ACTIVE'), findsOneWidget);
 
       // Delete profile after confirmation keeps current appearance intact.
       await tester.tap(find.byTooltip('Delete profile'));

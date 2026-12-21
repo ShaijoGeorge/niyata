@@ -282,12 +282,12 @@ void main() {
 
       expect(find.byType(OnboardingTour), findsOneWidget);
       expect(find.text('Clock Format'), findsOneWidget);
-      expect(find.text('1 / 5'), findsOneWidget);
+      expect(find.text('01 / 05'), findsOneWidget);
 
       await tester.tap(find.text('Next'));
       await tester.pump();
       expect(find.text('Focus & Break Timer'), findsOneWidget);
-      expect(find.text('2 / 5'), findsOneWidget);
+      expect(find.text('02 / 05'), findsOneWidget);
 
       await tester.tap(find.text('Back'));
       await tester.pump();
