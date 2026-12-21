@@ -7,7 +7,7 @@ import '../../services/measurement_service.dart';
 import '../account_screen.dart';
 import 'settings_shared.dart';
 
-/// Sub-screen for Anonymous Usage Metrics, NIYATA Plus, and Account.
+/// Sub-screen for usage sharing preferences, NIYATA Plus, and Account.
 class AboutPrivacySettingsScreen extends StatefulWidget {
   final MeasurementService measurementService;
   final FeatureAccessService featureAccessService;
@@ -57,14 +57,14 @@ class _AboutPrivacySettingsScreenState
       body: ListView(
         padding: EdgeInsets.all(spacing.lg),
         children: [
-          const SectionHeader(title: 'Telemetry'),
+          const SectionHeader(title: 'App Improvement'),
           NiyataGroup(
             children: [
               NiyataListTile(
                 icon: Icons.analytics_outlined,
-                title: 'Anonymous Usage Metrics',
+                title: 'Help improve Niyata',
                 subtitle:
-                    'Share a random install ID, app version, and daily activity. No ads or tracking.',
+                'Share basic feature usage to improve the app. Never includes personal info.',
                 trailing: NiyataSwitch(
                   value: !_analyticsOptedOut,
                   onChanged: _toggleAnalytics,
