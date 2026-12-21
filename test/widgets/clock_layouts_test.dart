@@ -123,4 +123,42 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'Stacked layout reserves width for 3-digit millisecond suffix without shifting',
+    (WidgetTester tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      for (final size in [const Size(360, 720), const Size(800, 360)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: ClockLayoutView(
+                layout: ClockLayout.stacked,
+                data: ClockDisplayData(
+                  hoursText: '12',
+                  minutesText: '45',
+                  secondsText: '11.111',
+                  fullTimeText: '12:45:11.111',
+                  periodText: 'PM',
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('88.888', skipOffstage: false), findsOneWidget);
+        final templateWidth = tester
+            .getSize(find.text('88.888', skipOffstage: false))
+            .width;
+        final narrowWidth = tester.getSize(find.text('11.111')).width;
+        expect(templateWidth, greaterThanOrEqualTo(narrowWidth));
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 }

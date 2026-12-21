@@ -140,7 +140,10 @@ void main() {
     expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.refresh_rounded));
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Reset timer?'), findsOneWidget);
+    await tester.tap(find.text('Reset'));
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('25:00'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -279,8 +282,7 @@ void main() {
       SharedPreferences.setMockInitialValues({'seenTutorial': false});
 
       await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.byType(OnboardingTour), findsOneWidget);
       expect(find.text('Clock Format'), findsOneWidget);
@@ -504,6 +506,10 @@ void main() {
       // Resetting the timer picks up the restored selected preset (50:00).
       await tester.tap(find.byIcon(Icons.refresh_rounded));
       await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(find.text('Reset timer?'), findsOneWidget);
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
       expect(find.text('50:00'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -930,6 +936,41 @@ void main() {
   });
 
   testWidgets(
+    'Reset button in Pomodoro asks for confirmation before resetting',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_notification_permission_hint_shown': true,
+      });
+
+      await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+      await tester.pump();
+
+      await tester.tap(find.byIcon(NiyataIcons.timerLight));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.refresh_rounded));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Reset timer?'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.refresh_rounded));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.text('Reset'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'Finished state keeps 00:00 dimmed, toggles controls on tap without resetting, and resets only via button',
     (WidgetTester tester) async {
       // Seed an already-expired running timer so ClockScreen completes on restore.
@@ -1121,8 +1162,7 @@ void main() {
 
       SharedPreferences.setMockInitialValues({'seenTutorial': false});
       await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.byType(OnboardingTour), findsOneWidget);
 
@@ -1166,8 +1206,7 @@ void main() {
 
       SharedPreferences.setMockInitialValues({'seenTutorial': false});
       await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.byType(OnboardingTour), findsOneWidget);
 
@@ -1185,6 +1224,53 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.byType(OnboardingTour), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'OnboardingTour spotlight cutout passes taps to target while dimmed backdrop advances',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'seenTutorial': false});
+
+      await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OnboardingTour), findsOneWidget);
+      expect(find.text('01 / 05'), findsOneWidget);
+
+      // Tapping the spotlighted Clock Format button cycles format instead of advancing tour.
+      expect(find.text('12H'), findsOneWidget);
+      await tester.tap(find.text('12H'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('01 / 05'), findsOneWidget);
+      expect(find.text('12H'), findsNothing);
+
+      // Tapping the dimmed backdrop outside the spotlight advances to step 2.
+      await tester.tapAt(const Offset(10, 200));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('02 / 05'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'SplashScreen skips landscape RotationScreen when saved orientation is portrait',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_is_landscape': false,
+      });
+
+      await tester.pumpWidget(const NiyataApp());
+      expect(find.byType(SplashScreen), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(RotationScreen), findsNothing);
+      expect(find.byType(ClockScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

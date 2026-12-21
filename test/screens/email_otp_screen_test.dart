@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:niyata/app/app_config.dart';
+import 'package:niyata/design_system/design_system.dart';
 import 'package:niyata/screens/email_otp_screen.dart';
 import 'package:niyata/services/auth_service.dart';
 
@@ -21,6 +22,8 @@ class _FakeOtpSupabaseAuth implements SupabaseAuthAdapter {
       StreamController<NiyataUser?>.broadcast();
   NiyataUser? user;
   int sendCount = 0;
+  int verifyCount = 0;
+  Completer<NiyataUser?>? verifyCompleter;
   String? lastEmail;
   String? lastToken;
 
@@ -47,8 +50,13 @@ class _FakeOtpSupabaseAuth implements SupabaseAuthAdapter {
     required String email,
     required String token,
   }) async {
+    verifyCount += 1;
     lastEmail = email;
     lastToken = token;
+    if (verifyCompleter != null) {
+      user = await verifyCompleter!.future;
+      return user;
+    }
     user = NiyataUser(id: 'otp-user-1', email: email);
     return user;
   }
@@ -118,4 +126,57 @@ void main() {
     expect(authenticatedUser?.id, 'otp-user-1');
     expect(authenticatedUser?.email, 'user@example.com');
   });
+
+  testWidgets(
+    'EmailOtpScreen ignores duplicate verify submissions while in flight',
+    (WidgetTester tester) async {
+      final completer = Completer<NiyataUser?>();
+      final supabase = _FakeOtpSupabaseAuth()..verifyCompleter = completer;
+      final authService = AuthService(
+        config: const AppConfig(
+          supabaseUrl: 'https://example.supabase.co',
+          supabaseAnonKey: 'anon-key',
+        ),
+        googleProvider: _NoopGoogleProvider(),
+        supabaseAuth: supabase,
+      );
+      addTearDown(() async {
+        authService.dispose();
+        await supabase.dispose();
+      });
+
+      var authCallbackCount = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EmailOtpScreen(
+            authService: authService,
+            resendCooldown: Duration.zero,
+            onAuthenticated: (_) => authCallbackCount += 1,
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'user@example.com');
+      await tester.tap(find.text('Send code'));
+      await tester.pumpAndSettle();
+
+      // Entering 6 digits triggers onCompleted -> _verifyCode once.
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pump();
+      expect(supabase.verifyCount, 1);
+
+      // Tapping Verify code and submitting while in flight must not re-submit.
+      await tester.tap(find.byType(NiyataButton).first);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(supabase.verifyCount, 1);
+
+      completer.complete(
+        const NiyataUser(id: 'otp-user-1', email: 'user@example.com'),
+      );
+      await tester.pumpAndSettle();
+      expect(supabase.verifyCount, 1);
+      expect(authCallbackCount, 1);
+    },
+  );
 }
