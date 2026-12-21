@@ -626,6 +626,11 @@ void main() {
       // Open Settings: Focus Presets are locked while saved data remains.
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Focus & Timer'), 200);
+      await tester.ensureVisible(find.text('Focus & Timer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Focus & Timer'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Focus Presets (Plus)'), 200);
       await tester.pump();
       expect(find.text('Focus Presets (Plus)'), findsOneWidget);
@@ -788,9 +793,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.byType(SettingsScreen), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Clock Appearance'), 200);
+      await tester.ensureVisible(find.text('Clock Appearance'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clock Appearance'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Studio Editorial'), 200);
       await tester.pump();
       await tester.tap(find.text('Studio Editorial'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();

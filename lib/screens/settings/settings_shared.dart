@@ -1,0 +1,539 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/app_theme.dart';
+import '../../design_system/design_system.dart';
+import '../../models/app_preferences.dart';
+import '../../models/clock_appearance_profile.dart';
+import '../../models/focus_preset.dart';
+import '../../models/timer_state.dart';
+import '../../services/auth_service.dart';
+import '../../services/feature_access_service.dart';
+import '../../widgets/plus_lock_prompt.dart';
+import '../plus_overview_screen.dart';
+
+String formatClockFormatLabel(ClockFormat format) {
+  switch (format) {
+    case ClockFormat.h12:
+      return '12-hour';
+    case ClockFormat.h12AmPm:
+      return '12-hour (AM/PM)';
+    case ClockFormat.h24:
+      return '24-hour';
+  }
+}
+
+String shortClockFormatBadge(ClockFormat format) {
+  switch (format) {
+    case ClockFormat.h12:
+      return '12H';
+    case ClockFormat.h12AmPm:
+      return '12H AM·PM';
+    case ClockFormat.h24:
+      return '24H';
+  }
+}
+
+void openPlusOverviewScreen(
+  BuildContext context, {
+  AuthService? authService,
+  required FeatureAccessService featureAccessService,
+}) {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => PlusOverviewScreen(
+        authService: authService,
+        featureAccessService: featureAccessService,
+      ),
+    ),
+  );
+}
+
+void showSettingsPlusLockPrompt(
+  BuildContext context, {
+  required PlusFeature feature,
+  AuthService? authService,
+  required FeatureAccessService featureAccessService,
+}) {
+  unawaited(
+    showPlusFeaturePrompt(
+      context: context,
+      feature: feature,
+      onViewPlus: () => openPlusOverviewScreen(
+        context,
+        authService: authService,
+        featureAccessService: featureAccessService,
+      ),
+    ),
+  );
+}
+
+/// Precision monochrome stepper for numeric duration controls.
+class SettingsStepper extends StatelessWidget {
+  final String label;
+  final bool canDecrement;
+  final bool canIncrement;
+  final VoidCallback onDecrement;
+  final VoidCallback onIncrement;
+
+  const SettingsStepper({
+    super.key,
+    required this.label,
+    required this.canDecrement,
+    required this.canIncrement,
+    required this.onDecrement,
+    required this.onIncrement,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        NiyataIconButton(
+          icon: Icons.remove,
+          iconSize: 16,
+          variant: NiyataIconButtonVariant.outlined,
+          haptic: NiyataHaptic.selection,
+          onPressed: canDecrement ? onDecrement : null,
+        ),
+        SizedBox(
+          width: 56,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: typography.monoSmall.copyWith(color: colors.inkPrimary),
+          ),
+        ),
+        NiyataIconButton(
+          icon: Icons.add,
+          iconSize: 16,
+          variant: NiyataIconButtonVariant.outlined,
+          haptic: NiyataHaptic.selection,
+          onPressed: canIncrement ? onIncrement : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// Monochrome chip selector card for fonts, layouts, and date formats.
+class SettingsChipSelectorCard<T> extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<T> options;
+  final T selected;
+  final String Function(T) labelOf;
+  final String Function(T) familyOf;
+  final bool Function(T) isVariableOf;
+  final bool Function(T)? isLockedOf;
+  final ValueChanged<T> onSelected;
+
+  const SettingsChipSelectorCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.options,
+    required this.selected,
+    required this.labelOf,
+    required this.familyOf,
+    required this.isVariableOf,
+    this.isLockedOf,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+
+    return NiyataCard(
+      tone: NiyataCardTone.surface1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: colors.inkSecondary, size: 18),
+              SizedBox(width: spacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: typography.cardTitle),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: typography.caption),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.sm),
+          Wrap(
+            spacing: spacing.xs,
+            runSpacing: spacing.xs,
+            children: options.map((option) {
+              final isSelected = option == selected;
+              final locked = isLockedOf?.call(option) ?? false;
+              final label = locked
+                  ? '${labelOf(option)} (Plus)'
+                  : labelOf(option);
+
+              return NiyataPressable(
+                haptic: NiyataHaptic.selection,
+                onTap: () => onSelected(option),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected ? colors.accentSolid : colors.bgCanvas,
+                    borderRadius: radii.small,
+                    border: Border.fromBorderSide(
+                      isSelected
+                          ? BorderSide(color: colors.accentSolid)
+                          : NiyataStrokes.subtleSide(colors),
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: familyOf(option),
+                      fontVariations: AppTheme.weightVariations(
+                        isVariableOf(option),
+                        isSelected ? 600 : 400,
+                      ),
+                      fontSize: 12,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: isSelected
+                          ? colors.accentOnSolid
+                          : (locked ? colors.inkMuted : colors.inkSecondary),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PresetEditorDialog extends StatefulWidget {
+  final FocusPreset? editing;
+  final List<FocusPreset> existingPresets;
+  final int initialFocusMinutes;
+  final int initialBreakMinutes;
+
+  const PresetEditorDialog({
+    super.key,
+    required this.editing,
+    required this.existingPresets,
+    required this.initialFocusMinutes,
+    required this.initialBreakMinutes,
+  });
+
+  @override
+  State<PresetEditorDialog> createState() => _PresetEditorDialogState();
+}
+
+class _PresetEditorDialogState extends State<PresetEditorDialog> {
+  static const List<(String, int, int)> _suggestions = [
+    ('Deep Work', 50, 10),
+    ('Short Focus', 25, 5),
+    ('Long Study', 90, 15),
+  ];
+
+  late final TextEditingController _nameController;
+  late int _focusMinutes;
+  late int _breakMinutes;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.editing?.name ?? '');
+    _focusMinutes = widget.editing?.focusMinutes ?? widget.initialFocusMinutes;
+    _breakMinutes = widget.editing?.breakMinutes ?? widget.initialBreakMinutes;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final nameError = FocusPreset.validateName(
+      _nameController.text,
+      existing: widget.existingPresets,
+      excludeId: widget.editing?.id,
+    );
+    final focusError = FocusPreset.validateFocusMinutes(_focusMinutes);
+    final breakError = FocusPreset.validateBreakMinutes(_breakMinutes);
+    final validationError = nameError ?? focusError ?? breakError;
+    if (validationError != null) {
+      setState(() => _errorText = validationError);
+      return;
+    }
+
+    final result = widget.editing == null
+        ? FocusPreset.create(
+            name: _nameController.text,
+            focusMinutes: _focusMinutes,
+            breakMinutes: _breakMinutes,
+            existing: widget.existingPresets,
+          )
+        : widget.editing!.copyWith(
+            name: _nameController.text,
+            focusMinutes: _focusMinutes,
+            breakMinutes: _breakMinutes,
+            existing: widget.existingPresets,
+          );
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final radii = NiyataRadii.of(context);
+    final isCreating = widget.editing == null;
+
+    return NiyataDialog(
+      title: isCreating ? 'New Focus Preset' : 'Edit Focus Preset',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (isCreating) ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _suggestions.map((s) {
+                  return NiyataPressable(
+                    haptic: NiyataHaptic.selection,
+                    onTap: () {
+                      setState(() {
+                        _nameController.text = s.$1;
+                        _focusMinutes = s.$2;
+                        _breakMinutes = s.$3;
+                        _errorText = null;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.bgCanvas,
+                        borderRadius: radii.small,
+                        border: NiyataStrokes.subtle(colors),
+                      ),
+                      child: Text(
+                        '${s.$1} (${s.$2}/${s.$3})',
+                        style: typography.monoSmall.copyWith(fontSize: 11),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              SizedBox(height: spacing.md),
+            ],
+            NiyataTextField(
+              controller: _nameController,
+              autofocus: isCreating,
+              label: 'Preset name',
+              hintText: 'e.g. Deep Work',
+            ),
+            SizedBox(height: spacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Focus', style: typography.bodySecondary),
+                SettingsStepper(
+                  label: '$_focusMinutes min',
+                  canDecrement: _focusMinutes > AppPreferences.minFocusMinutes,
+                  canIncrement: _focusMinutes < AppPreferences.maxFocusMinutes,
+                  onDecrement: () => setState(() {
+                    _focusMinutes -= AppPreferences.focusStepMinutes;
+                  }),
+                  onIncrement: () => setState(() {
+                    _focusMinutes += AppPreferences.focusStepMinutes;
+                  }),
+                ),
+              ],
+            ),
+            SizedBox(height: spacing.xs),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Break', style: typography.bodySecondary),
+                SettingsStepper(
+                  label: '$_breakMinutes min',
+                  canDecrement: _breakMinutes > AppPreferences.minBreakMinutes,
+                  canIncrement: _breakMinutes < AppPreferences.maxBreakMinutes,
+                  onDecrement: () => setState(() {
+                    _breakMinutes -= AppPreferences.breakStepMinutes;
+                  }),
+                  onIncrement: () => setState(() {
+                    _breakMinutes += AppPreferences.breakStepMinutes;
+                  }),
+                ),
+              ],
+            ),
+            if (_errorText != null) ...[
+              SizedBox(height: spacing.sm),
+              Text(
+                _errorText!,
+                style: typography.caption.copyWith(color: colors.inkPrimary),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        NiyataButton(
+          label: 'Cancel',
+          variant: NiyataButtonVariant.ghost,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        NiyataButton(
+          label: 'Save',
+          variant: NiyataButtonVariant.primary,
+          onPressed: _save,
+        ),
+      ],
+    );
+  }
+}
+
+class AppearanceProfileNameDialog extends StatefulWidget {
+  final List<ClockAppearanceProfile> existingProfiles;
+  final ClockAppearanceProfile? renaming;
+  final ClockAppearanceSnapshot currentAppearance;
+
+  const AppearanceProfileNameDialog({
+    super.key,
+    required this.existingProfiles,
+    required this.currentAppearance,
+    this.renaming,
+  });
+
+  @override
+  State<AppearanceProfileNameDialog> createState() =>
+      _AppearanceProfileNameDialogState();
+}
+
+class _AppearanceProfileNameDialogState
+    extends State<AppearanceProfileNameDialog> {
+  late final TextEditingController _nameController;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.renaming?.name ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _nameController.text;
+    final nameError = ClockAppearanceProfile.validateName(
+      name,
+      existing: widget.existingProfiles,
+      excludeId: widget.renaming?.id,
+    );
+    if (nameError != null) {
+      setState(() => _errorText = nameError);
+      return;
+    }
+
+    try {
+      final result = widget.renaming != null
+          ? widget.renaming!.copyWith(
+              name: name,
+              existing: widget.existingProfiles,
+            )
+          : ClockAppearanceProfile.create(
+              name: name,
+              appearance: widget.currentAppearance,
+              existing: widget.existingProfiles,
+            );
+      Navigator.of(context).pop(result);
+    } on ClockAppearanceProfileValidationException catch (e) {
+      setState(() => _errorText = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NiyataColors.of(context);
+    final typography = NiyataTypography.of(context);
+    final spacing = NiyataSpacing.of(context);
+    final isRenaming = widget.renaming != null;
+
+    return NiyataDialog(
+      title: isRenaming
+          ? 'Rename Appearance Profile'
+          : 'Save Appearance Profile',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NiyataTextField(
+            controller: _nameController,
+            autofocus: true,
+            label: 'Profile name',
+            hintText: 'e.g. Minimal, Editorial, Study',
+            onSubmitted: (_) => _save(),
+          ),
+          SizedBox(height: spacing.xs),
+          Text(
+            (widget.renaming?.appearance ?? widget.currentAppearance)
+                .summaryLabel(),
+            style: typography.caption,
+          ),
+          if (_errorText != null) ...[
+            SizedBox(height: spacing.xs),
+            Text(
+              _errorText!,
+              style: typography.caption.copyWith(color: colors.inkPrimary),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        NiyataButton(
+          label: 'Cancel',
+          variant: NiyataButtonVariant.ghost,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        NiyataButton(
+          label: 'Save',
+          variant: NiyataButtonVariant.primary,
+          onPressed: _save,
+        ),
+      ],
+    );
+  }
+}

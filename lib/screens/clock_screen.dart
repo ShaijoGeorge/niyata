@@ -29,12 +29,18 @@ class ClockScreen extends StatefulWidget {
   final bool startTourOnLaunch;
   final AuthService? authService;
   final FeatureAccessService? featureAccessService;
+  final bool isPreview;
+  final AppPreferences? previewPreferences;
+  final DateTime? previewTime;
 
   const ClockScreen({
     super.key,
     this.startTourOnLaunch = false,
     this.authService,
     this.featureAccessService,
+    this.isPreview = false,
+    this.previewPreferences,
+    this.previewTime,
   });
 
   @override
@@ -106,6 +112,13 @@ class _ClockScreenState extends State<ClockScreen>
       _featureAccessService = _ownedFeatureAccessService!;
     }
     _featureAccessService.addListener(_onFeatureAccessChanged);
+    if (widget.isPreview) {
+      _prefs = widget.previewPreferences ?? const AppPreferences();
+      _currentTime = widget.previewTime ?? DateTime(2026, 12, 18, 12, 45, 9);
+      _areControlsVisible = false;
+      _precisionTicker = createTicker((_) {});
+      return;
+    }
     WidgetsBinding.instance.addObserver(this);
     _timerService.addListener(_onTimerChanged);
     _timerService.onNotificationPermissionDenied =
@@ -402,12 +415,27 @@ class _ClockScreenState extends State<ClockScreen>
   }
 
   @override
+  void didUpdateWidget(covariant ClockScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isPreview &&
+        widget.previewPreferences != null &&
+        widget.previewPreferences != _prefs) {
+      setState(() {
+        _prefs = widget.previewPreferences!;
+        _currentTime = widget.previewTime ?? DateTime(2026, 12, 18, 12, 45, 9);
+      });
+    }
+  }
+
+  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _timerService.removeListener(_onTimerChanged);
-    _timerService.dispose();
-    WakelockPlus.disable();
-    SystemChrome.setPreferredOrientations([]);
+    if (!widget.isPreview) {
+      WidgetsBinding.instance.removeObserver(this);
+      _timerService.removeListener(_onTimerChanged);
+      _timerService.dispose();
+      WakelockPlus.disable();
+      SystemChrome.setPreferredOrientations([]);
+    }
     _timeTimer?.cancel();
     _precisionTicker.dispose();
     _hideControlsTimer?.cancel();
@@ -663,6 +691,28 @@ class _ClockScreenState extends State<ClockScreen>
         _prefs.showDate &&
         (effectiveLayout == ClockLayout.classic ||
             effectiveLayout == ClockLayout.stacked);
+
+    if (widget.isPreview) {
+      return IgnorePointer(
+        child: Scaffold(
+          backgroundColor: AppTheme.background,
+          body: Stack(
+            children: [
+              ClockLayoutView(layout: effectiveLayout, data: clockData),
+              if (showCornerDate && clockData.dateText != null)
+                Positioned(
+                  bottom: 32,
+                  left: 28,
+                  child: Text(
+                    clockData.dateText!,
+                    style: AppTheme.dateTextStyle,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.background,

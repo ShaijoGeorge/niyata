@@ -18,6 +18,14 @@ import 'package:niyata/services/preferences_service.dart';
 import 'package:niyata/design_system/design_system.dart';
 
 void main() {
+  Future<void> openSection(WidgetTester tester, String sectionTitle) async {
+    await tester.scrollUntilVisible(find.text(sectionTitle), 200);
+    await tester.ensureVisible(find.text(sectionTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sectionTitle));
+    await tester.pumpAndSettle();
+  }
+
   tearDown(() {
     AppTheme.appFontNotifier.value = AppFont.inter;
   });
@@ -36,14 +44,22 @@ void main() {
       await tester.pump();
 
       expect(find.text('Settings'), findsOneWidget);
+      await openSection(tester, 'Clock Appearance');
       expect(find.text('LIVE PREVIEW'), findsOneWidget);
       expect(find.text('Clock Font'), findsOneWidget);
-      expect(find.text('App Font'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Digital-7'), 200);
+      await tester.ensureVisible(find.text('Digital-7'));
+      await tester.pump();
       expect(find.text('Digital-7'), findsOneWidget);
 
       await tester.tap(find.text('Digital-7'));
       await tester.pump();
       expect(latestPrefs?.clockFont, ClockFont.digital7);
+
+      await tester.scrollUntilVisible(find.text('App Font'), 200);
+      await tester.ensureVisible(find.text('Space Grotesk').last);
+      await tester.pump();
+      expect(find.text('App Font'), findsOneWidget);
 
       await tester.tap(find.text('Space Grotesk').last);
       await tester.pump();
@@ -71,6 +87,10 @@ void main() {
       await tester.pump();
       expect(latestPrefs?.clockScale, 1.0);
       expect(find.text('100%'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openSection(tester, 'Focus & Timer');
 
       await tester.scrollUntilVisible(find.text('Focus Duration'), 200);
       await tester.pump();
@@ -124,6 +144,7 @@ void main() {
     );
     await tester.pump();
 
+    await openSection(tester, 'Display & Behavior');
     await tester.scrollUntilVisible(find.text('Clock Format'), 200);
     await tester.pump();
     expect(find.text('12-hour'), findsOneWidget);
@@ -161,6 +182,10 @@ void main() {
     await tester.pump();
     expect(latestPrefs?.showSeconds, isFalse);
     expect(latestPrefs?.showMilliseconds, isFalse);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await openSection(tester, 'Focus & Timer');
 
     await tester.scrollUntilVisible(find.text('Completion Sound'), 200);
     await tester.pump();
@@ -258,6 +283,7 @@ void main() {
       );
       await tester.pump();
 
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(find.text('Date Format'), 200);
       await tester.pump();
       expect(find.text('Date Format'), findsOneWidget);
@@ -305,6 +331,7 @@ void main() {
       );
       await tester.pump();
 
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(find.text('Date Format'), 200);
       await tester.pump();
 
@@ -330,6 +357,7 @@ void main() {
       );
       await tester.pump();
 
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(find.text('Date Format'), 200);
       await tester.pump();
       expect(find.text('Date Format'), findsOneWidget);
@@ -377,6 +405,7 @@ void main() {
       );
       await tester.pump();
 
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(find.text('Date Format'), 200);
       await tester.pump();
 
@@ -414,6 +443,7 @@ void main() {
         MaterialApp(home: SettingsScreen(featureAccessService: liveGate)),
       );
       await tester.pump();
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(find.text('Date Format'), 200);
       await tester.pump();
       expect(find.text('ISO (Plus)'), findsOneWidget);
@@ -447,6 +477,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await openSection(tester, 'Focus & Timer');
       await tester.scrollUntilVisible(find.text('Focus Presets'), 200);
       await tester.pump();
 
@@ -581,6 +612,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await openSection(tester, 'Focus & Timer');
       await tester.scrollUntilVisible(find.text('Focus Presets (Plus)'), 200);
       await tester.pump();
 
@@ -661,6 +693,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(find.text('NIYATA wordmark'), 200);
       await tester.pump();
       final wordmarkTile = find.ancestor(
@@ -691,6 +724,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          key: const ValueKey('gated-app'),
           home: SettingsScreen(
             key: const ValueKey('gated-settings'),
             featureAccessService: gated,
@@ -699,6 +733,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(find.text('NIYATA wordmark (Plus)'), 200);
       await tester.pump();
       final lockedTile = find.ancestor(
@@ -737,6 +772,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await openSection(tester, 'Clock Appearance');
       await tester.scrollUntilVisible(
         find.text('Saved Appearance Profiles'),
         200,
@@ -772,7 +808,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Editorial'), findsOneWidget);
+      expect(find.text('Editorial'), findsNWidgets(2));
       expect(find.text('ACTIVE'), findsOneWidget);
 
       // Rename profile preserves its appearance snapshot.
@@ -789,6 +825,9 @@ void main() {
       expect(find.text('Studio'), findsOneWidget);
 
       // Manual appearance change clears active indicator without deleting profile.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(find.text('Show Seconds'), -200);
       await tester.pump();
       final secondsTile = find.ancestor(
@@ -801,6 +840,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(currentPrefs.showSeconds, isTrue);
 
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openSection(tester, 'Clock Appearance');
       await tester.scrollUntilVisible(find.text('Studio'), 200);
       await tester.pump();
       expect(find.text('ACTIVE'), findsNothing);
@@ -873,6 +915,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await openSection(tester, 'Clock Appearance');
       await tester.scrollUntilVisible(
         find.text('Saved Appearance Profiles (Plus)'),
         200,
@@ -905,12 +948,19 @@ void main() {
       await tester.pump();
       expect(currentPrefs.clockLayout, ClockLayout.classic);
 
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openSection(tester, 'Display & Behavior');
       await tester.scrollUntilVisible(
         find.text('Show Milliseconds (Plus)'),
         200,
       );
       await tester.pump();
       expect(find.text('Show Milliseconds (Plus)'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openSection(tester, 'Clock Appearance');
 
       // Granting Plus unlocks profiles and preserves saved data.
       provider.isPlus = true;
