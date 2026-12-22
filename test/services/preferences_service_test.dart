@@ -747,6 +747,22 @@ void main() {
           await failing.saveSelectedClockAppearanceProfileId(valid.id),
           isFalse,
         );
+
+        final tooLongName = 'A' * (ClockAppearanceProfile.maxNameLength + 1);
+        expect(
+          ClockAppearanceProfile.validateName(tooLongName),
+          'Profile name must be ${ClockAppearanceProfile.maxNameLength} characters or fewer.',
+        );
+        expect(
+          () => ClockAppearanceProfile.create(
+            name: tooLongName,
+            appearance: const ClockAppearanceSnapshot(),
+            now: now,
+          ),
+          throwsA(isA<ClockAppearanceProfileValidationException>()),
+        );
+        final oversizedJson = valid.toJson()..['name'] = tooLongName;
+        expect(ClockAppearanceProfile.tryFromJson(oversizedJson), isNull);
       },
     );
   });

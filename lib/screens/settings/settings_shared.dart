@@ -738,8 +738,10 @@ class _AppearanceProfileNameDialogState
           NiyataTextField(
             controller: _nameController,
             autofocus: true,
+            maxLength: ClockAppearanceProfile.maxNameLength,
             label: 'Profile name',
-            hintText: 'e.g. Minimal, Editorial, Study',
+            hintText:
+                'e.g. Minimal, Editorial (max ${ClockAppearanceProfile.maxNameLength} chars)',
             onSubmitted: (_) => _save(),
           ),
           SizedBox(height: spacing.xs),

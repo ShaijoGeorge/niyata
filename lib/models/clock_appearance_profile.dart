@@ -204,6 +204,8 @@ class ClockAppearanceSnapshot {
 /// Immutable saved clock appearance profile.
 @immutable
 class ClockAppearanceProfile {
+  static const int maxNameLength = 40;
+
   final String id;
   final String name;
   final ClockAppearanceSnapshot appearance;
@@ -290,6 +292,9 @@ class ClockAppearanceProfile {
     final trimmed = rawName.trim();
     if (trimmed.isEmpty) {
       return 'Profile name cannot be empty.';
+    }
+    if (trimmed.length > maxNameLength) {
+      return 'Profile name must be $maxNameLength characters or fewer.';
     }
     final normalized = trimmed.toLowerCase();
     for (final profile in existing) {
