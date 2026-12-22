@@ -1142,6 +1142,124 @@ void main() {
   );
 
   testWidgets(
+    'ClockAppearanceSettingsScreen enforces max-length profile name in save dialog',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 22);
+      final longName = 'B' * ClockAppearanceProfile.maxNameLength;
+      SharedPreferences.setMockInitialValues({});
+
+      final entitlement = PlusEntitlementService(
+        provider: _StaticPlusProvider(now),
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      await entitlement.refresh(userId: 'u1');
+      final gate = FeatureAccessService(entitlementService: entitlement);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ClockAppearanceSettingsScreen(
+            initialPreferences: const AppPreferences(),
+            onPreferencesChanged: (_) {},
+            featureAccessService: gate,
+            preferencesService: PreferencesService(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('SAVED APPEARANCE PROFILES'),
+        300,
+      );
+      await tester.pumpAndSettle();
+
+      final headerRow = find.ancestor(
+        of: find.text('SAVED APPEARANCE PROFILES'),
+        matching: find.byType(SectionHeader),
+      );
+      await tester.tap(
+        find.descendant(of: headerRow, matching: find.text('Save')),
+      );
+      await tester.pumpAndSettle();
+
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.maxLength, ClockAppearanceProfile.maxNameLength);
+
+      await tester.enterText(find.byType(TextField), '${longName}EXTRA');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NiyataDialog),
+          matching: find.text('Save'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text(longName), 200);
+      await tester.pumpAndSettle();
+
+      expect(find.text(longName), findsOneWidget);
+      expect(find.text('${longName}EXTRA'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      gate.dispose();
+      entitlement.dispose();
+    },
+  );
+
+  testWidgets(
+    'ClockAppearanceSettingsScreen renders max-length profile name cleanly on narrow scaled viewport',
+    (WidgetTester tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+
+      final now = DateTime.utc(2026, 12, 22);
+      final longName = 'B' * ClockAppearanceProfile.maxNameLength;
+      SharedPreferences.setMockInitialValues({
+        'pref_clock_appearance_profiles_v1': jsonEncode([
+          ClockAppearanceProfile.create(
+            name: longName,
+            appearance: const ClockAppearanceSnapshot(),
+            now: now,
+            idGenerator: () => 'prof-long',
+          ).toJson(),
+        ]),
+      });
+
+      final entitlement = PlusEntitlementService(
+        provider: _StaticPlusProvider(now),
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      await entitlement.refresh(userId: 'u1');
+      final gate = FeatureAccessService(entitlementService: entitlement);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ClockAppearanceSettingsScreen(
+            initialPreferences: const AppPreferences(),
+            onPreferencesChanged: (_) {},
+            featureAccessService: gate,
+            preferencesService: PreferencesService(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text(longName), 300);
+      await tester.pumpAndSettle();
+
+      expect(find.text(longName), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      gate.dispose();
+      entitlement.dispose();
+    },
+  );
+
+  testWidgets(
     'AboutPrivacySettingsScreen reverts analytics switch and surfaces error on save failure',
     (WidgetTester tester) async {
       final now = DateTime.utc(2026, 12, 22);
