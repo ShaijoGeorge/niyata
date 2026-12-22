@@ -179,22 +179,41 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
       _lifecyclePhase = BillingLifecyclePhase.initializingOrder;
     });
 
-    final result = await _billingService.startPurchase(
-      planCode: plan.planCode,
-      onPhaseChanged: (phase) {
-        if (!mounted) return;
-        setState(() {
-          _lifecyclePhase = phase;
-        });
-      },
-    );
+    try {
+      final result = await _billingService.startPurchase(
+        planCode: plan.planCode,
+        onPhaseChanged: (phase) {
+          if (!mounted) return;
+          setState(() {
+            _lifecyclePhase = phase;
+          });
+        },
+      );
 
-    if (!mounted) return;
-    setState(() {
-      _isPurchasing = false;
-      _lifecyclePhase = null;
-      _billingResult = result;
-    });
+      if (!mounted) return;
+      setState(() {
+        _isPurchasing = false;
+        _lifecyclePhase = null;
+        _billingResult = result;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isPurchasing = false;
+        _lifecyclePhase = null;
+        _billingResult = const BillingResult(
+          outcome: BillingOutcome.failed,
+          message: 'Unable to complete purchase. Please try again.',
+        );
+      });
+    }
+  }
+
+  String _activePlanTitle() {
+    for (final plan in PlusPlanOption.all) {
+      if (plan.planCode == _selectedPlanCode) return plan.title;
+    }
+    return 'NIYATA Plus';
   }
 
   String _phaseLabel(BillingLifecyclePhase phase) {
@@ -484,8 +503,9 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
                 return NiyataCard(
                   tone: NiyataCardTone.surface1,
                   strongBorder: isSelected,
-                  onTap: () =>
-                      setState(() => _selectedPlanCode = plan.planCode),
+                  onTap: _isPurchasing
+                      ? null
+                      : () => setState(() => _selectedPlanCode = plan.planCode),
                   child: Container(
                     decoration: isSelected
                         ? BoxDecoration(borderRadius: radii.small)
@@ -533,6 +553,7 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
                           variant: isSelected
                               ? NiyataButtonVariant.primary
                               : NiyataButtonVariant.secondary,
+                          isLoading: _isPurchasing && isSelected,
                           expand: true,
                           borderRadius: radii.pillRadius,
                           onPressed: _isPurchasing || !billingAvailable
@@ -561,9 +582,11 @@ class _PlusOverviewScreenState extends State<PlusOverviewScreen> {
                     ),
                   ),
                   SizedBox(width: spacing.sm),
-                  Text(
-                    _phaseLabel(_lifecyclePhase!),
-                    style: typography.monoSmall,
+                  Expanded(
+                    child: Text(
+                      '${_activePlanTitle()} · ${_phaseLabel(_lifecyclePhase!)}',
+                      style: typography.monoSmall,
+                    ),
                   ),
                 ],
               ),
