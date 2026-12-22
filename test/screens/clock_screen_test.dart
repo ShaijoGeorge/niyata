@@ -358,6 +358,68 @@ void main() {
     },
   );
 
+  testWidgets(
+    'ScreenRotationOverlay updates illustration and direction when orientation reverses mid-animation',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+      await tester.pump();
+
+      // Default is landscape; tapping rotate starts cue toward portrait (toLandscape: false).
+      await tester.tap(find.byIcon(NiyataIcons.rotateLight));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byType(ScreenRotationOverlay), findsOneWidget);
+      expect(
+        tester
+            .widget<ScreenRotationOverlay>(find.byType(ScreenRotationOverlay))
+            .toLandscape,
+        isFalse,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ScreenRotationOverlay),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Container &&
+                w.constraints?.minWidth == 76.0 &&
+                w.constraints?.minHeight == 44.0,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // Reverse mid-animation before 1.8s completes.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byIcon(NiyataIcons.rotateLight));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byType(ScreenRotationOverlay), findsOneWidget);
+      expect(
+        tester
+            .widget<ScreenRotationOverlay>(find.byType(ScreenRotationOverlay))
+            .toLandscape,
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ScreenRotationOverlay),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Container &&
+                w.constraints?.minWidth == 44.0 &&
+                w.constraints?.minHeight == 76.0,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(milliseconds: 1850));
+      await tester.pump();
+      expect(find.byType(ScreenRotationOverlay), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Guide dialog can launch the guided tour', (
     WidgetTester tester,
   ) async {
