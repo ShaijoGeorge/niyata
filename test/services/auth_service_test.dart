@@ -31,7 +31,9 @@ class _FakeSupabaseAuth implements SupabaseAuthAdapter {
   Future<NiyataUser?> Function(String idToken, String? accessToken)? onSignIn;
   Future<void> Function(String email)? onSendOtp;
   Future<NiyataUser?> Function(String email, String token)? onVerifyOtp;
+  Future<void> Function()? onDeleteAccount;
   bool signedOut = false;
+  bool deleted = false;
 
   @override
   NiyataUser? get currentUser => user;
@@ -79,6 +81,16 @@ class _FakeSupabaseAuth implements SupabaseAuthAdapter {
   @override
   Future<void> signOut() async {
     signedOut = true;
+    user = null;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final handler = onDeleteAccount;
+    if (handler != null) {
+      await handler();
+    }
+    deleted = true;
     user = null;
   }
 
@@ -461,5 +473,25 @@ void main() {
         expect(service.currentUser?.id, sampleUser.id);
       },
     );
+
+    group('deleteAccount', () {
+      test('fails when not signed in', () async {
+        final result = await service.deleteAccount();
+        expect(result.isSuccess, isFalse);
+        expect(supabaseAuth.deleted, isFalse);
+      });
+
+      test('deletes account and clears local session', () async {
+        supabaseAuth.user = sampleUser;
+        service.restoreSession();
+
+        final result = await service.deleteAccount();
+
+        expect(result.isSuccess, isTrue);
+        expect(supabaseAuth.deleted, isTrue);
+        expect(googleProvider.signedOut, isTrue);
+        expect(service.isAuthenticated, isFalse);
+      });
+    });
   });
 }

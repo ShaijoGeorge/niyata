@@ -65,6 +65,8 @@ class AuthResult {
 
   const AuthResult.otpSent() : this._(isSuccess: true);
 
+  const AuthResult.deleted() : this._(isSuccess: true);
+
   const AuthResult.failure(AuthFailureReason reason, String message)
     : this._(isSuccess: false, failureReason: reason, message: message);
 
@@ -136,6 +138,7 @@ abstract class SupabaseAuthAdapter {
     required String token,
   });
   Future<void> signOut();
+  Future<void> deleteAccount();
 }
 
 /// Default adapter backed by the shared [SupabaseService.client].
@@ -208,6 +211,30 @@ class DefaultSupabaseAuthAdapter implements SupabaseAuthAdapter {
     final client = _client();
     if (client == null) return;
     await client.auth.signOut();
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final client = _client();
+    if (client == null) {
+      throw StateError('Supabase is not initialized.');
+    }
+    final response = await client.functions.invoke(
+      'account-delete',
+      method: HttpMethod.post,
+    );
+    if (response.status >= 400) {
+      throw FunctionException(
+        status: response.status,
+        details: response.data,
+        reasonPhrase: 'Account deletion failed',
+      );
+    }
+    try {
+      await client.auth.signOut();
+    } catch (_) {
+      // Local session cleanup is best-effort after server deletion.
+    }
   }
 }
 
@@ -503,6 +530,71 @@ class AuthService extends ChangeNotifier {
       AuthFailureReason.provider,
       e.message.isNotEmpty ? e.message : 'Unable to complete verification.',
     );
+  }
+
+  /// Permanently deletes the signed-in account via the `account-delete`
+  /// Edge Function, then clears local auth state.
+  Future<AuthResult> deleteAccount() async {
+    if (_currentUser == null) {
+      return const AuthResult.failure(
+        AuthFailureReason.provider,
+        'No signed-in account to delete.',
+      );
+    }
+    if (!SupabaseService.isInitialized &&
+        _supabaseAuth is DefaultSupabaseAuthAdapter) {
+      return const AuthResult.failure(
+        AuthFailureReason.notConfigured,
+        'Account deletion service is currently unavailable.',
+      );
+    }
+
+    _status = AuthStatus.loading;
+    _notify();
+
+    try {
+      await _supabaseAuth.deleteAccount();
+      try {
+        await _googleProvider.signOut();
+      } catch (e) {
+        debugPrint('Google sign-out after delete error: $e');
+      }
+      _currentUser = null;
+      _status = AuthStatus.unauthenticated;
+      _notify();
+      return const AuthResult.deleted();
+    } on SocketException {
+      _restoreStatusAfterFailure();
+      return const AuthResult.failure(
+        AuthFailureReason.network,
+        'No internet connection. Please try again when online.',
+      );
+    } on TimeoutException {
+      _restoreStatusAfterFailure();
+      return const AuthResult.failure(
+        AuthFailureReason.network,
+        'Connection timed out. Please try again.',
+      );
+    } on FunctionException catch (e) {
+      _restoreStatusAfterFailure();
+      if (e.status == 401) {
+        return const AuthResult.failure(
+          AuthFailureReason.provider,
+          'Your session expired. Sign in again to delete your account.',
+        );
+      }
+      return const AuthResult.failure(
+        AuthFailureReason.provider,
+        'Could not delete your account right now. Please try again or email support.',
+      );
+    } catch (e) {
+      _restoreStatusAfterFailure();
+      debugPrint('Unexpected deleteAccount error: $e');
+      return const AuthResult.failure(
+        AuthFailureReason.unknown,
+        'Could not delete your account right now. Please try again.',
+      );
+    }
   }
 
   /// Signs out from both Supabase and Google Sign-In.
