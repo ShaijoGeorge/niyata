@@ -4,15 +4,41 @@ on:
   pull_request:
     branches:
       - test
-    paths-ignore:
-      - "website/**"
-      - ".github/workflows/website_ci.yml"
+    paths:
+      - "**.dart"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "lib/**"
+      - "test/**"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "windows/**"
+      - "macos/**"
+      - "linux/**"
+      - "web/**"
+      - "supabase/**"
+      - ".github/workflows/flutter_test.yml"
   push:
     branches:
       - test
-    paths-ignore:
-      - "website/**"
-      - ".github/workflows/website_ci.yml"
+    paths:
+      - "**.dart"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "lib/**"
+      - "test/**"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "windows/**"
+      - "macos/**"
+      - "linux/**"
+      - "web/**"
+      - "supabase/**"
+      - ".github/workflows/flutter_test.yml"
 
 permissions:
   contents: read
@@ -40,8 +66,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
-          channel: 'stable'
+          flutter-version: "3.47.5"
+          channel: "stable"
           cache: true
           cache-key: "flutter-${{ runner.os }}-v1"
 
