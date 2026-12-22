@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:niyata/app/app_config.dart';
+import 'package:niyata/design_system/design_system.dart';
 import 'package:niyata/screens/account_screen.dart';
 import 'package:niyata/screens/plus_overview_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
@@ -412,6 +413,168 @@ void main() {
       await h.supabaseAuth.dispose();
     },
   );
+
+  testWidgets(
+    'locks plan selection during every in-progress purchase phase and unlocks on cancel/failure',
+    (WidgetTester tester) async {
+      final h = await createHarness(initialUser: sampleUser);
+      final billing = _ControlledBillingService();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlusOverviewScreen(
+            authService: h.authService,
+            featureAccessService: h.gate,
+            billingService: billing,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Start purchase on NIYATA Plus Yearly.
+      await tester.ensureVisible(find.text('Continue with ₹19'));
+      await tester.tap(find.text('Continue with ₹19'));
+      await tester.pump();
+
+      NiyataButton buttonFor(String label) => tester.widget<NiyataButton>(
+        find.ancestor(
+          of: find.text(label),
+          matching: find.byType(NiyataButton),
+        ),
+      );
+
+      for (final phase in BillingLifecyclePhase.values) {
+        billing.emitPhase(phase);
+        await tester.pump();
+
+        // Active plan is clearly identified during purchase.
+        expect(find.textContaining('NIYATA Plus Yearly'), findsWidgets);
+        expect(
+          buttonFor('Continue with ₹19').variant,
+          NiyataButtonVariant.primary,
+        );
+        expect(
+          buttonFor('Continue with ₹49').variant,
+          NiyataButtonVariant.secondary,
+        );
+
+        // Attempting to tap the other plan card or its button must not change selection.
+        await tester.ensureVisible(find.text('NIYATA Plus Lifetime'));
+        await tester.pump();
+        await tester.tap(find.text('NIYATA Plus Lifetime'));
+        await tester.pump();
+        await tester.ensureVisible(find.text('Continue with ₹49'));
+        await tester.pump();
+        await tester.tap(find.text('Continue with ₹49'));
+        await tester.pump();
+
+        expect(
+          buttonFor('Continue with ₹19').variant,
+          NiyataButtonVariant.primary,
+        );
+        expect(
+          buttonFor('Continue with ₹49').variant,
+          NiyataButtonVariant.secondary,
+        );
+        expect(billing.startedPlans, [PlusPlanOption.yearlyCode]);
+      }
+
+      // Cancellation re-enables plan selection.
+      billing.complete(
+        const BillingResult(
+          outcome: BillingOutcome.cancelled,
+          message: 'Checkout closed.',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('NIYATA Plus Lifetime'));
+      await tester.pump();
+      await tester.tap(find.text('NIYATA Plus Lifetime'));
+      await tester.pump();
+      expect(
+        buttonFor('Continue with ₹49').variant,
+        NiyataButtonVariant.primary,
+      );
+
+      // Failure also re-enables plan selection after locking during purchase.
+      await tester.ensureVisible(find.text('Continue with ₹49'));
+      await tester.pump();
+      await tester.tap(find.text('Continue with ₹49'));
+      await tester.pump();
+      expect(billing.startedPlans, [
+        PlusPlanOption.yearlyCode,
+        PlusPlanOption.lifetimeCode,
+      ]);
+
+      await tester.ensureVisible(find.text('NIYATA Plus Yearly'));
+      await tester.pump();
+      await tester.tap(find.text('NIYATA Plus Yearly'));
+      await tester.pump();
+      expect(
+        buttonFor('Continue with ₹49').variant,
+        NiyataButtonVariant.primary,
+      );
+
+      billing.complete(
+        const BillingResult(
+          outcome: BillingOutcome.failed,
+          message: 'Payment failed.',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('NIYATA Plus Yearly'));
+      await tester.pump();
+      await tester.tap(find.text('NIYATA Plus Yearly'));
+      await tester.pump();
+      expect(
+        buttonFor('Continue with ₹19').variant,
+        NiyataButtonVariant.primary,
+      );
+
+      h.gate.dispose();
+      h.entitlement.dispose();
+      h.authService.dispose();
+      await h.supabaseAuth.dispose();
+    },
+  );
+}
+
+class _ControlledBillingService implements BillingService {
+  final List<String> startedPlans = [];
+  Completer<BillingResult>? _completer;
+  ValueChanged<BillingLifecyclePhase>? _onPhaseChanged;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<BillingResult> startPurchase({
+    required String planCode,
+    ValueChanged<BillingLifecyclePhase>? onPhaseChanged,
+  }) {
+    startedPlans.add(planCode);
+    _onPhaseChanged = onPhaseChanged;
+    _completer = Completer<BillingResult>();
+    return _completer!.future;
+  }
+
+  void emitPhase(BillingLifecyclePhase phase) {
+    _onPhaseChanged?.call(phase);
+  }
+
+  void complete(BillingResult result) {
+    _completer?.complete(result);
+    _completer = null;
+  }
+
+  @override
+  Future<BillingResult> restorePurchases() async =>
+      const BillingResult(outcome: BillingOutcome.unavailable, message: 'None');
+
+  @override
+  void dispose() {}
 }
 
 class _MockBillingService implements BillingService {
