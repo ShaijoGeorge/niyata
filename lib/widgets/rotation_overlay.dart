@@ -24,11 +24,19 @@ class ScreenRotationOverlay extends StatefulWidget {
 
 class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
     with SingleTickerProviderStateMixin {
-  late final bool _isCurrentlyPortrait;
+  late bool _isCurrentlyPortrait;
   late final AnimationController _controller;
   late final Animation<double> _opacity;
-  late final Animation<double> _arrowSweep;
+  late Animation<double> _arrowSweep;
   bool _completed = false;
+
+  void _configureSweep() {
+    final sweepEnd = _isCurrentlyPortrait ? math.pi * 0.45 : -math.pi * 0.45;
+    _arrowSweep = Tween<double>(
+      begin: 0.0,
+      end: sweepEnd,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
 
   @override
   void initState() {
@@ -58,11 +66,7 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
       ),
     ]).animate(_controller);
 
-    final sweepEnd = _isCurrentlyPortrait ? math.pi * 0.45 : -math.pi * 0.45;
-    _arrowSweep = Tween<double>(
-      begin: 0.0,
-      end: sweepEnd,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    _configureSweep();
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && !_completed && mounted) {
@@ -71,6 +75,17 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
       }
     });
     _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant ScreenRotationOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.toLandscape != widget.toLandscape) {
+      _isCurrentlyPortrait = widget.toLandscape;
+      _configureSweep();
+      _completed = false;
+      _controller.forward(from: 0.0);
+    }
   }
 
   @override
