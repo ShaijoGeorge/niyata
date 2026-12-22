@@ -4,9 +4,15 @@ on:
   pull_request:
     branches:
       - test
+    paths-ignore:
+      - "website/**"
+      - ".github/workflows/website_ci.yml"
   push:
     branches:
       - test
+    paths-ignore:
+      - "website/**"
+      - ".github/workflows/website_ci.yml"
 
 permissions:
   contents: read
