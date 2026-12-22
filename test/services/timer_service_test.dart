@@ -23,12 +23,17 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late DateTime currentNow;
   late _FakeAudioService fakeAudio;
+  late _FakeNotificationClient fakeNotifications;
   late PreferencesService prefsService;
   late int vibrateCount;
 
   TimerService createService() {
     return TimerService(
       audioService: fakeAudio,
+      notificationService: NotificationService(
+        client: fakeNotifications,
+        isSupportedPlatform: () => true,
+      ),
       preferencesService: prefsService,
       now: () => currentNow,
       onVibrate: () async {
@@ -41,6 +46,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     currentNow = DateTime(2026, 12, 17, 10, 0, 0);
     fakeAudio = _FakeAudioService();
+    fakeNotifications = _FakeNotificationClient();
     prefsService = PreferencesService();
     vibrateCount = 0;
   });
@@ -499,9 +505,47 @@ void main() {
       );
     },
   );
+
+  test(
+    'Denied notification permission invokes callback once and skips scheduling',
+    () async {
+      final client = _FakeNotificationClient()..permissionGranted = false;
+      var deniedCallbacks = 0;
+      final service = TimerService(
+        audioService: fakeAudio,
+        notificationService: NotificationService(
+          client: client,
+          isSupportedPlatform: () => true,
+        ),
+        preferencesService: prefsService,
+        now: () => currentNow,
+        onNotificationPermissionDenied: () => deniedCallbacks++,
+      );
+      addTearDown(service.dispose);
+
+      service.start();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(client.permissionRequests, 1);
+      expect(deniedCallbacks, 1);
+      expect(client.scheduledCalls, isEmpty);
+      expect(client.ongoingCalls, isEmpty);
+
+      // Subsequent start in the same session does not re-prompt the OS permission dialog.
+      service.pause();
+      await Future<void>.delayed(Duration.zero);
+      service.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(client.permissionRequests, 1);
+      expect(deniedCallbacks, 2);
+      expect(client.scheduledCalls, isEmpty);
+    },
+  );
 }
 
 class _FakeNotificationClient implements NotificationClient {
+  bool permissionGranted = true;
+  int permissionRequests = 0;
   final List<({int id, String title, String body, DateTime? countdownEndTime})>
   ongoingCalls = [];
   final List<({int id, DateTime scheduledTime})> scheduledCalls = [];
@@ -511,7 +555,10 @@ class _FakeNotificationClient implements NotificationClient {
   Future<void> initialize() async {}
 
   @override
-  Future<bool> requestPermission() async => true;
+  Future<bool> requestPermission() async {
+    permissionRequests += 1;
+    return permissionGranted;
+  }
 
   @override
   Future<bool> canScheduleExactAlarms() async => true;
