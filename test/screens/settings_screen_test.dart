@@ -1191,6 +1191,56 @@ void main() {
       entitlement.dispose();
     },
   );
+
+  testWidgets(
+    'SettingsScreen reverts ordinary preference and surfaces error on save failure',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 22);
+      final entitlement = PlusEntitlementService(
+        provider: _StaticPlusProvider(now),
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final gate = FeatureAccessService(entitlementService: entitlement);
+      final failingPrefs = PreferencesService(
+        prefsProvider: () async => throw Exception('Disk full'),
+      );
+
+      AppPreferences? latestPrefs;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            initialPreferences: const AppPreferences(keepScreenAwake: true),
+            onPreferencesChanged: (prefs) => latestPrefs = prefs,
+            featureAccessService: gate,
+            preferencesService: failingPrefs,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<NiyataSwitch>(find.byType(NiyataSwitch)).value,
+        isTrue,
+      );
+
+      await tester.tap(find.byType(NiyataSwitch));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not save setting'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<NiyataSwitch>(find.byType(NiyataSwitch)).value,
+        isTrue,
+      );
+      expect(latestPrefs?.keepScreenAwake, isTrue);
+
+      gate.dispose();
+      entitlement.dispose();
+    },
+  );
 }
 
 class _RevocablePlusProvider implements EntitlementProvider {

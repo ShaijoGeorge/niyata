@@ -46,6 +46,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late AppPreferences _prefs;
+  late AppPreferences _lastSavedPrefs;
+  int _saveGeneration = 0;
   late final MeasurementService _measurementService;
   late final PreferencesService _preferencesService;
   late final FeatureAccessService _featureAccessService;
@@ -64,6 +66,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
     );
     _prefs = widget.initialPreferences;
+    _lastSavedPrefs = widget.initialPreferences;
     _measurementService = widget.measurementService ?? MeasurementService();
     _preferencesService = widget.preferencesService ?? PreferencesService();
     if (widget.featureAccessService != null) {
@@ -126,7 +129,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _update(AppPreferences next) {
     setState(() => _prefs = next);
-    widget.onPreferencesChanged?.call(next);
+    if (widget.preferencesService == null) {
+      _lastSavedPrefs = next;
+      widget.onPreferencesChanged?.call(next);
+      return;
+    }
+
+    final generation = ++_saveGeneration;
+    unawaited(
+      _preferencesService.savePreferences(next).then((saved) async {
+        if (!mounted || generation != _saveGeneration) return;
+        if (saved) {
+          _lastSavedPrefs = next;
+          widget.onPreferencesChanged?.call(next);
+          return;
+        }
+        setState(() => _prefs = _lastSavedPrefs);
+        widget.onPreferencesChanged?.call(_lastSavedPrefs);
+        await showSettingsStorageErrorDialog(
+          context,
+          title: 'Could not save setting',
+          message:
+              'Your preference could not be saved to device storage. Please try again.',
+        );
+      }),
+    );
   }
 
   void _openClockFormatSheet() {

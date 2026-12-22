@@ -67,7 +67,7 @@ class PreferencesService {
 
   Future<AppPreferences> loadPreferences() async {
     await _writeQueue;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _prefsProvider();
 
     final formatName = prefs.getString(_clockFormatKey);
     final clockFormat = ClockFormat.values.firstWhere(
@@ -133,43 +133,53 @@ class PreferencesService {
     );
   }
 
-  Future<void> savePreferences(AppPreferences preferences) {
+  /// Persists ordinary app preferences.
+  /// Returns `true` if every preference write succeeded, `false` otherwise.
+  Future<bool> savePreferences(AppPreferences preferences) {
     return _enqueueWrite(() async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_clockFormatKey, preferences.clockFormat.name);
-      await prefs.setString(_clockFontKey, preferences.clockFont.name);
-      await prefs.setString(_appFontKey, preferences.appFont.name);
-      await prefs.setString(_clockLayoutKey, preferences.clockLayout.name);
-      await prefs.setDouble(
-        _clockScaleKey,
-        AppPreferences.clampClockScale(preferences.clockScale),
-      );
-      await prefs.setBool(_isLandscapeKey, preferences.isLandscape);
-      await prefs.setBool(_showSecondsKey, preferences.showSeconds);
-      await prefs.setBool(_showMillisecondsKey, preferences.showMilliseconds);
-      await prefs.setBool(_showDateKey, preferences.showDate);
-      await prefs.setString(_dateFormatKey, preferences.dateFormat.name);
-      await prefs.setBool(_showWordmarkKey, preferences.showWordmark);
-      await prefs.setBool(_keepScreenAwakeKey, preferences.keepScreenAwake);
-      await prefs.setInt(
-        _focusMinutesKey,
-        AppPreferences.clampFocusMinutes(preferences.focusDurationMinutes),
-      );
-      await prefs.setInt(
-        _breakMinutesKey,
-        AppPreferences.clampBreakMinutes(preferences.breakDurationMinutes),
-      );
-      await prefs.setBool(_soundEnabledKey, preferences.soundEnabled);
-      await prefs.setBool(_vibrationEnabledKey, preferences.vibrationEnabled);
-      await prefs.setBool(
-        _notificationsEnabledKey,
-        preferences.notificationsEnabled,
-      );
-      await prefs.setBool(
-        _ongoingNotificationEnabledKey,
-        preferences.ongoingNotificationEnabled,
-      );
-      await prefs.setBool(_seenTutorialKey, preferences.seenTutorial);
+      try {
+        final prefs = await _prefsProvider();
+        final results = await Future.wait<bool>([
+          prefs.setString(_clockFormatKey, preferences.clockFormat.name),
+          prefs.setString(_clockFontKey, preferences.clockFont.name),
+          prefs.setString(_appFontKey, preferences.appFont.name),
+          prefs.setString(_clockLayoutKey, preferences.clockLayout.name),
+          prefs.setDouble(
+            _clockScaleKey,
+            AppPreferences.clampClockScale(preferences.clockScale),
+          ),
+          prefs.setBool(_isLandscapeKey, preferences.isLandscape),
+          prefs.setBool(_showSecondsKey, preferences.showSeconds),
+          prefs.setBool(_showMillisecondsKey, preferences.showMilliseconds),
+          prefs.setBool(_showDateKey, preferences.showDate),
+          prefs.setString(_dateFormatKey, preferences.dateFormat.name),
+          prefs.setBool(_showWordmarkKey, preferences.showWordmark),
+          prefs.setBool(_keepScreenAwakeKey, preferences.keepScreenAwake),
+          prefs.setInt(
+            _focusMinutesKey,
+            AppPreferences.clampFocusMinutes(preferences.focusDurationMinutes),
+          ),
+          prefs.setInt(
+            _breakMinutesKey,
+            AppPreferences.clampBreakMinutes(preferences.breakDurationMinutes),
+          ),
+          prefs.setBool(_soundEnabledKey, preferences.soundEnabled),
+          prefs.setBool(_vibrationEnabledKey, preferences.vibrationEnabled),
+          prefs.setBool(
+            _notificationsEnabledKey,
+            preferences.notificationsEnabled,
+          ),
+          prefs.setBool(
+            _ongoingNotificationEnabledKey,
+            preferences.ongoingNotificationEnabled,
+          ),
+          prefs.setBool(_seenTutorialKey, preferences.seenTutorial),
+        ]);
+        return results.every((ok) => ok);
+      } catch (e) {
+        debugPrint('Failed to save preferences: $e');
+        return false;
+      }
     });
   }
 

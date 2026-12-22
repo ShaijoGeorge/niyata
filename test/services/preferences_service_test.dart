@@ -750,4 +750,63 @@ void main() {
       },
     );
   });
+
+  group('Ordinary preferences failure and durability', () {
+    test(
+      'savePreferences returns true and persists across fresh PreferencesService instance',
+      () async {
+        final writer = PreferencesService();
+        const updated = AppPreferences(
+          clockFormat: ClockFormat.h24,
+          focusDurationMinutes: 45,
+          soundEnabled: false,
+        );
+        expect(await writer.savePreferences(updated), isTrue);
+
+        final freshReader = PreferencesService();
+        final loaded = await freshReader.loadPreferences();
+        expect(loaded.clockFormat, ClockFormat.h24);
+        expect(loaded.focusDurationMinutes, 45);
+        expect(loaded.soundEnabled, isFalse);
+      },
+    );
+
+    test(
+      'savePreferences returns false when storage throws or returns false',
+      () async {
+        final throwingService = PreferencesService(
+          prefsProvider: () async => throw Exception('Disk full'),
+        );
+        expect(
+          await throwingService.savePreferences(const AppPreferences()),
+          isFalse,
+        );
+
+        final falseReturningService = PreferencesService(
+          prefsProvider: () async => _FalseSetterSharedPreferences(),
+        );
+        expect(
+          await falseReturningService.savePreferences(const AppPreferences()),
+          isFalse,
+        );
+      },
+    );
+  });
+}
+
+class _FalseSetterSharedPreferences implements SharedPreferences {
+  @override
+  Future<bool> setBool(String key, bool value) async => false;
+
+  @override
+  Future<bool> setInt(String key, int value) async => false;
+
+  @override
+  Future<bool> setDouble(String key, double value) async => false;
+
+  @override
+  Future<bool> setString(String key, String value) async => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

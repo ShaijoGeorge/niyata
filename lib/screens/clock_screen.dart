@@ -71,6 +71,8 @@ class _ClockScreenState extends State<ClockScreen>
 
   // Preferences & Clock State
   AppPreferences _prefs = const AppPreferences();
+  AppPreferences _lastSavedPrefs = const AppPreferences();
+  int _saveGeneration = 0;
   Timer? _timeTimer;
   late final Ticker _precisionTicker;
   bool _isAppActive = true;
@@ -185,6 +187,7 @@ class _ClockScreenState extends State<ClockScreen>
 
     setState(() {
       _prefs = loaded;
+      _lastSavedPrefs = loaded;
     });
     AppTheme.appFontNotifier.value = loaded.appFont;
 
@@ -330,7 +333,7 @@ class _ClockScreenState extends State<ClockScreen>
     _startHideTimer();
   }
 
-  void _applyPreferences(AppPreferences updated) {
+  void _applyPreferencesState(AppPreferences updated) {
     setState(() {
       _prefs = updated;
     });
@@ -347,7 +350,47 @@ class _ClockScreenState extends State<ClockScreen>
       focusDuration: updated.focusDuration,
       breakDuration: updated.breakDuration,
     );
-    unawaited(_preferencesService.savePreferences(updated));
+  }
+
+  void _applyConfirmedPreferences(AppPreferences updated) {
+    _lastSavedPrefs = updated;
+    _applyPreferencesState(updated);
+  }
+
+  void _persistClockPreferences(AppPreferences updated) {
+    _applyPreferencesState(updated);
+    final generation = ++_saveGeneration;
+    unawaited(
+      _preferencesService.savePreferences(updated).then((saved) {
+        if (!mounted || generation != _saveGeneration) return;
+        if (saved) {
+          _lastSavedPrefs = updated;
+          return;
+        }
+        _applyPreferencesState(_lastSavedPrefs);
+        final colors = NiyataColors.of(context);
+        final typography = NiyataTypography.of(context);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: colors.bgSurface2,
+              content: Text(
+                'Could not save setting. Restored previous value.',
+                style: typography.bodySecondary.copyWith(
+                  color: colors.inkPrimary,
+                ),
+              ),
+              action: SnackBarAction(
+                label: 'Retry',
+                textColor: colors.accentSolid,
+                onPressed: () => _persistClockPreferences(updated),
+              ),
+            ),
+          );
+      }),
+    );
   }
 
   Future<void> _openSettings() async {
@@ -358,7 +401,7 @@ class _ClockScreenState extends State<ClockScreen>
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
           initialPreferences: _prefs,
-          onPreferencesChanged: _applyPreferences,
+          onPreferencesChanged: _applyConfirmedPreferences,
           authService: widget.authService,
           featureAccessService: _featureAccessService,
           preferencesService: _preferencesService,
@@ -590,10 +633,7 @@ class _ClockScreenState extends State<ClockScreen>
     }
 
     final updated = _prefs.copyWith(clockFormat: nextFormat);
-    setState(() {
-      _prefs = updated;
-    });
-    unawaited(_preferencesService.savePreferences(updated));
+    _persistClockPreferences(updated);
   }
 
   void _toggleMode() {
@@ -610,13 +650,12 @@ class _ClockScreenState extends State<ClockScreen>
   void _toggleOrientation() {
     final updated = _prefs.copyWith(isLandscape: !_prefs.isLandscape);
     setState(() {
-      _prefs = updated;
       _areControlsVisible = true;
       _rotationTargetLandscape = updated.isLandscape;
       _showRotationOverlay = true;
     });
     _startHideTimer();
-    unawaited(_preferencesService.savePreferences(updated));
+    _persistClockPreferences(updated);
   }
 
   String _formatBadgeLabel() {
