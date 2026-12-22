@@ -1,5 +1,5 @@
-name: letscooktogether
-description: "A new Flutter project."
+name: niyata
+description: "A minimalist digital clock and Pomodoro timer for steady, disciplined focus."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 2.0.0+1
 
 environment:
   sdk: ^3.10.1
@@ -38,7 +38,14 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
+  phosphoricons_flutter: ^1.1.1
   material_ui: ^1.14.0
+  supabase_flutter: ^2.18.5
+  google_sign_in: ^7.2.0
+  razorpay_flutter: ^1.4.7
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +65,40 @@ dev_dependencies:
 flutter:
   assets:
     - assets/icon/icon.png
+    - assets/icon/splash_icon.png
+    - assets/audio/completion.wav
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-Black.ttf
+          weight: 900
+    - family: RobotoMono
+      fonts:
+        - asset: assets/fonts/RobotoMono-Variable.ttf
+    - family: IBMPlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexMono-Bold.ttf
+          weight: 700
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+    - family: Digital7
+      fonts:
+        - asset: assets/fonts/Digital7-Mono.ttf
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
@@ -98,13 +139,15 @@ flutter:
 flutter_launcher_icons:
   android: "ic_launcher"
   ios: true
-  image_path: "assets/icon/icon.png" 
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/icon/splash_icon.png"
   min_sdk_android: 21 
   web:
     generate: true
     image_path: "assets/icon/icon.png"
-    background_color: "#0175C2" 
-    theme_color: "#0175C2"
+    background_color: "#000000" 
+    theme_color: "#000000"
   windows:
     generate: true
     icon_size: 48
