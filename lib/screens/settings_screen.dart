@@ -20,6 +20,7 @@ import 'settings/about_privacy_settings_screen.dart';
 import 'settings/clock_appearance_settings_screen.dart';
 import 'settings/display_behavior_settings_screen.dart';
 import 'settings/focus_settings_screen.dart';
+import 'settings/our_story_screen.dart';
 import 'settings/settings_shared.dart';
 
 /// Hub-and-spoke settings screen for clock, display, focus, and account controls.
@@ -480,6 +481,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         setState(() => _analyticsOptedOut = v),
                   ),
                 ),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.xl),
+
+          const SectionHeader(title: 'About'),
+          NiyataGroup(
+            children: [
+              NiyataListTile(
+                icon: NiyataIcons.info,
+                title: 'Our Story',
+                subtitle: 'Why Niyata exists and the story behind it',
+                showChevron: true,
+                onTap: () => _pushSubScreen(const OurStoryScreen()),
               ),
             ],
           ),
