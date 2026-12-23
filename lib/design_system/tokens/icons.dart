@@ -41,6 +41,7 @@ abstract final class NiyataIcons {
   static const IconData lock = PhosphorIconsFill.lockSimple;
   static const IconData document = PhosphorIconsRegular.fileText;
   static const IconData copy = PhosphorIconsRegular.copy;
+  static const IconData share = PhosphorIconsRegular.shareNetwork;
 
   // Account, sync & membership
   static const IconData user = PhosphorIconsRegular.user;

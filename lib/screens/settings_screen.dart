@@ -14,6 +14,7 @@ import '../services/feedback_service.dart';
 import '../services/measurement_service.dart';
 import '../services/plus_entitlement_service.dart';
 import '../services/preferences_service.dart';
+import '../services/share_service.dart';
 import 'account_screen.dart';
 import 'feedback/feedback_hub_screen.dart';
 import 'settings/about_privacy_settings_screen.dart';
@@ -495,6 +496,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: 'Why Niyata exists and the story behind it',
                 showChevron: true,
                 onTap: () => _pushSubScreen(const OurStoryScreen()),
+              ),
+              Builder(
+                builder: (tileContext) => NiyataListTile(
+                  icon: NiyataIcons.share,
+                  title: 'Share Niyata',
+                  subtitle: 'Invite a friend to quiet the noise',
+                  onTap: () => unawaited(
+                    ShareService.shareNiyata(
+                      sharePositionOrigin: ShareService.shareOriginFromContext(
+                        tileContext,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
