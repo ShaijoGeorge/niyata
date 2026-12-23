@@ -47,6 +47,7 @@ dependencies:
   timezone: ^0.11.2
   url_launcher: ^6.3.1
   file_selector: ^1.0.3
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -67,6 +68,7 @@ flutter:
   assets:
     - assets/icon/icon.png
     - assets/icon/splash_icon.png
+    - assets/images/share_banner.png
     - assets/audio/completion.wav
 
   fonts:
