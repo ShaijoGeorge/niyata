@@ -9,10 +9,13 @@ import '../models/clock_appearance_profile.dart';
 import '../models/focus_preset.dart';
 import '../services/auth_service.dart';
 import '../services/feature_access_service.dart';
+import '../services/feedback_attachment_picker.dart';
+import '../services/feedback_service.dart';
 import '../services/measurement_service.dart';
 import '../services/plus_entitlement_service.dart';
 import '../services/preferences_service.dart';
 import 'account_screen.dart';
+import 'feedback/feedback_hub_screen.dart';
 import 'settings/about_privacy_settings_screen.dart';
 import 'settings/clock_appearance_settings_screen.dart';
 import 'settings/display_behavior_settings_screen.dart';
@@ -28,6 +31,8 @@ class SettingsScreen extends StatefulWidget {
   final MeasurementService? measurementService;
   final FeatureAccessService? featureAccessService;
   final PreferencesService? preferencesService;
+  final FeedbackService? feedbackService;
+  final FeedbackAttachmentPicker? feedbackAttachmentPicker;
 
   const SettingsScreen({
     super.key,
@@ -38,6 +43,8 @@ class SettingsScreen extends StatefulWidget {
     this.measurementService,
     this.featureAccessService,
     this.preferencesService,
+    this.feedbackService,
+    this.feedbackAttachmentPicker,
   });
 
   @override
@@ -217,6 +224,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           authService: widget.authService,
           entitlementService: _featureAccessService.entitlementService,
           isPlusActive: _featureAccessService.entitlementService.isPlusActive,
+        ),
+      ),
+    );
+  }
+
+  void _openFeedbackHub() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FeedbackHubScreen(
+          feedbackService: widget.feedbackService,
+          attachmentPicker: widget.feedbackAttachmentPicker,
         ),
       ),
     );
@@ -487,6 +505,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: 'Optional sign-in and Plus recovery',
                 showChevron: true,
                 onTap: _openAccount,
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.xl),
+
+          const SectionHeader(title: 'Help & Support'),
+          NiyataGroup(
+            children: [
+              NiyataListTile(
+                icon: NiyataIcons.feedback,
+                title: 'Feedback',
+                subtitle: 'Share thoughts, report issues, or suggest ideas',
+                showChevron: true,
+                onTap: _openFeedbackHub,
               ),
             ],
           ),

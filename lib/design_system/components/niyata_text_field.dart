@@ -27,6 +27,9 @@ class NiyataTextField extends StatelessWidget {
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final int? maxLength;
+  final int? minLines;
+  final int? maxLines;
+  final bool showCounter;
 
   const NiyataTextField({
     super.key,
@@ -47,6 +50,9 @@ class NiyataTextField extends StatelessWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.maxLength,
+    this.minLines,
+    this.maxLines = 1,
+    this.showCounter = false,
   });
 
   @override
@@ -80,12 +86,15 @@ class NiyataTextField extends StatelessWidget {
           textInputAction: textInputAction,
           inputFormatters: inputFormatters,
           maxLength: maxLength,
+          minLines: minLines,
+          maxLines: obscureText ? 1 : maxLines,
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           cursorColor: colors.accentSolid,
           style: textStyle,
           decoration: InputDecoration(
-            counterText: '',
+            counterText: showCounter ? null : '',
+            counterStyle: typography.monoSmall.copyWith(color: colors.inkMuted),
             hintText: hintText,
             hintStyle: typography.body.copyWith(color: colors.inkMuted),
             errorText: errorText,
