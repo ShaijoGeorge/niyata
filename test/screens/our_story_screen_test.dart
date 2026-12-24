@@ -5,6 +5,7 @@ import 'package:niyata/design_system/design_system.dart';
 import 'package:niyata/screens/settings/legal_screen.dart';
 import 'package:niyata/screens/settings/our_story_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
+import 'package:niyata/services/measurement_service.dart';
 
 void main() {
   testWidgets(
@@ -120,4 +121,20 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('SettingsScreen displays app version at bottom', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NiyataDesignTheme.buildThemeData(brightness: Brightness.dark),
+        home: const SettingsScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final versionText = 'Niyata v${MeasurementService.defaultAppVersion}';
+    await tester.scrollUntilVisible(find.text(versionText), 200);
+    expect(find.text(versionText), findsOneWidget);
+  });
 }
