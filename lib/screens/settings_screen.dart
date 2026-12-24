@@ -552,6 +552,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
+          SizedBox(height: spacing.xxl),
+          Center(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: spacing.sm),
+              child: Text(
+                'Niyata v${MeasurementService.defaultAppVersion}',
+                style: NiyataTypography.of(
+                  context,
+                ).caption.copyWith(color: colors.inkMuted),
+              ),
+            ),
+          ),
         ],
       ),
     );
