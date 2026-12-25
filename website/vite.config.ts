@@ -11,6 +11,7 @@ const cleanLegalUrls = () => ({
       if (req.url === '/privacy' || req.url === '/privacy/') req.url = '/privacy.html'
       if (req.url === '/terms' || req.url === '/terms/') req.url = '/terms.html'
       if (req.url === '/releases' || req.url === '/releases/') req.url = '/releases.html'
+      if (req.url === '/delete-account' || req.url === '/delete-account/') req.url = '/delete-account.html'
       next()
     })
   },
@@ -21,6 +22,7 @@ const cleanLegalUrls = () => ({
       if (req.url === '/privacy' || req.url === '/privacy/') req.url = '/privacy.html'
       if (req.url === '/terms' || req.url === '/terms/') req.url = '/terms.html'
       if (req.url === '/releases' || req.url === '/releases/') req.url = '/releases.html'
+      if (req.url === '/delete-account' || req.url === '/delete-account/') req.url = '/delete-account.html'
       next()
     })
   },
