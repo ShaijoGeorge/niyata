@@ -53,6 +53,9 @@ class _SpySupabaseAuth implements SupabaseAuthAdapter {
   @override
   Future<void> signOut() async {}
 
+  @override
+  Future<void> deleteAccount() async {}
+
   Future<void> dispose() => _controller.close();
 }
 

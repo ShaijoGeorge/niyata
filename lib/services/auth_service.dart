@@ -222,6 +222,7 @@ class DefaultSupabaseAuthAdapter implements SupabaseAuthAdapter {
     final response = await client.functions.invoke(
       'account-delete',
       method: HttpMethod.post,
+      body: const {'confirm': 'DELETE'},
     );
     if (response.status >= 400) {
       throw FunctionException(
@@ -231,7 +232,7 @@ class DefaultSupabaseAuthAdapter implements SupabaseAuthAdapter {
       );
     }
     try {
-      await client.auth.signOut();
+      await client.auth.signOut(scope: SignOutScope.local);
     } catch (_) {
       // Local session cleanup is best-effort after server deletion.
     }
@@ -535,6 +536,12 @@ class AuthService extends ChangeNotifier {
   /// Permanently deletes the signed-in account via the `account-delete`
   /// Edge Function, then clears local auth state.
   Future<AuthResult> deleteAccount() async {
+    if (_status == AuthStatus.loading) {
+      return const AuthResult.failure(
+        AuthFailureReason.provider,
+        'An authentication request is already in progress.',
+      );
+    }
     if (_currentUser == null) {
       return const AuthResult.failure(
         AuthFailureReason.provider,
@@ -557,7 +564,9 @@ class AuthService extends ChangeNotifier {
       try {
         await _googleProvider.signOut();
       } catch (e) {
-        debugPrint('Google sign-out after delete error: $e');
+        if (kDebugMode) {
+          debugPrint('Google sign-out after delete error: ${e.runtimeType}');
+        }
       }
       _currentUser = null;
       _status = AuthStatus.unauthenticated;
@@ -583,13 +592,21 @@ class AuthService extends ChangeNotifier {
           'Your session expired. Sign in again to delete your account.',
         );
       }
+      if (e.status == 403) {
+        return const AuthResult.failure(
+          AuthFailureReason.provider,
+          'For security, please sign out and sign back in to confirm your identity before deleting your account.',
+        );
+      }
       return const AuthResult.failure(
         AuthFailureReason.provider,
         'Could not delete your account right now. Please try again or email support.',
       );
     } catch (e) {
       _restoreStatusAfterFailure();
-      debugPrint('Unexpected deleteAccount error: $e');
+      if (kDebugMode) {
+        debugPrint('Unexpected deleteAccount error: ${e.runtimeType}');
+      }
       return const AuthResult.failure(
         AuthFailureReason.unknown,
         'Could not delete your account right now. Please try again.',

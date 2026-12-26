@@ -137,4 +137,44 @@ void main() {
     expect(auth.isAuthenticated, isFalse);
     expect(google.signedOut, isTrue);
   });
+
+  testWidgets('Dialog discloses no automatic transfer and handles failure', (
+    tester,
+  ) async {
+    final stub = _StubSupabaseAuth()
+      ..onDelete = () async {
+        throw Exception('network failure');
+      };
+    final auth = AuthService(
+      config: const AppConfig(),
+      googleProvider: _StubGoogleProvider(),
+      supabaseAuth: stub,
+    );
+    var fallbackTapped = false;
+
+    await tester.pumpWidget(
+      buildTestApp(auth, onFallback: () => fallbackTapped = true),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('do not automatically transfer'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), 'DELETE');
+    await tester.pump();
+    final deleteFinder = find.widgetWithText(NiyataButton, 'Delete Account');
+    await tester.ensureVisible(deleteFinder);
+    await tester.tap(deleteFinder);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email Support Instead'), findsOneWidget);
+    await tester.ensureVisible(find.text('Email Support Instead'));
+    await tester.tap(find.text('Email Support Instead'));
+    await tester.pumpAndSettle();
+
+    expect(fallbackTapped, isTrue);
+  });
 }

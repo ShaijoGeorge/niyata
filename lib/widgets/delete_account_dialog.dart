@@ -100,9 +100,11 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       title: 'Delete account?',
       message:
           'This permanently deletes the account for ${widget.accountEmail} and '
-          'stops any active Niyata Plus access linked to it. Local clock and '
-          'timer settings on this device will stay intact, and verified payment '
-          'records remain detached for audit.',
+          'stops any active Niyata Plus access linked to it. Historical '
+          'purchases do not automatically transfer to a new account, even with '
+          'the same email address. Local clock and timer settings on this '
+          'device will stay intact, and verified payment records remain '
+          'detached for audit.',
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

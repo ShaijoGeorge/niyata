@@ -65,6 +65,11 @@ class _FakeSupabaseAuth implements SupabaseAuthAdapter {
     user = null;
   }
 
+  @override
+  Future<void> deleteAccount() async {
+    user = null;
+  }
+
   Future<void> dispose() => _controller.close();
 }
 
@@ -149,7 +154,7 @@ void main() {
         MaterialApp(home: AccountScreen(authService: authService)),
       );
 
-      // Account deletion dialog shows info without signing out.
+      // Account deletion dialog shows confirmation without signing out.
       await tester.scrollUntilVisible(
         find.text('Request account deletion'),
         200,
@@ -158,13 +163,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Request account deletion'));
       await tester.pumpAndSettle();
-      expect(find.text('Account deletion'), findsOneWidget);
-      expect(find.text('Email Support'), findsOneWidget);
-      expect(find.textContaining('niyataappsupport@gmail.com'), findsOneWidget);
-      await tester.ensureVisible(find.text('Close'));
-      await tester.tap(find.text('Close'));
+      expect(find.text('Delete account?'), findsOneWidget);
+      expect(find.text('Type DELETE to confirm'), findsOneWidget);
+      await tester.ensureVisible(find.text('Cancel'));
+      await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.text('Account deletion'), findsNothing);
+      expect(find.text('Delete account?'), findsNothing);
       expect(authService.isAuthenticated, isTrue);
 
       // Sign out confirmation returns to signed-out view.

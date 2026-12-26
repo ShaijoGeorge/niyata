@@ -74,6 +74,11 @@ class _FakeOtpSupabaseAuth implements SupabaseAuthAdapter {
     user = null;
   }
 
+  @override
+  Future<void> deleteAccount() async {
+    user = null;
+  }
+
   Future<void> dispose() => _controller.close();
 }
 

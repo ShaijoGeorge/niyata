@@ -492,6 +492,48 @@ void main() {
         expect(googleProvider.signedOut, isTrue);
         expect(service.isAuthenticated, isFalse);
       });
+
+      test('maps 403 reauth_required to clear sign-in guidance', () async {
+        supabaseAuth.user = sampleUser;
+        service.restoreSession();
+        supabaseAuth.onDeleteAccount = () async {
+          throw FunctionException(
+            status: 403,
+            details: {'error': 'reauth_required'},
+          );
+        };
+
+        final result = await service.deleteAccount();
+
+        expect(result.isSuccess, isFalse);
+        expect(result.failureReason, AuthFailureReason.provider);
+        expect(result.message, contains('sign out and sign back in'));
+        expect(service.isAuthenticated, isTrue);
+      });
+
+      test(
+        'rejects concurrent deleteAccount calls while in progress',
+        () async {
+          supabaseAuth.user = sampleUser;
+          service.restoreSession();
+          final completer = Completer<void>();
+          var calls = 0;
+          supabaseAuth.onDeleteAccount = () async {
+            calls += 1;
+            await completer.future;
+          };
+
+          final first = service.deleteAccount();
+          final second = await service.deleteAccount();
+
+          expect(second.isSuccess, isFalse);
+          expect(calls, 1);
+
+          completer.complete();
+          final firstResult = await first;
+          expect(firstResult.isSuccess, isTrue);
+        },
+      );
     });
   });
 }
