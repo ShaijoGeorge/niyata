@@ -181,6 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         preferencesListenable: _prefsNotifier,
         onPreferencesChanged: _update,
         featureAccessService: _featureAccessService,
+        authService: widget.authService,
       ),
     );
   }

@@ -6,15 +6,19 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:niyata/app/app_config.dart';
 import 'package:niyata/app/app_theme.dart';
 import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/models/clock_appearance_profile.dart';
 import 'package:niyata/models/focus_preset.dart';
 import 'package:niyata/models/timer_state.dart';
+import 'package:niyata/screens/plus_overview_screen.dart';
 import 'package:niyata/screens/settings/about_privacy_settings_screen.dart';
 import 'package:niyata/screens/settings/clock_appearance_settings_screen.dart';
 import 'package:niyata/screens/settings/focus_settings_screen.dart';
+import 'package:niyata/screens/settings/settings_shared.dart';
 import 'package:niyata/screens/settings_screen.dart';
+import 'package:niyata/services/auth_service.dart';
 import 'package:niyata/services/feature_access_service.dart';
 import 'package:niyata/services/measurement_service.dart';
 import 'package:niyata/services/plus_entitlement_service.dart';
@@ -1404,6 +1408,73 @@ void main() {
       entitlement.dispose();
     },
   );
+
+  testWidgets(
+    'showClockFormatSheet passes shared authService to PlusOverviewScreen',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 22);
+      final entitlement = PlusEntitlementService(
+        provider: _FreePlusProvider(now),
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final gate = FeatureAccessService(
+        entitlementService: entitlement,
+        enforceGatingOverride: true,
+      );
+      final sharedAuth = AuthService(config: const AppConfig());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showClockFormatSheet(
+                  context: context,
+                  initialPreferences: const AppPreferences(),
+                  onPreferencesChanged: (_) {},
+                  featureAccessService: gate,
+                  authService: sharedAuth,
+                ),
+                child: const Text('Open Format'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Format'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('MS'));
+      await tester.pumpAndSettle();
+
+      final viewPlusFinder = find.text('View NIYATA Plus');
+      expect(viewPlusFinder, findsOneWidget);
+      await tester.tap(viewPlusFinder);
+      await tester.pumpAndSettle();
+
+      final plusScreen = tester.widget<PlusOverviewScreen>(
+        find.byType(PlusOverviewScreen),
+      );
+      expect(identical(plusScreen.authService, sharedAuth), isTrue);
+
+      sharedAuth.dispose();
+      gate.dispose();
+      entitlement.dispose();
+    },
+  );
+}
+
+class _FreePlusProvider implements EntitlementProvider {
+  final DateTime now;
+  _FreePlusProvider(this.now);
+
+  @override
+  Future<EntitlementSnapshot?> fetchEntitlement({
+    required String userId,
+  }) async {
+    return EntitlementSnapshot.free(userId: userId, fetchedAt: now);
+  }
 }
 
 class _RevocablePlusProvider implements EntitlementProvider {

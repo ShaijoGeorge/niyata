@@ -82,6 +82,7 @@ class _DisplayBehaviorSettingsScreenState
       preferencesListenable: widget.preferencesListenable,
       onPreferencesChanged: _update,
       featureAccessService: widget.featureAccessService,
+      authService: widget.authService,
     );
   }
 

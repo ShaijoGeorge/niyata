@@ -48,6 +48,7 @@ Future<void> showClockFormatSheet({
   ValueListenable<AppPreferences>? preferencesListenable,
   required ValueChanged<AppPreferences> onPreferencesChanged,
   required FeatureAccessService featureAccessService,
+  AuthService? authService,
 }) {
   var current = preferencesListenable?.value ?? initialPreferences;
   VoidCallback? listenableCallback;
@@ -192,6 +193,7 @@ Future<void> showClockFormatSheet({
                             Navigator.of(sheetContext).pop();
                             openPlusOverviewScreen(
                               context,
+                              authService: authService,
                               featureAccessService: featureAccessService,
                             );
                           },
