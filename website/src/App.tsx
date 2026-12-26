@@ -54,11 +54,27 @@ export function App() {
         <DeveloperNoteSection />
         <PricingSection />
         <FaqSection />
+        <section
+          aria-label="Motto"
+          className="mx-auto max-w-6xl border-t border-white/[0.06] px-6 py-24 text-center sm:px-8 sm:py-32"
+        >
+          <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#8A8A92]">
+            MOTTO
+          </p>
+          <p className="mx-auto mt-5 max-w-2xl text-3xl font-semibold leading-[1.12] tracking-[-0.035em] text-[#F2F2F2] sm:text-5xl">
+            Quiet the noise.
+            <br />
+            Do the work that matters.
+          </p>
+          <p className="mt-5 text-xs text-[#8E8E94]">
+            Shaped slowly, kept simple on purpose.
+          </p>
+        </section>
         <DownloadSection />
       </main>
 
       <footer className="border-t border-white/[0.06] px-6 py-10 sm:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs text-[#5E5E64] sm:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs text-[#808088] sm:flex-row">
           <div className="flex items-center gap-3">
             <img
               src="/icon/splash_icon.png"
