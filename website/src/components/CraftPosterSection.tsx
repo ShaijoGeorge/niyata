@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Volume2 } from 'lucide-react'
 
@@ -14,6 +14,12 @@ const STYLES = [
 export function CraftPosterSection() {
   const [playing, setPlaying] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause()
+    }
+  }, [])
 
   const playChime = () => {
     try {
@@ -37,7 +43,7 @@ export function CraftPosterSection() {
       {/* Header */}
       <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-6 sm:flex-row sm:items-end sm:px-8">
         <div>
-          <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#6E6E74]">
+          <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#8A8A92]">
             CLOCK STYLES
           </p>
           <h2 className="mt-4 text-3xl font-semibold tracking-[-0.035em] text-[#F2F2F2] sm:text-5xl">
@@ -87,7 +93,7 @@ export function CraftPosterSection() {
       <div className="mx-auto mt-16 max-w-6xl px-6 sm:px-8">
         <div className="flex flex-col items-start justify-between gap-10 border-t border-white/[0.08] pt-14 sm:flex-row sm:items-center sm:pt-16">
           <div className="max-w-lg">
-            <p className="font-mono-ui text-[10.5px] tracking-[0.2em] text-[#6E6E74]">
+            <p className="font-mono-ui text-[10.5px] tracking-[0.2em] text-[#8A8A92]">
               THE CHIME
             </p>
             <h3 className="mt-3 text-2xl font-semibold tracking-[-0.03em] text-[#F2F2F2] sm:text-3xl">
@@ -128,6 +134,7 @@ export function CraftPosterSection() {
             <button
               type="button"
               onClick={playChime}
+              aria-pressed={playing}
               aria-label={playing ? 'Playing chime' : 'Listen to the chime'}
               className={`group relative z-10 flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-full border transition-all duration-300 active:scale-[0.96] sm:h-28 sm:w-28 ${
                 playing

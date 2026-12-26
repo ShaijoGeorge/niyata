@@ -105,7 +105,7 @@ export function MonolithScroll() {
                       <span className="font-mono-ui text-[clamp(0.95rem,2.4vw,1.65rem)] font-medium tracking-[-0.02em] text-[#7E7E84] tabular-nums">
                         .84
                       </span>
-                      <span className="ml-1.5 font-mono-ui text-xs font-medium tracking-[0.12em] text-[#6E6E74] sm:text-sm">
+                      <span className="ml-1.5 font-mono-ui text-xs font-medium tracking-[0.12em] text-[#8A8A92] sm:text-sm">
                         AM
                       </span>
                     </div>
@@ -156,7 +156,7 @@ export function MonolithScroll() {
                       <span className="mt-1 font-mono-ui text-[clamp(2.4rem,7vw,4.5rem)] font-bold leading-none tracking-[-0.04em] text-[#F2F2F2]">
                         17:12
                       </span>
-                      <span className="mt-2 text-[11px] text-[#6E6E74]">
+                      <span className="mt-2 text-[11px] text-[#8A8A92]">
                         5 min break up next
                       </span>
                     </div>

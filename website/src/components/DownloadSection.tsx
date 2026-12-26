@@ -1,5 +1,31 @@
 import { useState, type FormEvent } from 'react'
-import { Check, Monitor, Smartphone } from 'lucide-react'
+import { Check } from 'lucide-react'
+
+function AndroidIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M17.523 15.3414a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm-11.046 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm11.405-6.02 1.997-3.459a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152l-2.022 3.503C15.59 8.244 13.853 7.85 12 7.85c-1.853 0-3.59.394-5.137 1.1L4.841 5.447a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.459C2.688 11.186.343 14.659 0 18.761h24c-.343-4.102-2.688-7.575-6.118-9.44Z" />
+    </svg>
+  )
+}
+
+function WindowsIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M3 3h8.5v8.5H3V3Zm9.5 0H21v8.5h-8.5V3ZM3 12.5h8.5V21H3v-8.5Zm9.5 0H21V21h-8.5v-8.5Z" />
+    </svg>
+  )
+}
 
 export function DownloadSection() {
   const [email, setEmail] = useState('')
@@ -93,7 +119,7 @@ export function DownloadSection() {
               placeholder="you@example.com"
               aria-label="Email address"
               disabled={submitting}
-              className="h-12 flex-1 rounded-full border border-white/14 bg-[#070709] px-5 text-sm text-[#F2F2F2] placeholder:text-[#525258] transition-colors focus:border-white/35 focus:outline-none disabled:opacity-60"
+              className="h-12 flex-1 rounded-full border border-white/14 bg-[#070709] px-5 text-sm text-[#F2F2F2] placeholder:text-[#787880] transition-colors focus:border-white/35 focus:outline-none disabled:opacity-60"
             />
             <button
               type="submit"
@@ -107,18 +133,14 @@ export function DownloadSection() {
         {error && <p className="mt-2.5 text-xs text-[#D4D4D8]">{error}</p>}
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          {[
-            { label: 'Android (Google Play)', icon: Smartphone },
-            { label: 'Windows (planned)', icon: Monitor },
-          ].map(({ label, icon: Icon }) => (
-            <span
-              key={label}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] px-3.5 py-1.5 text-xs text-[#7E7E84]"
-            >
-              <Icon className="h-3.5 w-3.5 text-[#525258]" />
-              {label}
-            </span>
-          ))}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] px-3.5 py-1.5 text-xs text-[#A1A1AA]">
+            <AndroidIcon className="h-3.5 w-3.5 text-[#A1A1AA]" />
+            Android (Google Play)
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] px-3.5 py-1.5 text-xs text-[#787880]">
+            <WindowsIcon className="h-3.5 w-3.5 text-[#787880]" />
+            Windows (planned)
+          </span>
         </div>
       </div>
     </section>

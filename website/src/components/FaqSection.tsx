@@ -47,7 +47,7 @@ export function FaqSection() {
     >
       <div className="grid gap-12 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#6E6E74]">
+          <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#8A8A92]">
             FAQ
           </p>
           <h2 className="mt-4 text-3xl font-semibold leading-[1.1] tracking-[-0.035em] text-[#F2F2F2] sm:text-4xl">
