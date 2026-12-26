@@ -279,6 +279,26 @@ void main() {
   );
 
   test(
+    'restore(resetIfMissing: true) resets running timer when storage was cleared',
+    () async {
+      final service = createService();
+      addTearDown(service.dispose);
+
+      service.start();
+      currentNow = currentNow.add(const Duration(minutes: 3));
+      service.syncWithClock();
+      expect(service.state.isRunning, isTrue);
+
+      await prefsService.clearTimerState();
+      await service.restore(resetIfMissing: true);
+
+      expect(service.state.isRunning, isFalse);
+      expect(service.state.status, TimerStatus.idle);
+      expect(service.state.remaining, service.state.focusDuration);
+    },
+  );
+
+  test(
     'Restoring persisted expired running timer completes without alerts',
     () async {
       final service1 = createService();
