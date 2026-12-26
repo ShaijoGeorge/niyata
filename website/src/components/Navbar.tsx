@@ -70,13 +70,18 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Lock body scroll when mobile drawer is open
+  // Lock body scroll and support Escape key when mobile drawer is open
   useEffect(() => {
     if (!menuOpen) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKeyDown)
     }
   }, [menuOpen])
 
@@ -146,7 +151,7 @@ export function Navbar() {
             onClick={(e) => handleNavClick(e, '#download')}
             className="hidden h-9 items-center rounded-full bg-[#F5F5F5] px-4.5 text-xs font-semibold text-black transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97] sm:inline-flex"
           >
-            Get the app
+            Join waitlist
           </a>
 
           <button
@@ -206,15 +211,21 @@ export function Navbar() {
                 onClick={(e) => handleNavClick(e, '#download')}
                 className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-[#F5F5F5] text-sm font-semibold text-black"
               >
-                Get the app
+                Join waitlist
               </a>
 
-              <div className="mt-6 flex items-center justify-center gap-6 text-xs text-[#7E7E84]">
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#8E8E94]">
+                <a href="/releases" className="hover:text-white">
+                  Releases
+                </a>
                 <a href="/privacy" className="hover:text-white">
                   Privacy
                 </a>
                 <a href="/terms" className="hover:text-white">
                   Terms
+                </a>
+                <a href="/delete-account" className="hover:text-white">
+                  Delete account
                 </a>
                 <a href="mailto:niyataappsupport@gmail.com" className="hover:text-white">
                   Support

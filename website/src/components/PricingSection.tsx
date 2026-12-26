@@ -27,7 +27,7 @@ export function PricingSection() {
       className="mx-auto max-w-6xl border-t border-white/[0.06] px-6 py-28 sm:px-8 sm:py-36"
     >
       <div className="max-w-2xl">
-        <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#6E6E74]">
+        <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#8A8A92]">
           PRICING
         </p>
         <h2 className="mt-4 text-3xl font-semibold tracking-[-0.035em] text-[#F2F2F2] sm:text-5xl">
@@ -44,7 +44,7 @@ export function PricingSection() {
         <div className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#060608] p-7">
           <div className="flex items-baseline justify-between">
             <h3 className="text-base font-medium text-[#F2F2F2]">Free</h3>
-            <span className="text-xs text-[#6E6E74]">Forever offline</span>
+            <span className="text-xs text-[#8A8A92]">Forever offline</span>
           </div>
           <div className="mt-5 flex items-baseline gap-1.5">
             <span className="font-mono-ui text-4xl font-bold tracking-[-0.04em] text-[#F2F2F2]">
@@ -54,7 +54,7 @@ export function PricingSection() {
           <ul className="mt-7 space-y-3 border-t border-white/[0.07] pt-6">
             {FREE.map((item) => (
               <li key={item} className="flex items-start gap-2.5 text-[13px] text-[#A1A1AA]">
-                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6E6E74]" />
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A8A92]" />
                 <span>{item}</span>
               </li>
             ))}

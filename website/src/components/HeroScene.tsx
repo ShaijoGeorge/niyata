@@ -163,7 +163,7 @@ export function HeroScene() {
                   09
                 </span>
               </div>
-              <span className="mt-3 font-mono-ui text-[10px] tracking-[0.18em] text-[#6E6E74] sm:text-[11px]">
+              <span className="mt-3 font-mono-ui text-[10px] tracking-[0.18em] text-[#8A8A92] sm:text-[11px]">
                 TUESDAY · 25 MIN FOCUS
               </span>
             </motion.div>
@@ -206,7 +206,7 @@ export function HeroScene() {
           }}
           className="inline-flex h-11 items-center rounded-full bg-[#F2F2F2] px-6 text-xs font-semibold text-black transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
         >
-          Get Niyata 2.0
+          Join waitlist
         </a>
         <a
           href="#manifesto"

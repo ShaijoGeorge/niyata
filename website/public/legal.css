@@ -35,7 +35,7 @@
   --surface-hover: #0d0d10;
   --ink: #f2f2f2;
   --ink-secondary: #a1a1aa;
-  --ink-muted: #6e6e74;
+  --ink-muted: #8a8a92;
   --hairline: rgba(255, 255, 255, 0.08);
   --hairline-strong: rgba(255, 255, 255, 0.16);
 }
@@ -427,7 +427,8 @@ h1 {
 
 .footer-links {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 12px 20px;
 }
 
 .footer-links a {

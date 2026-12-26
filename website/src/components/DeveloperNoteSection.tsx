@@ -4,11 +4,11 @@ export function DeveloperNoteSection() {
   return (
     <section
       id="story"
-      className="mx-auto max-w-6xl border-t border-white/[0.06] px-6 py-28 sm:px-8 sm:py-36"
+      className="mx-auto max-w-6xl border-t border-white/[0.06] px-6 py-24 sm:px-8 sm:py-28"
     >
-      <div className="grid gap-12 lg:grid-cols-12">
-        <div className="lg:col-span-4">
-          <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#6E6E74]">
+      <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-4 lg:sticky lg:top-28 lg:self-start">
+          <p className="font-mono-ui text-[11px] tracking-[0.2em] text-[#8A8A92]">
             FROM THE DEVELOPER
           </p>
           <h2 className="mt-4 text-3xl font-semibold leading-[1.1] tracking-[-0.035em] text-[#F2F2F2] sm:text-4xl">
@@ -17,99 +17,88 @@ export function DeveloperNoteSection() {
         </div>
 
         <div className="lg:col-span-7 lg:col-start-6">
-          <div className="space-y-5 text-[15px] leading-relaxed text-[#A1A1AA]">
+          <div className="space-y-4 text-[15px] leading-relaxed text-[#A1A1AA]">
             <p className="text-[#F2F2F2]">
               Yes, the first version of this app was actually called{' '}
               <span className="font-medium">Let’s Cook Together</span>. No, it
-              never had a single recipe inside.
+              never had a single recipe inside. Someone once asked me how to
+              make better biryani with it. I did not have the heart to tell them
+              it was a clock.
             </p>
             <p>
-              It started as an inside joke about locking in. Not cooking dinner,
-              cooking your goals. Sitting down with a friend at midnight, flipping
-              a phone sideways, and saying “alright, let’s cook.” No fancy
-              dashboards, no productivity lectures, just a calm black screen that
-              told you how long you had left to finish the thing that mattered.
+              It started as an inside joke with a friend at 1 AM. Not cooking
+              dinner, cooking our goals. We were tired of loud apps begging for
+              attention, tired of streaks, badges, and guilt trips dressed up as
+              productivity. So we flipped a phone sideways, turned the screen
+              pitch black, and made a quiet pact: just finish the one thing that
+              matters tonight.
             </p>
             <p>
-              For a long time, the only people who even knew it existed were my
-              friends and a handful of nerdy colleagues. Everyone else who heard
-              the name politely assumed I had built a recipe app. They were
-              wrong, of course, though a few of them still ended up keeping that
-              quiet black screen on their desks anyway.
+              Somewhere along the way, that silly little screen stopped being a
+              joke. It stayed on desks through hard exams, nervous job
+              applications, sleepless deadlines, and dreams people were still
+              afraid to say out loud. So I retired the goofy name and rebuilt it
+              from scratch as{' '}
+              <span className="font-medium text-[#F2F2F2]">
+                Niyata (<span lang="hi">नियत</span>)
+              </span>
+              , from the Sanskrit word for steady and disciplined.
             </p>
             <p>
-              So I retired the joke name and rebuilt everything properly as{' '}
-              <span className="font-medium text-[#F2F2F2]">Niyata</span>, from the
-              Sanskrit word for steady and disciplined. The spirit stayed the
-              same. Whether you are studying for an exam, writing your first
-              book, shipping a project at 2 AM, or just trying to stay present
-              for twenty-five honest minutes, this little black screen is here
-              for one thing.
+              You don’t need another noisy system promising to fix your life
+              overnight. You just need one honest hour, a quiet room, and the
+              courage to begin. Wherever you are starting from tonight, I am
+              quietly rooting for you.
             </p>
-            <p className="text-[#F2F2F2] font-medium">
+            <p className="font-medium text-[#F2F2F2]">
               Put the distractions away. Let’s cook.
             </p>
           </div>
 
-          {/* Simple timeline of versions */}
-          <div className="mt-10 divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
-            <div className="grid gap-2 py-5 sm:grid-cols-12 sm:gap-4">
-              <span className="font-mono-ui text-xs text-[#6E6E74] sm:col-span-3">
-                v1.0
-              </span>
-              <div className="sm:col-span-9">
-                <p className="text-sm font-medium text-[#F2F2F2]">
-                  Let’s Cook Together
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#8E8E94]">
-                  Born from a late-night “lock in and build” joke. Zero recipes,
-                  one stubbornly minimal black screen.
-                </p>
-              </div>
+          {/* Side-by-side version timeline */}
+          <div className="mt-8 grid gap-6 border-t border-b border-white/[0.08] py-5 sm:grid-cols-2">
+            <div>
+              <p className="font-mono-ui text-xs text-[#8A8A92]">v1.0</p>
+              <p className="mt-1 text-sm font-medium text-[#F2F2F2]">
+                Let’s Cook Together
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#8E8E94]">
+                A late-night joke turned minimal black clock. Zero recipes.
+              </p>
             </div>
 
-            <div className="grid gap-2 py-5 sm:grid-cols-12 sm:gap-4">
-              <span className="font-mono-ui text-xs text-[#F2F2F2] sm:col-span-3">
-                v2.0
-              </span>
-              <div className="sm:col-span-9">
-                <p className="text-sm font-medium text-[#F2F2F2]">Niyata</p>
-                <p className="mt-1 text-xs leading-relaxed text-[#8E8E94]">
-                  Grew up into a true everyday clock and Pomodoro focus timer,
-                  rebuilt from scratch for steady, distraction-free work.
-                </p>
-              </div>
+            <div>
+              <p className="font-mono-ui text-xs text-[#F2F2F2]">v2.0</p>
+              <p className="mt-1 text-sm font-medium text-[#F2F2F2]">Niyata</p>
+              <p className="mt-1 text-xs leading-relaxed text-[#8E8E94]">
+                Rebuilt from scratch for steady, distraction-free focus.
+              </p>
             </div>
           </div>
 
           {/* Developer sign-off */}
-          <div className="mt-12 flex flex-col gap-7 pt-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="font-mono-ui text-[11px] tracking-[0.12em] text-[#6E6E74]">
-                Shaped slowly, kept simple on purpose.
-              </p>
-              <div className="mt-4 flex items-center gap-3.5">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/16 bg-white/[0.03] font-mono-ui text-xs font-medium tracking-[0.08em] text-[#F2F2F2]"
-                >
-                  SG
-                </span>
-                <div>
-                  <p className="text-base font-medium tracking-[-0.015em] text-[#F2F2F2]">
-                    Shaijo George
-                  </p>
-                  <p className="text-xs text-[#7E7E84]">
-                    Designer &amp; developer behind Niyata
-                  </p>
-                </div>
+          <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3.5">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/16 bg-white/[0.03] font-mono-ui text-xs font-medium tracking-[0.08em] text-[#F2F2F2]"
+              >
+                SG
+              </span>
+              <div>
+                <p className="text-base font-medium tracking-[-0.015em] text-[#F2F2F2]">
+                  Shaijo George
+                </p>
+                <p className="text-xs text-[#7E7E84]">
+                  Designer &amp; developer behind Niyata
+                </p>
               </div>
             </div>
 
             <a
               href="https://shaijogeorge.vercel.app/"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="group inline-flex w-fit items-center gap-2 border-b border-white/25 pb-1.5 text-sm font-medium text-[#E4E4E7] transition-colors duration-200 hover:border-white hover:text-white"
             >
               <span>See what else I’m cooking</span>
