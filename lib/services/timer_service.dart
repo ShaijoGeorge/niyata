@@ -53,9 +53,32 @@ class TimerService extends ChangeNotifier {
   TimerState get state => _state;
 
   /// Restores persisted timer state on startup and reconciles elapsed time.
-  Future<void> restore() async {
+  ///
+  /// When [resetIfMissing] is true and no persisted timer state exists (for
+  /// example after clearing local cache), stops any running timer and resets
+  /// in-memory state to idle without rewriting storage.
+  Future<void> restore({bool resetIfMissing = false}) async {
     final saved = await _preferencesService.loadTimerState();
-    if (_isDisposed || saved == null) return;
+    if (_isDisposed) return;
+    if (saved == null) {
+      if (resetIfMissing &&
+          (_state.isRunning ||
+              _state.isPaused ||
+              _state.isFinished ||
+              _state.remaining != _state.configuredDuration)) {
+        _ticker?.cancel();
+        _state = TimerState(
+          sessionType: TimerSessionType.focus,
+          status: TimerStatus.idle,
+          remaining: _state.focusDuration,
+          focusDuration: _state.focusDuration,
+          breakDuration: _state.breakDuration,
+        );
+        unawaited(_notificationService.cancelAll());
+        _notify();
+      }
+      return;
+    }
 
     if (saved.status == TimerStatus.running && saved.endTime != null) {
       final diff = saved.endTime!.difference(_now());
