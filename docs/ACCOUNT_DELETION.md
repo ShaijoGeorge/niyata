@@ -35,4 +35,4 @@ If a user creates a Razorpay order, deletes their account before checkout comple
 
 - Historical purchases **do not** automatically transfer to a new or different account after deletion.
 - Future ownership recovery (not yet implemented) will require verifying legitimate payment proof (such as Razorpay `provider_order_id` and `provider_payment_id` against the retained ledger) via a dedicated server-side support/recovery workflow.
-- Self-service account deletion will be backed by a dedicated server-side Edge Function (`account-delete`) requiring a valid user JWT and executing with `service_role` privileges (not yet deployed).
+- Self-service account deletion is implemented in `supabase/functions/account-delete/index.ts` (`verify_jwt = true`, explicit `{ "confirm": "DELETE" }` body, and verified `amr` 15-minute recent-authentication check, executing with `service_role` privileges). Staging/production deployment is still pending.

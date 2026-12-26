@@ -31,7 +31,9 @@ class _FakeSupabaseAuth implements SupabaseAuthAdapter {
   Future<NiyataUser?> Function(String idToken, String? accessToken)? onSignIn;
   Future<void> Function(String email)? onSendOtp;
   Future<NiyataUser?> Function(String email, String token)? onVerifyOtp;
+  Future<void> Function()? onDeleteAccount;
   bool signedOut = false;
+  bool deleted = false;
 
   @override
   NiyataUser? get currentUser => user;
@@ -79,6 +81,16 @@ class _FakeSupabaseAuth implements SupabaseAuthAdapter {
   @override
   Future<void> signOut() async {
     signedOut = true;
+    user = null;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final handler = onDeleteAccount;
+    if (handler != null) {
+      await handler();
+    }
+    deleted = true;
     user = null;
   }
 
@@ -461,5 +473,67 @@ void main() {
         expect(service.currentUser?.id, sampleUser.id);
       },
     );
+
+    group('deleteAccount', () {
+      test('fails when not signed in', () async {
+        final result = await service.deleteAccount();
+        expect(result.isSuccess, isFalse);
+        expect(supabaseAuth.deleted, isFalse);
+      });
+
+      test('deletes account and clears local session', () async {
+        supabaseAuth.user = sampleUser;
+        service.restoreSession();
+
+        final result = await service.deleteAccount();
+
+        expect(result.isSuccess, isTrue);
+        expect(supabaseAuth.deleted, isTrue);
+        expect(googleProvider.signedOut, isTrue);
+        expect(service.isAuthenticated, isFalse);
+      });
+
+      test('maps 403 reauth_required to clear sign-in guidance', () async {
+        supabaseAuth.user = sampleUser;
+        service.restoreSession();
+        supabaseAuth.onDeleteAccount = () async {
+          throw FunctionException(
+            status: 403,
+            details: {'error': 'reauth_required'},
+          );
+        };
+
+        final result = await service.deleteAccount();
+
+        expect(result.isSuccess, isFalse);
+        expect(result.failureReason, AuthFailureReason.provider);
+        expect(result.message, contains('sign out and sign back in'));
+        expect(service.isAuthenticated, isTrue);
+      });
+
+      test(
+        'rejects concurrent deleteAccount calls while in progress',
+        () async {
+          supabaseAuth.user = sampleUser;
+          service.restoreSession();
+          final completer = Completer<void>();
+          var calls = 0;
+          supabaseAuth.onDeleteAccount = () async {
+            calls += 1;
+            await completer.future;
+          };
+
+          final first = service.deleteAccount();
+          final second = await service.deleteAccount();
+
+          expect(second.isSuccess, isFalse);
+          expect(calls, 1);
+
+          completer.complete();
+          final firstResult = await first;
+          expect(firstResult.isSuccess, isTrue);
+        },
+      );
+    });
   });
 }

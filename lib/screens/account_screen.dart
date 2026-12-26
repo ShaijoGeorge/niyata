@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../design_system/design_system.dart';
 import '../services/auth_service.dart';
 import '../services/plus_entitlement_service.dart';
+import '../widgets/delete_account_dialog.dart';
 import 'email_otp_screen.dart';
 import 'settings/legal_screen.dart';
 
@@ -185,37 +186,17 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _showDeleteAccountInfo() async {
     final email = _authService.currentUser?.email ?? 'your account email';
-    await NiyataDialog.show<void>(
-      context: context,
-      builder: (dialogContext) => NiyataDialog(
-        icon: NiyataIcons.delete,
-        title: 'Account deletion',
-        message:
-            'Deleting your account removes your profile and unlinks active installations for $email. '
-            'Verified transaction records are retained separately to protect purchase ownership and recovery.\n\n'
-            'In-app self-service deletion is not yet available. Email ${LegalConstants.supportEmail} with your account email ($email) to request removal (never share passwords or card details).',
-        actions: [
-          NiyataButton(
-            label: 'Close',
-            variant: NiyataButtonVariant.ghost,
-            onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
-          Semantics(
-            button: true,
-            label: 'Email support at ${LegalConstants.supportEmail}',
-            child: NiyataButton(
-              label: 'Email Support',
-              icon: NiyataIcons.email,
-              variant: NiyataButtonVariant.primary,
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _launchDeletionSupportEmail(email);
-              },
-            ),
-          ),
-        ],
-      ),
+    final deleted = await DeleteAccountDialog.show(
+      context,
+      authService: _authService,
+      accountEmail: email,
+      onFallbackSupport: () => _launchDeletionSupportEmail(email),
     );
+    if (deleted != true || !mounted) return;
+    setState(() {
+      _errorMessage = null;
+      _infoMessage = 'Account deleted.';
+    });
   }
 
   String _initialsFor(NiyataUser user) {
