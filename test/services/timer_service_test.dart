@@ -285,11 +285,13 @@ void main() {
       addTearDown(service.dispose);
 
       service.start();
+      await Future<void>.delayed(Duration.zero);
       currentNow = currentNow.add(const Duration(minutes: 3));
       service.syncWithClock();
       expect(service.state.isRunning, isTrue);
 
-      await prefsService.clearTimerState();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
       await service.restore(resetIfMissing: true);
 
       expect(service.state.isRunning, isFalse);

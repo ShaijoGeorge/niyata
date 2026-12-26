@@ -182,8 +182,7 @@ class _TutorialDialogState extends State<TutorialDialog>
           icon: NiyataIcons.swap,
           title: 'Format & Mode',
           badge: 'BOTTOM RIGHT',
-          description:
-              'Change 12H / 24H / AM·PM, reset Focus, or switch Clock & Focus',
+          description: '12H / 24H / AM·PM & Clock / Focus',
         ),
       ],
     );

@@ -1379,6 +1379,11 @@ void main() {
       );
       AppTheme.appFontNotifier.value = AppFont.inter;
 
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       await tester.pumpWidget(
         MaterialApp(
           home: SettingsScreen(
@@ -1390,12 +1395,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(find.text('Clock Appearance'), 200);
       await tester.tap(find.text('Clock Appearance'));
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(find.text('Space Grotesk'), 200);
-      await tester.tap(find.text('Space Grotesk'));
+      final appFontChip = find.descendant(
+        of: find.ancestor(
+          of: find.text('App Font'),
+          matching: find.byType(SettingsChipSelectorCard<AppFont>),
+        ),
+        matching: find.text('Space Grotesk'),
+      );
+      await tester.ensureVisible(appFontChip);
+      await tester.tap(appFontChip);
       await tester.pumpAndSettle();
 
       expect(find.text('Could not save setting'), findsOneWidget);
@@ -1420,7 +1431,7 @@ void main() {
       );
       final gate = FeatureAccessService(
         entitlementService: entitlement,
-        enforceGatingOverride: true,
+        enforceGating: true,
       );
       final sharedAuth = AuthService(config: const AppConfig());
 
