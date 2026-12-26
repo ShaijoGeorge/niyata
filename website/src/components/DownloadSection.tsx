@@ -108,8 +108,8 @@ export function DownloadSection() {
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           {[
-            { label: 'Android', icon: Smartphone },
-            { label: 'Windows', icon: Monitor },
+            { label: 'Android (Google Play)', icon: Smartphone },
+            { label: 'Windows (planned)', icon: Monitor },
           ].map(({ label, icon: Icon }) => (
             <span
               key={label}

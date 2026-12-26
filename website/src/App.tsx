@@ -91,6 +91,12 @@ export function App() {
               Terms
             </a>
             <a
+              href="/delete-account"
+              className="transition-colors hover:text-[#F2F2F2]"
+            >
+              Delete account
+            </a>
+            <a
               href="mailto:niyataappsupport@gmail.com"
               className="transition-colors hover:text-[#F2F2F2]"
             >
