@@ -3,20 +3,27 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/app_theme.dart';
+
 import '../design_system/design_system.dart';
 import '../models/app_preferences.dart';
 import '../models/clock_appearance_profile.dart';
 import '../models/focus_preset.dart';
 import '../services/auth_service.dart';
 import '../services/feature_access_service.dart';
+import '../services/feedback_attachment_picker.dart';
+import '../services/feedback_service.dart';
 import '../services/measurement_service.dart';
 import '../services/plus_entitlement_service.dart';
 import '../services/preferences_service.dart';
+import '../services/share_service.dart';
 import 'account_screen.dart';
+import 'feedback/feedback_hub_screen.dart';
 import 'settings/about_privacy_settings_screen.dart';
 import 'settings/clock_appearance_settings_screen.dart';
 import 'settings/display_behavior_settings_screen.dart';
 import 'settings/focus_settings_screen.dart';
+import 'settings/our_story_screen.dart';
 import 'settings/settings_shared.dart';
 
 /// Hub-and-spoke settings screen for clock, display, focus, and account controls.
@@ -28,6 +35,8 @@ class SettingsScreen extends StatefulWidget {
   final MeasurementService? measurementService;
   final FeatureAccessService? featureAccessService;
   final PreferencesService? preferencesService;
+  final FeedbackService? feedbackService;
+  final FeedbackAttachmentPicker? feedbackAttachmentPicker;
 
   const SettingsScreen({
     super.key,
@@ -38,6 +47,8 @@ class SettingsScreen extends StatefulWidget {
     this.measurementService,
     this.featureAccessService,
     this.preferencesService,
+    this.feedbackService,
+    this.feedbackAttachmentPicker,
   });
 
   @override
@@ -47,6 +58,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late AppPreferences _prefs;
   late AppPreferences _lastSavedPrefs;
+  late final ValueNotifier<AppPreferences> _prefsNotifier;
   int _saveGeneration = 0;
   late final MeasurementService _measurementService;
   late final PreferencesService _preferencesService;
@@ -67,6 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     _prefs = widget.initialPreferences;
     _lastSavedPrefs = widget.initialPreferences;
+    _prefsNotifier = ValueNotifier<AppPreferences>(_prefs);
     _measurementService = widget.measurementService ?? MeasurementService();
     _preferencesService = widget.preferencesService ?? PreferencesService();
     if (widget.featureAccessService != null) {
@@ -91,6 +104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    _prefsNotifier.dispose();
     widget.authService?.removeListener(_onStateChanged);
     _featureAccessService.removeListener(_onStateChanged);
     _ownedFeatureAccessService?.dispose();
@@ -129,6 +143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _update(AppPreferences next) {
     setState(() => _prefs = next);
+    _prefsNotifier.value = next;
     if (widget.preferencesService == null) {
       _lastSavedPrefs = next;
       widget.onPreferencesChanged?.call(next);
@@ -144,7 +159,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           widget.onPreferencesChanged?.call(next);
           return;
         }
+        AppTheme.appFontNotifier.value = _lastSavedPrefs.appFont;
         setState(() => _prefs = _lastSavedPrefs);
+        _prefsNotifier.value = _lastSavedPrefs;
         widget.onPreferencesChanged?.call(_lastSavedPrefs);
         await showSettingsStorageErrorDialog(
           context,
@@ -161,8 +178,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       showClockFormatSheet(
         context: context,
         initialPreferences: _prefs,
+        preferencesListenable: _prefsNotifier,
         onPreferencesChanged: _update,
         featureAccessService: _featureAccessService,
+        authService: widget.authService,
       ),
     );
   }
@@ -217,6 +236,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           authService: widget.authService,
           entitlementService: _featureAccessService.entitlementService,
           isPlusActive: _featureAccessService.entitlementService.isPlusActive,
+        ),
+      ),
+    );
+  }
+
+  void _openFeedbackHub() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FeedbackHubScreen(
+          feedbackService: widget.feedbackService,
+          attachmentPicker: widget.feedbackAttachmentPicker,
         ),
       ),
     );
@@ -408,6 +438,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => _pushSubScreen(
                   ClockAppearanceSettingsScreen(
                     initialPreferences: _prefs,
+                    preferencesListenable: _prefsNotifier,
                     onPreferencesChanged: _update,
                     featureAccessService: _featureAccessService,
                     preferencesService: _preferencesService,
@@ -424,6 +455,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => _pushSubScreen(
                   DisplayBehaviorSettingsScreen(
                     initialPreferences: _prefs,
+                    preferencesListenable: _prefsNotifier,
                     onPreferencesChanged: _update,
                     featureAccessService: _featureAccessService,
                     authService: widget.authService,
@@ -439,6 +471,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => _pushSubScreen(
                   FocusSettingsScreen(
                     initialPreferences: _prefs,
+                    preferencesListenable: _prefsNotifier,
                     onPreferencesChanged: _update,
                     onPresetSelected: widget.onPresetSelected,
                     featureAccessService: _featureAccessService,
@@ -460,6 +493,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     initialAnalyticsOptedOut: _analyticsOptedOut,
                     onAnalyticsOptOutChanged: (v) =>
                         setState(() => _analyticsOptedOut = v),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.xl),
+
+          const SectionHeader(title: 'About'),
+          NiyataGroup(
+            children: [
+              NiyataListTile(
+                icon: NiyataIcons.info,
+                title: 'Our Story',
+                subtitle: 'Why Niyata exists and the story behind it',
+                showChevron: true,
+                onTap: () => _pushSubScreen(const OurStoryScreen()),
+              ),
+              Builder(
+                builder: (tileContext) => NiyataListTile(
+                  icon: NiyataIcons.share,
+                  title: 'Share Niyata',
+                  subtitle: 'Invite a friend to quiet the noise',
+                  onTap: () => unawaited(
+                    ShareService.shareNiyata(
+                      sharePositionOrigin: ShareService.shareOriginFromContext(
+                        tileContext,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -489,6 +550,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: _openAccount,
               ),
             ],
+          ),
+          SizedBox(height: spacing.xl),
+
+          const SectionHeader(title: 'Help & Support'),
+          NiyataGroup(
+            children: [
+              NiyataListTile(
+                icon: NiyataIcons.feedback,
+                title: 'Feedback',
+                subtitle: 'Share thoughts, report issues, or suggest ideas',
+                showChevron: true,
+                onTap: _openFeedbackHub,
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.xxl),
+          Center(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: spacing.sm),
+              child: Text(
+                'Niyata v${MeasurementService.defaultAppVersion}',
+                style: NiyataTypography.of(
+                  context,
+                ).caption.copyWith(color: colors.inkMuted),
+              ),
+            ),
           ),
         ],
       ),

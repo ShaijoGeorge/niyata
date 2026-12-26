@@ -4,9 +4,41 @@ on:
   pull_request:
     branches:
       - master
+    paths:
+      - "**.dart"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "lib/**"
+      - "test/**"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "windows/**"
+      - "macos/**"
+      - "linux/**"
+      - "web/**"
+      - "supabase/**"
+      - ".github/workflows/flutter_ci.yml"
   push:
     branches:
       - master
+    paths:
+      - "**.dart"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "lib/**"
+      - "test/**"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "windows/**"
+      - "macos/**"
+      - "linux/**"
+      - "web/**"
+      - "supabase/**"
+      - ".github/workflows/flutter_ci.yml"
 
 permissions:
   contents: read
@@ -26,8 +58,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
-          channel: 'stable'
+          flutter-version: "3.47.5"
+          channel: "stable"
           cache: true
           cache-key: "flutter-${{ runner.os }}-v1"
 
@@ -54,7 +86,7 @@ jobs:
           deno-version: v2.x
 
       - name: Run Edge Function tests
-        run: deno test supabase/functions/razorpay_handlers_test.ts
+        run: deno test supabase/functions/razorpay_handlers_test.ts supabase/functions/feedback_handlers_test.ts supabase/functions/account_delete_handlers_test.ts
 
   build_android:
     name: Build Android APK
@@ -67,8 +99,8 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
-          java-version: '17'
+          distribution: "zulu"
+          java-version: "17"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -76,8 +108,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
-          channel: 'stable'
+          flutter-version: "3.47.5"
+          channel: "stable"
           cache: true
           cache-key: "flutter-${{ runner.os }}-v1"
 
@@ -103,8 +135,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
-          channel: 'stable'
+          flutter-version: "3.47.5"
+          channel: "stable"
           cache: true
           cache-key: "flutter-${{ runner.os }}-v1"
 

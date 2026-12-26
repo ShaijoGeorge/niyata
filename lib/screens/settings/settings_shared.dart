@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_theme.dart';
@@ -44,16 +45,30 @@ String shortClockFormatBadge(
 Future<void> showClockFormatSheet({
   required BuildContext context,
   required AppPreferences initialPreferences,
+  ValueListenable<AppPreferences>? preferencesListenable,
   required ValueChanged<AppPreferences> onPreferencesChanged,
   required FeatureAccessService featureAccessService,
+  AuthService? authService,
 }) {
-  var current = initialPreferences;
+  var current = preferencesListenable?.value ?? initialPreferences;
+  VoidCallback? listenableCallback;
+  var sheetActive = true;
 
   return NiyataSheet.show<void>(
     context: context,
     builder: (sheetContext) {
       return StatefulBuilder(
         builder: (context, setSheetState) {
+          if (preferencesListenable != null && listenableCallback == null) {
+            listenableCallback = () {
+              if (!sheetActive) return;
+              final confirmed = preferencesListenable.value;
+              if (confirmed != current) {
+                setSheetState(() => current = confirmed);
+              }
+            };
+            preferencesListenable.addListener(listenableCallback!);
+          }
           final colors = NiyataColors.of(context);
           final typography = NiyataTypography.of(context);
           final spacing = NiyataSpacing.of(context);
@@ -178,6 +193,7 @@ Future<void> showClockFormatSheet({
                             Navigator.of(sheetContext).pop();
                             openPlusOverviewScreen(
                               context,
+                              authService: authService,
                               featureAccessService: featureAccessService,
                             );
                           },
@@ -215,7 +231,12 @@ Future<void> showClockFormatSheet({
         },
       );
     },
-  );
+  ).whenComplete(() {
+    sheetActive = false;
+    if (preferencesListenable != null && listenableCallback != null) {
+      preferencesListenable.removeListener(listenableCallback!);
+    }
+  });
 }
 
 void openPlusOverviewScreen(

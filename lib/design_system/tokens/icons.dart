@@ -41,6 +41,7 @@ abstract final class NiyataIcons {
   static const IconData lock = PhosphorIconsFill.lockSimple;
   static const IconData document = PhosphorIconsRegular.fileText;
   static const IconData copy = PhosphorIconsRegular.copy;
+  static const IconData share = PhosphorIconsRegular.shareNetwork;
 
   // Account, sync & membership
   static const IconData user = PhosphorIconsRegular.user;
@@ -80,4 +81,13 @@ abstract final class NiyataIcons {
   static const IconData tap = PhosphorIconsRegular.handTap;
   static const IconData doubleTap = PhosphorIconsRegular.cursorClick;
   static const IconData swap = PhosphorIconsRegular.arrowsLeftRight;
+
+  // Feedback & support
+  static const IconData feedback = PhosphorIconsRegular.chatCircleText;
+  static const IconData bug = PhosphorIconsRegular.bug;
+  static const IconData idea = PhosphorIconsRegular.lightbulb;
+  static const IconData image = PhosphorIconsRegular.image;
+  static const IconData paperclip = PhosphorIconsRegular.paperclip;
+  static const IconData send = PhosphorIconsRegular.paperPlaneTilt;
+  static const IconData help = PhosphorIconsRegular.question;
 }

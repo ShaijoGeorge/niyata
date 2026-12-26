@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/design_system.dart';
@@ -13,6 +14,7 @@ import 'settings_shared.dart';
 /// Sub-screen for Focus Presets, Focus/Break Durations, and Feedback & Alerts.
 class FocusSettingsScreen extends StatefulWidget {
   final AppPreferences initialPreferences;
+  final ValueListenable<AppPreferences>? preferencesListenable;
   final ValueChanged<AppPreferences> onPreferencesChanged;
   final ValueChanged<FocusPreset>? onPresetSelected;
   final FeatureAccessService featureAccessService;
@@ -22,6 +24,7 @@ class FocusSettingsScreen extends StatefulWidget {
   const FocusSettingsScreen({
     super.key,
     required this.initialPreferences,
+    this.preferencesListenable,
     required this.onPreferencesChanged,
     this.onPresetSelected,
     required this.featureAccessService,
@@ -41,15 +44,37 @@ class _FocusSettingsScreenState extends State<FocusSettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _prefs = widget.initialPreferences;
+    _prefs = widget.preferencesListenable?.value ?? widget.initialPreferences;
+    widget.preferencesListenable?.addListener(_onConfirmedPreferencesChanged);
     widget.featureAccessService.addListener(_onAccessChanged);
     _loadPresets();
   }
 
   @override
   void dispose() {
+    widget.preferencesListenable?.removeListener(
+      _onConfirmedPreferencesChanged,
+    );
     widget.featureAccessService.removeListener(_onAccessChanged);
     super.dispose();
+  }
+
+  void _onConfirmedPreferencesChanged() {
+    final next = widget.preferencesListenable?.value;
+    if (!mounted || next == null || next == _prefs) return;
+    setState(() {
+      _prefs = next;
+      if (_selectedPresetId != null) {
+        final selected = _presets
+            .where((p) => p.id == _selectedPresetId)
+            .firstOrNull;
+        if (selected == null ||
+            selected.focusMinutes != next.focusDurationMinutes ||
+            selected.breakMinutes != next.breakDurationMinutes) {
+          _selectedPresetId = null;
+        }
+      }
+    });
   }
 
   void _onAccessChanged() {

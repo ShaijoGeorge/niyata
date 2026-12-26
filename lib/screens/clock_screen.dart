@@ -393,6 +393,29 @@ class _ClockScreenState extends State<ClockScreen>
     );
   }
 
+  Future<void> _reloadAfterSettings() async {
+    final generation = _saveGeneration;
+    final loaded = await _preferencesService.loadPreferences();
+    if (!mounted || generation != _saveGeneration) return;
+
+    if (loaded != _prefs || loaded != _lastSavedPrefs) {
+      _applyConfirmedPreferences(loaded);
+    }
+
+    await _timerService.restore(resetIfMissing: true);
+    if (!mounted) return;
+    _timerService.enableSound = loaded.soundEnabled;
+    _timerService.enableVibration = loaded.vibrationEnabled;
+    _timerService.updateNotificationPreferences(
+      notificationsEnabled: loaded.notificationsEnabled,
+      ongoingNotificationEnabled: loaded.ongoingNotificationEnabled,
+    );
+    _timerService.configureDurations(
+      focusDuration: loaded.focusDuration,
+      breakDuration: loaded.breakDuration,
+    );
+  }
+
   Future<void> _openSettings() async {
     _hideControlsTimer?.cancel();
     _isSettingsOpen = true;
@@ -409,6 +432,8 @@ class _ClockScreenState extends State<ClockScreen>
       ),
     );
     _isSettingsOpen = false;
+    if (!mounted) return;
+    await _reloadAfterSettings();
     if (!mounted) return;
     _applyOrientation();
     _syncClockTicker();

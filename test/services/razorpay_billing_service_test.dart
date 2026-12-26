@@ -38,6 +38,12 @@ class _FakeSupabaseAuth implements SupabaseAuthAdapter {
     user = null;
     _controller.add(null);
   }
+
+  @override
+  Future<void> deleteAccount() async {
+    user = null;
+    _controller.add(null);
+  }
 }
 
 class _FakeEntitlementProvider implements EntitlementProvider {

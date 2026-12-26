@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
+    <title>Releases: Niyata</title>
+    <link rel="icon" type="image/png" href="/icon/icon.png" />
+    <link rel="stylesheet" href="/legal.css" />
+    <style>
+      .timeline {
+        margin-top: 56px;
+        border-top: 1px solid var(--hairline);
+      }
+      .release {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 40px 0;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .release-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .release-version {
+        font-family: "IBMPlexMono", monospace;
+        font-size: 20px;
+        font-weight: 500;
+        color: #f2f2f2;
+        letter-spacing: -0.02em;
+      }
+      .release-badge {
+        display: inline-flex;
+        width: fit-content;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-family: "IBMPlexMono", monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.08em;
+        border: 1px solid var(--hairline-strong);
+        color: #a1a1aa;
+      }
+      .release-badge.upcoming {
+        background: #f2f2f2;
+        color: #000000;
+        border-color: #f2f2f2;
+        font-weight: 500;
+      }
+      .release-title {
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        margin: 0;
+        color: #f2f2f2;
+      }
+      .release-lead {
+        margin: 10px 0 0;
+        font-size: 15px;
+        color: var(--ink-secondary);
+        max-width: 62ch;
+      }
+      .release-list {
+        margin: 20px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 10px;
+        max-width: 62ch;
+      }
+      .release-list li {
+        position: relative;
+        padding-left: 18px;
+        font-size: 14px;
+        color: #b4b4ba;
+        line-height: 1.55;
+      }
+      .release-list li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 9px;
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .release-group-label {
+        margin: 26px 0 0;
+        font-family: "IBMPlexMono", monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+      @media (min-width: 768px) {
+        .release {
+          grid-template-columns: 200px 1fr;
+          gap: 48px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav-wrap">
+      <div class="nav">
+        <a class="brand" href="/">
+          <img src="/icon/splash_icon.png" alt="" />
+          <span>NIYATA</span>
+        </a>
+        <div class="doc-switch" role="navigation" aria-label="Secondary pages">
+          <a href="/releases" class="active">Releases</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </div>
+        <a class="back-btn" href="/">Back to site</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="hero">
+        <p class="eyebrow">Changelog</p>
+        <h1>Releases</h1>
+        <p class="subtitle">
+          A simple log of how Niyata has grown, from its first version to what comes next.
+        </p>
+        <div class="mobile-switch">
+          <a href="/releases" class="active">Releases</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </div>
+      </div>
+
+      <div class="timeline">
+        <article class="release">
+          <div class="release-meta">
+            <span class="release-version">v2.0.0</span>
+            <span class="release-badge upcoming">Upcoming</span>
+            <span style="font-family:'IBMPlexMono',monospace;font-size:11.5px;color:#8e8e94;">Early 2027</span>
+          </div>
+          <div>
+            <h2 class="release-title">Niyata</h2>
+            <p class="release-lead">
+              A complete rebuild with a calmer look, a new name, and a focused Pomodoro timer alongside the full-screen digital clock.
+            </p>
+
+            <p class="release-group-label">Highlights</p>
+            <ul class="release-list">
+              <li>Pure black display with cleaner spacing and refined contrast for desks and dim rooms.</li>
+              <li>Two focused modes: Digital Clock and Pomodoro Focus Timer with reliable background timing.</li>
+              <li>Six clock styles, multiple layouts, optional seconds and milliseconds, and flexible date formats.</li>
+              <li>Works completely offline with no account required and zero ads.</li>
+              <li>Optional Niyata Plus one-time plans (Yearly and Lifetime) with no auto-debit.</li>
+              <li>Saved clock looks and focus presets that stay safely stored even if a yearly plan ends.</li>
+              <li>Calm completion chime and gentle vibration alerts.</li>
+            </ul>
+
+            <p class="release-group-label">Coming later to Plus</p>
+            <ul class="release-list">
+              <li>Automatic focus and break cycles with longer break intervals.</li>
+              <li>Focus session history with daily and weekly totals.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="release">
+          <div class="release-meta">
+            <span class="release-version">v1.0.0</span>
+            <span class="release-badge">Archived</span>
+            <span style="font-family:'IBMPlexMono',monospace;font-size:11.5px;color:#8a8a92;">November 2025</span>
+          </div>
+          <div>
+            <h2 class="release-title">Let’s Cook Together</h2>
+            <p class="release-lead">
+              Where it all began: a stubbornly minimal full-screen clock and countdown timer built as a “lock in and build” companion for friends and colleagues.
+            </p>
+            <ul class="release-list">
+              <li>Distraction-free full-screen clock in both portrait and landscape.</li>
+              <li>Three clock formats: 24-hour, 12-hour with AM/PM, and 12-hour without AM/PM.</li>
+              <li>Fixed 25-minute Pomodoro timer with a simple completion beep.</li>
+              <li>Date shown while controls are visible, plus auto-hiding controls and screen awake.</li>
+              <li>Built-in guide that opened on first launch.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>© 2025-2026 Niyata</span>
+        <div class="footer-links">
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/delete-account">Delete account</a>
+          <a href="/">Home</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
