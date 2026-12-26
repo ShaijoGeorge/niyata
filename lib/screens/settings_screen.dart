@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/app_theme.dart';
+
 import '../design_system/design_system.dart';
 import '../models/app_preferences.dart';
 import '../models/clock_appearance_profile.dart';
@@ -56,6 +58,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late AppPreferences _prefs;
   late AppPreferences _lastSavedPrefs;
+  late final ValueNotifier<AppPreferences> _prefsNotifier;
   int _saveGeneration = 0;
   late final MeasurementService _measurementService;
   late final PreferencesService _preferencesService;
@@ -76,6 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     _prefs = widget.initialPreferences;
     _lastSavedPrefs = widget.initialPreferences;
+    _prefsNotifier = ValueNotifier<AppPreferences>(_prefs);
     _measurementService = widget.measurementService ?? MeasurementService();
     _preferencesService = widget.preferencesService ?? PreferencesService();
     if (widget.featureAccessService != null) {
@@ -100,6 +104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    _prefsNotifier.dispose();
     widget.authService?.removeListener(_onStateChanged);
     _featureAccessService.removeListener(_onStateChanged);
     _ownedFeatureAccessService?.dispose();
@@ -138,6 +143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _update(AppPreferences next) {
     setState(() => _prefs = next);
+    _prefsNotifier.value = next;
     if (widget.preferencesService == null) {
       _lastSavedPrefs = next;
       widget.onPreferencesChanged?.call(next);
@@ -153,7 +159,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           widget.onPreferencesChanged?.call(next);
           return;
         }
+        AppTheme.appFontNotifier.value = _lastSavedPrefs.appFont;
         setState(() => _prefs = _lastSavedPrefs);
+        _prefsNotifier.value = _lastSavedPrefs;
         widget.onPreferencesChanged?.call(_lastSavedPrefs);
         await showSettingsStorageErrorDialog(
           context,
@@ -170,6 +178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       showClockFormatSheet(
         context: context,
         initialPreferences: _prefs,
+        preferencesListenable: _prefsNotifier,
         onPreferencesChanged: _update,
         featureAccessService: _featureAccessService,
       ),
@@ -428,6 +437,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => _pushSubScreen(
                   ClockAppearanceSettingsScreen(
                     initialPreferences: _prefs,
+                    preferencesListenable: _prefsNotifier,
                     onPreferencesChanged: _update,
                     featureAccessService: _featureAccessService,
                     preferencesService: _preferencesService,
@@ -444,6 +454,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => _pushSubScreen(
                   DisplayBehaviorSettingsScreen(
                     initialPreferences: _prefs,
+                    preferencesListenable: _prefsNotifier,
                     onPreferencesChanged: _update,
                     featureAccessService: _featureAccessService,
                     authService: widget.authService,
@@ -459,6 +470,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => _pushSubScreen(
                   FocusSettingsScreen(
                     initialPreferences: _prefs,
+                    preferencesListenable: _prefsNotifier,
                     onPreferencesChanged: _update,
                     onPresetSelected: widget.onPresetSelected,
                     featureAccessService: _featureAccessService,

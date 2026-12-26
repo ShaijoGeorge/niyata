@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_theme.dart';
@@ -16,6 +17,7 @@ import 'settings_shared.dart';
 /// Sub-screen for Clock Font, App Font, Clock Layout, Clock Size, and Saved Appearance Profiles.
 class ClockAppearanceSettingsScreen extends StatefulWidget {
   final AppPreferences initialPreferences;
+  final ValueListenable<AppPreferences>? preferencesListenable;
   final ValueChanged<AppPreferences> onPreferencesChanged;
   final FeatureAccessService featureAccessService;
   final PreferencesService preferencesService;
@@ -24,6 +26,7 @@ class ClockAppearanceSettingsScreen extends StatefulWidget {
   const ClockAppearanceSettingsScreen({
     super.key,
     required this.initialPreferences,
+    this.preferencesListenable,
     required this.onPreferencesChanged,
     required this.featureAccessService,
     required this.preferencesService,
@@ -44,15 +47,42 @@ class _ClockAppearanceSettingsScreenState
   @override
   void initState() {
     super.initState();
-    _prefs = widget.initialPreferences;
+    _prefs = widget.preferencesListenable?.value ?? widget.initialPreferences;
+    widget.preferencesListenable?.addListener(_onConfirmedPreferencesChanged);
     widget.featureAccessService.addListener(_onAccessChanged);
     _loadAppearanceProfiles();
   }
 
   @override
   void dispose() {
+    widget.preferencesListenable?.removeListener(
+      _onConfirmedPreferencesChanged,
+    );
     widget.featureAccessService.removeListener(_onAccessChanged);
     super.dispose();
+  }
+
+  void _onConfirmedPreferencesChanged() {
+    final next = widget.preferencesListenable?.value;
+    if (!mounted || next == null) return;
+    if (AppTheme.appFontNotifier.value != next.appFont) {
+      AppTheme.appFontNotifier.value = next.appFont;
+    }
+    if (next == _prefs) return;
+    final matchedProfile = _appearanceProfiles
+        .where((p) => p.appearance.matchesPreferences(next))
+        .firstOrNull;
+    setState(() {
+      _prefs = next;
+      if (_selectedAppearanceProfileId != null) {
+        final selected = _appearanceProfiles
+            .where((p) => p.id == _selectedAppearanceProfileId)
+            .firstOrNull;
+        if (selected == null || !selected.appearance.matchesPreferences(next)) {
+          _selectedAppearanceProfileId = matchedProfile?.id;
+        }
+      }
+    });
   }
 
   void _onAccessChanged() {

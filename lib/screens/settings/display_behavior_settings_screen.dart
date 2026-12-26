@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/design_system.dart';
@@ -10,6 +11,7 @@ import 'settings_shared.dart';
 /// Sub-screen for Clock Format, Seconds, Milliseconds, Date & Date Format, Wordmark, and Keep Screen Awake.
 class DisplayBehaviorSettingsScreen extends StatefulWidget {
   final AppPreferences initialPreferences;
+  final ValueListenable<AppPreferences>? preferencesListenable;
   final ValueChanged<AppPreferences> onPreferencesChanged;
   final FeatureAccessService featureAccessService;
   final AuthService? authService;
@@ -17,6 +19,7 @@ class DisplayBehaviorSettingsScreen extends StatefulWidget {
   const DisplayBehaviorSettingsScreen({
     super.key,
     required this.initialPreferences,
+    this.preferencesListenable,
     required this.onPreferencesChanged,
     required this.featureAccessService,
     this.authService,
@@ -34,14 +37,24 @@ class _DisplayBehaviorSettingsScreenState
   @override
   void initState() {
     super.initState();
-    _prefs = widget.initialPreferences;
+    _prefs = widget.preferencesListenable?.value ?? widget.initialPreferences;
+    widget.preferencesListenable?.addListener(_onConfirmedPreferencesChanged);
     widget.featureAccessService.addListener(_onAccessChanged);
   }
 
   @override
   void dispose() {
+    widget.preferencesListenable?.removeListener(
+      _onConfirmedPreferencesChanged,
+    );
     widget.featureAccessService.removeListener(_onAccessChanged);
     super.dispose();
+  }
+
+  void _onConfirmedPreferencesChanged() {
+    final next = widget.preferencesListenable?.value;
+    if (!mounted || next == null || next == _prefs) return;
+    setState(() => _prefs = next);
   }
 
   void _onAccessChanged() {
@@ -66,6 +79,7 @@ class _DisplayBehaviorSettingsScreenState
     showClockFormatSheet(
       context: context,
       initialPreferences: _prefs,
+      preferencesListenable: widget.preferencesListenable,
       onPreferencesChanged: _update,
       featureAccessService: widget.featureAccessService,
     );

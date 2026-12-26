@@ -1359,6 +1359,51 @@ void main() {
       entitlement.dispose();
     },
   );
+
+  testWidgets(
+    'Sub-screens and AppTheme.appFontNotifier revert when savePreferences fails',
+    (WidgetTester tester) async {
+      final now = DateTime.utc(2026, 12, 22);
+      final entitlement = PlusEntitlementService(
+        provider: _StaticPlusProvider(now),
+        cache: MemoryEntitlementCacheStore(),
+        now: () => now,
+      );
+      final gate = FeatureAccessService(entitlementService: entitlement);
+      final failingPrefs = PreferencesService(
+        prefsProvider: () async => throw Exception('Disk full'),
+      );
+      AppTheme.appFontNotifier.value = AppFont.inter;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            initialPreferences: const AppPreferences(appFont: AppFont.inter),
+            featureAccessService: gate,
+            preferencesService: failingPrefs,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Clock Appearance'), 200);
+      await tester.tap(find.text('Clock Appearance'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Space Grotesk'), 200);
+      await tester.tap(find.text('Space Grotesk'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not save setting'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      expect(AppTheme.appFontNotifier.value, AppFont.inter);
+
+      gate.dispose();
+      entitlement.dispose();
+    },
+  );
 }
 
 class _RevocablePlusProvider implements EntitlementProvider {
